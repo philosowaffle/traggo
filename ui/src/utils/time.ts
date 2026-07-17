@@ -75,7 +75,7 @@ export const parseRelativeTime = (value: string, divide: 'endOf' | 'startOf', no
                     expectNext = currentChar === Operation.Divide ? Type.Unit : Type.Value;
                     currentIndex++;
                     break;
-                case Type.Value:
+                case Type.Value: {
                     if (isNaN(parseInt(currentChar, 10))) {
                         return failure('Expected number at index ' + currentIndex + ' but was ' + currentChar);
                     }
@@ -88,6 +88,7 @@ export const parseRelativeTime = (value: string, divide: 'endOf' | 'startOf', no
                     expectNext = Type.Unit;
                     currentIndex = valueIndex + 1;
                     break;
+                }
                 case Type.Unit:
                     if (!isUnit(currentChar)) {
                         return failure(
