@@ -30,6 +30,18 @@ export const RelativeDateTimeSelector: React.FC<RelativeDateTimeSelectorProps> =
     const {start, stop} = useTimeout(() => setErrVisible(true), 200);
     const parsed = parseRelativeTime(apiValue, type);
 
+    let helperText: React.ReactNode;
+    if (small) {
+        helperText = undefined;
+    } else if (errVisible) {
+        helperText = (
+            <Typography color={'secondary'} variant={'caption'}>
+                {error}
+            </Typography>
+        );
+    } else {
+        helperText = <Typography variant={'caption'}>{!parsed.success ? '...' : parsed.preview.format('llll')}</Typography>;
+    }
     return (
         <TextField
             fullWidth
@@ -50,15 +62,7 @@ export const RelativeDateTimeSelector: React.FC<RelativeDateTimeSelectorProps> =
                 setValue(result.success ? result.normalized : e.target.value, result.success);
             }}
             error={error !== ''}
-            helperText={
-                small ? undefined : errVisible ? (
-                    <Typography color={'secondary'} variant={'caption'}>
-                        {error}
-                    </Typography>
-                ) : (
-                    <Typography variant={'caption'}>{!parsed.success ? '...' : parsed.preview.format('llll')}</Typography>
-                )
-            }
+            helperText={helperText}
             label={label}
         />
     );

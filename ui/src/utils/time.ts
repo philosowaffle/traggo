@@ -34,7 +34,10 @@ enum Unit {
     Second = 's',
 }
 
-// tslint:disable-next-line:cyclomatic-complexity mccabe-complexity
+// This hand-written relative-time-expression parser (state machine over Type/Operation/Unit)
+// is inherently branchy; splitting it up is a real refactor with correctness risk for a
+// small, already-tested utility, not something to do as a side effect of a lint-config change.
+// eslint-disable-next-line sonarjs/cognitive-complexity, complexity
 export const parseRelativeTime = (value: string, divide: 'endOf' | 'startOf', nowDate = moment()): Success | Failure => {
     for (const format of ['YYYY-MM-DD HH:mm', 'YYYY-MM-DD', 'YYYY-MM-DD[T]HH:mm:ssZ']) {
         if (isValidDate(value, format)) {
