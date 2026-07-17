@@ -21,7 +21,5 @@ jobs:
       - run: make install
       - run: make generate
       - run: make build-js
-        env:
-          NODE_OPTIONS: --openssl-legacy-provider
       - run: make lint
       - run: make test
