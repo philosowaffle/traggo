@@ -17,6 +17,7 @@ import (
 	"github.com/philosowaffle/traggo/health"
 	"github.com/philosowaffle/traggo/logger"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/oidc"
 	"github.com/philosowaffle/traggo/server"
 	"github.com/philosowaffle/traggo/ui"
 	"github.com/rs/zerolog"
@@ -61,7 +62,10 @@ func main() {
 
 	stopCleanUp := initCleanUp(db)
 
-	router := initRouter(db, conf, version)
+	router, err := initRouter(db, conf, version)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to initialize the router")
+	}
 
 	log.Info().Int("port", conf.Port).Msg("Start listening")
 	opts := server.Options{
@@ -94,10 +98,14 @@ func runHealthcheck() int {
 	return 0
 }
 
-func initRouter(db *gorm.DB, conf config.Config, version model.Version) http.Handler {
+func initRouter(db *gorm.DB, conf config.Config, version model.Version) (http.Handler, error) {
+	var resolverOpts []graphql.Option
+	if conf.OIDC.DisablePasswordLogin {
+		resolverOpts = append(resolverOpts, graphql.WithPasswordLoginDisabled())
+	}
 	gqlHandler := graphql.Handler(
 		"/graphql",
-		graphql.NewResolver(db, conf.PassStrength, version, device.NewLoginLimiter(conf.LoginMaxAttempts, conf.LoginAttemptWindow)),
+		graphql.NewResolver(db, conf.PassStrength, version, device.NewLoginLimiter(conf.LoginMaxAttempts, conf.LoginAttemptWindow), resolverOpts...),
 		graphql.NewDirective(),
 		graphql.Limits{
 			MaxBodyBytes:    conf.GraphQLMaxBodyBytes,
@@ -107,8 +115,11 @@ func initRouter(db *gorm.DB, conf config.Config, version model.Version) http.Han
 	router := mux.NewRouter()
 	router.Use(auth.Middleware(db, auth.Options{ForceSecureCookie: conf.CookieForceSecure}))
 	router.HandleFunc("/graphql", gqlHandler)
+	if err := oidc.Register(router, db, conf.OIDC, conf.PassStrength); err != nil {
+		return nil, err
+	}
 	ui.Register(router)
-	return health.Wrap(router)
+	return health.Wrap(router), nil
 }
 
 func initDatabase(conf config.Config) *gorm.DB {
