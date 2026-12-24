@@ -6,7 +6,6 @@ import (
 
 	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
-	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -19,13 +18,8 @@ func (r *ResolverForTag) RemoveTag(ctx context.Context, key string) (*gqlmodel.T
 		return nil, fmt.Errorf("tag with key '%s' does not exist", key)
 	}
 
-	usedInEntries := []model.DashboardEntry{}
-	keys := database.QuoteIdent(r.DB, "dashboard_entries.keys")
-	if err := r.DB.
-		Joins("INNER JOIN dashboards ON dashboard_entries.dashboard_id = dashboards.id").
-		Where("dashboards.user_id = ?", userID).
-		Where(keys+" LIKE ? OR "+keys+" LIKE ? OR "+keys+" LIKE ?", "%"+key, "%"+key+"%", key+"%").
-		Find(&usedInEntries).Error; err != nil {
+	usedInEntries, err := entriesUsingTag(r.DB, userID, key)
+	if err != nil {
 		return nil, err
 	}
 

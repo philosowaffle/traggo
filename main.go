@@ -118,7 +118,7 @@ func initDatabase(conf config.Config) *gorm.DB {
 	}
 	created, err := database.EnsureDefaultUser(db, conf.DefaultUserName, conf.DefaultUserPass, conf.PassStrength)
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to create default user")
+		log.Fatal().Err(err).Msg("Failed to ensure default user")
 	}
 	if created {
 		log.Info().Msg("Creating default user.")

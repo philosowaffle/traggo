@@ -15,4 +15,5 @@ func TestQuoteIdent_SQLite(t *testing.T) {
 	assert.Equal(t, `"key"`, QuoteIdent(db, "key"))
 	assert.Equal(t, `"t"."key"`, QuoteIdent(db, "t.key"))
 	assert.Equal(t, `"tag_definitions"."key"`, QuoteIdent(db, "tag_definitions.key"))
+	assert.Equal(t, `"we""ird"."k""ey"`, QuoteIdent(db, "we\"ird.k\"ey"))
 }

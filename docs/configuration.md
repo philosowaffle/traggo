@@ -41,9 +41,9 @@ The tracked `.env.development` enables debug logging and in-memory SQLite for de
 
 ## Database
 
-SQLite (`sqlite3`) is the only supported dialect. The database value can be a file path or a SQLite DSN such as the in-memory `file::memory:?mode=memory&cache=shared` used by `.env.development`.
+SQLite (`sqlite3`) is the supported default dialect. The connection value can be a file path or a SQLite DSN such as the in-memory `file::memory:?mode=memory&cache=shared` used by `.env.development`.
 
-MySQL and PostgreSQL are not supported.
+`postgres` and `mysql` are accepted dialect values with DSN connection strings. Fresh-database startup, admin login, and tag/timespan CRUD for Postgres and MySQL/MariaDB are covered by the CI smoke test (`test/integration/smoke_test.go`), but statistics (`statistics/summary.go`) are still SQLite-only. If MySQL is used, the driver requires MySQL ≥ 8.0 or MariaDB ≥ 10.11.
 
 ## Examples
 

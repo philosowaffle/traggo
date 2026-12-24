@@ -137,6 +137,15 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	_, err = tagResolver.CreateTag(ctx, "other", "#111")
 	require.NoError(t, err)
 
+	allTags, err := tagResolver.Tags(ctx)
+	require.NoError(t, err)
+	usages := map[string]int{}
+	for _, tagDefinition := range allTags {
+		usages[tagDefinition.Key] = tagDefinition.Usages
+	}
+	assert.Equal(t, 1, usages["proj"])
+	assert.Equal(t, 0, usages["other"])
+
 	_, err = timespanResolver.ReplaceTimeSpanTags(ctx,
 		gqlmodel.InputTimeSpanTag{Key: "proj", Value: "traggo-updated"},
 		gqlmodel.InputTimeSpanTag{Key: "other", Value: "moved"},

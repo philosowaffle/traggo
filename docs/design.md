@@ -15,7 +15,7 @@ Non-goals and boundaries:
 
 - Not a task manager, issue tracker, or billing/invoicing system; there are no tasks, projects, or clients as first-class entities. Any such structure is expressed with tags.
 - Not a hosted SaaS and no telemetry; the user runs and owns the server and data.
-- Only SQLite is supported in practice. MySQL/Postgres dialects are imported in code but unverified (see [architecture.md](./architecture.md#persistence)).
+- SQLite is the supported default and the only backend for statistics. Postgres and MySQL/MariaDB startup plus tag/timespan CRUD are smoke-tested in CI (see [architecture.md](./architecture.md#persistence)).
 - User documentation (install, configuration, terminology) lives in this repo under [docs/](./README.md); the archived upstream site is no longer referenced.
 
 ## Domain concepts
