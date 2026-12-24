@@ -27,7 +27,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = React.memo(
                     type="datetime-local"
                     value={selectedDate.format(selectedDate.format('YYYY-MM-DDTHH:mm'))}
                     onChange={(e) => {
-                        onSelectDate(moment.default(e.target.value));
+                        onSelectDate(moment(e.target.value));
                     }}
                 />
             );
