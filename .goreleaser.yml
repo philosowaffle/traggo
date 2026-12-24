@@ -47,8 +47,8 @@ dockers:
     goos: linux
     goarch: amd64
     image_templates:
-      - "traggo/server:amd64-latest"
-      - "traggo/server:amd64-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:amd64-latest"
+      - "ghcr.io/philosowaffle/traggo:amd64-{{ .RawVersion }}"
     dockerfile: docker/Dockerfile
     build_flag_templates:
       - "--platform=linux/amd64"
@@ -56,12 +56,13 @@ dockers:
       - "--label=org.opencontainers.image.title={{.ProjectName}}"
       - "--label=org.opencontainers.image.revision={{.FullCommit}}"
       - "--label=org.opencontainers.image.version={{.Version}}"
+      - "--label=org.opencontainers.image.source=https://github.com/philosowaffle/traggo"
   - use: buildx
     goos: linux
     goarch: arm64
     image_templates:
-      - "traggo/server:arm64-latest"
-      - "traggo/server:arm64-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:arm64-latest"
+      - "ghcr.io/philosowaffle/traggo:arm64-{{ .RawVersion }}"
     dockerfile: docker/Dockerfile
     build_flag_templates:
       - "--platform=linux/arm64"
@@ -69,13 +70,14 @@ dockers:
       - "--label=org.opencontainers.image.title={{.ProjectName}}"
       - "--label=org.opencontainers.image.revision={{.FullCommit}}"
       - "--label=org.opencontainers.image.version={{.Version}}"
+      - "--label=org.opencontainers.image.source=https://github.com/philosowaffle/traggo"
   - use: buildx
     goos: linux
     goarch: arm
     goarm: 7
     image_templates:
-      - "traggo/server:armv7-latest"
-      - "traggo/server:armv7-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:armv7-latest"
+      - "ghcr.io/philosowaffle/traggo:armv7-{{ .RawVersion }}"
     dockerfile: docker/Dockerfile
     build_flag_templates:
       - "--platform=linux/arm/v7"
@@ -83,14 +85,15 @@ dockers:
       - "--label=org.opencontainers.image.title={{.ProjectName}}"
       - "--label=org.opencontainers.image.revision={{.FullCommit}}"
       - "--label=org.opencontainers.image.version={{.Version}}"
+      - "--label=org.opencontainers.image.source=https://github.com/philosowaffle/traggo"
 docker_manifests:
-  - name_template: "traggo/server:latest"
+  - name_template: "ghcr.io/philosowaffle/traggo:latest"
     image_templates:
-      - "traggo/server:amd64-latest"
-      - "traggo/server:arm64-latest"
-      - "traggo/server:armv7-latest"
-  - name_template: "traggo/server:{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:amd64-latest"
+      - "ghcr.io/philosowaffle/traggo:arm64-latest"
+      - "ghcr.io/philosowaffle/traggo:armv7-latest"
+  - name_template: "ghcr.io/philosowaffle/traggo:{{ .RawVersion }}"
     image_templates:
-      - "traggo/server:amd64-{{ .RawVersion }}"
-      - "traggo/server:arm64-{{ .RawVersion }}"
-      - "traggo/server:armv7-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:amd64-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:arm64-{{ .RawVersion }}"
+      - "ghcr.io/philosowaffle/traggo:armv7-{{ .RawVersion }}"
