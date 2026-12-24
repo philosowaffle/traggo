@@ -15,7 +15,7 @@ import (
 
 // Options configures the HTTP server.
 type Options struct {
-	Port                                                                        int
+	Port                                                                       int
 	ReadHeaderTimeout, ReadTimeout, WriteTimeout, IdleTimeout, ShutdownTimeout time.Duration
 }
 

@@ -63,6 +63,25 @@ Settings are configured through environment variables; see the [configuration do
 [Setup Dev Environment](docs/dev-setup.md) ᛫
 [All docs](docs/README.md)
 
+## Development
+
+Prerequisites: Go (the version in `go.mod`), Node 20, Yarn 1, and a C compiler (for CGO/SQLite).
+
+One command sets up, lints, tests and builds `./build/traggo-server` with the real web UI embedded:
+
+```bash
+make ci
+```
+
+Other useful commands:
+
+- `make build` builds the UI and then the Go binary with the UI embedded.
+- `go build ./... && go test ./...` is the backend-only loop. A binary built this way serves a placeholder page instead of the UI; use `make build` for the real UI.
+- After editing `schema.graphql`, run `make generate` and commit `generated/`.
+- `make format` fixes formatting for Go and UI code.
+
+Note: the default Go build flags use `-extldflags "-static"`, which does not work on macOS.
+
 ## Versioning
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the
 [tags on this repository](https://github.com/philosowaffle/traggo/tags).

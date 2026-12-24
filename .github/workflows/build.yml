@@ -17,12 +17,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '20'
-      - run: make download-tools
-      - run: make install
-      - run: make generate
-      - run: make build-js
-      - run: make lint
-      - run: make test
+      - run: make ci
 
   db-smoke:
     runs-on: ubuntu-latest
