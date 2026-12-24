@@ -20,6 +20,9 @@
     <a href="https://github.com/traggo/server/releases/latest">
         <img alt="latest release" src="https://img.shields.io/github/release/traggo/server.svg">
     </a>
+    <a href="https://buymeacoffee.com/philosowaffle">
+        <img alt="Buy me a coffee" src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black">
+    </a>
 </p>
 
 Traggo is a tag-based time tracking tool. In Traggo there are no tasks, only [tagged](https://traggo.net/terminology/#tag) [time spans](https://traggo.net/terminology/#timespan).
@@ -59,6 +62,10 @@ may be able to read it. Have a look at our [Install Guide](https://traggo.net/in
 ## Versioning
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the
 [tags on this repository](https://github.com/traggo/server/tags).
+
+## Support
+
+If Traggo saves you time, you can [buy me a coffee](https://buymeacoffee.com/philosowaffle).
 
 ## Credits
 This is a community-maintained fork of [traggo/server](https://github.com/traggo/server).
