@@ -11,10 +11,10 @@ license-dir:
 
 download-tools:
 	go install golang.org/x/tools/cmd/goimports@v0.1.10
-	go install github.com/99designs/gqlgen@v0.17.85
+	go mod download
 
 generate-go:
-	gqlgen
+	go tool gqlgen --verbose
 
 generate-js:
 	(cd ui && yarn generate)
