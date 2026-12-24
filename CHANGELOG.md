@@ -1,8 +1,27 @@
 # Changelog
 ## [Unreleased]
 
+### Bug Fixes
+- FOUND-87 — port upstream #210, fix dashboard static range date entry
+- FOUND-124 — fix fresh Postgres/MySQL startup and MySQL tag queries (#32)
+
+
+### Documentation
+- add CLAUDE.md, Claude settings, process docs and templates (#23)
+
+
+## [0.11.0] - 2026-12-24
+
 ### Features
 - add /healthz, SIGTERM graceful shutdown and HTTP server timeouts (#17)
+
+
+### Documentation
+- update dependency inventory and MySQL server floor
+
+
+### Deps
+- bump Go dependencies (gorm v1 held)
 
 
 ## [0.10.0] - 2026-12-24
