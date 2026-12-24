@@ -6,9 +6,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMiddleware_noAuthentication_noAuthentication(t *testing.T) {
@@ -457,4 +460,94 @@ func TestMiddleware_cookie_refresh_respectsForceSecureCookie(t *testing.T) {
 			assert.Equal(t, tc.expected, recorder.Header().Get("Set-Cookie"))
 		})
 	}
+}
+
+func TestMiddleware_expiredDeviceCookie_noAuthClearsCookieAndDeletesDevice(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+
+	for name, tc := range map[string]struct {
+		type_    model.DeviceType
+		activeAt time.Time
+	}{
+		"short expiry": {type_: model.TypeShortExpiry, activeAt: now.Add(-time.Hour - time.Second)},
+		"long expiry":  {type_: model.TypeLongExpiry, activeAt: now.Add(-30*24*time.Hour - time.Second)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			timeDispose := fakeTime(now)
+			defer timeDispose()
+
+			db := test.InMemoryDB(t)
+			defer db.Close()
+			device := db.User(1).NewDevice(2, "abc", "test")
+			device.Type = tc.type_
+			device.ActiveAt = tc.activeAt
+			db.Save(&device)
+
+			spy := &requestSpy{}
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest("GET", "/test", nil)
+			request.AddCookie(&http.Cookie{Name: "traggo", Value: "abc"})
+			Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
+
+			ctx := spy.req.Context()
+			assert.Nil(t, GetUser(ctx))
+			assert.Nil(t, GetDevice(ctx))
+			assert.Equal(t, "traggo=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax", recorder.Header().Get("Set-Cookie"))
+			assertDeviceCount(t, db, 0)
+		})
+	}
+}
+
+func TestMiddleware_expiredDeviceHeader_noAuthNoCookieAndDeletesDevice(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	device := db.User(1).NewDevice(2, "abc", "test")
+	device.Type = model.TypeShortExpiry
+	device.ActiveAt = now.Add(-time.Hour - time.Second)
+	db.Save(&device)
+
+	spy := &requestSpy{}
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "traggo abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
+
+	ctx := spy.req.Context()
+	assert.Nil(t, GetUser(ctx))
+	assert.Nil(t, GetDevice(ctx))
+	assert.Equal(t, "", recorder.Header().Get("Set-Cookie"))
+	assertDeviceCount(t, db, 0)
+}
+
+func TestMiddleware_notExpiredShortExpiryDevice_authenticates(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	device := db.User(1).NewDevice(2, "abc", "test")
+	device.Type = model.TypeShortExpiry
+	device.ActiveAt = now.Add(-30 * time.Minute)
+	db.Save(&device)
+
+	spy := &requestSpy{}
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "traggo abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	require.NotNil(t, GetUser(ctx))
+	require.NotNil(t, GetDevice(ctx))
+	assert.Equal(t, device.ID, GetDevice(ctx).ID)
+}
+
+func assertDeviceCount(t *testing.T, db *test.Database, expected int) {
+	count := new(int)
+	db.Model(new(model.Device)).Count(count)
+	assert.Equal(t, expected, *count)
 }

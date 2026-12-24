@@ -2,6 +2,7 @@ package model
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 )
@@ -46,6 +47,32 @@ func TestDeviceTypeScan(t *testing.T) {
 			}
 			require.NoError(t, err)
 			require.Equal(t, tt.want, got)
+		})
+	}
+}
+
+func TestDeviceExpired(t *testing.T) {
+	now := time.Date(2018, 6, 30, 18, 30, 0, 0, time.UTC)
+
+	tests := []struct {
+		name     string
+		type_    DeviceType
+		activeAt time.Time
+		expired  bool
+	}{
+		{name: "short not expired", type_: TypeShortExpiry, activeAt: now.Add(-time.Hour + time.Second), expired: false},
+		{name: "short at boundary", type_: TypeShortExpiry, activeAt: now.Add(-time.Hour), expired: false},
+		{name: "short expired", type_: TypeShortExpiry, activeAt: now.Add(-time.Hour - time.Second), expired: true},
+		{name: "long not expired", type_: TypeLongExpiry, activeAt: now.Add(-30*24*time.Hour + time.Second), expired: false},
+		{name: "long at boundary", type_: TypeLongExpiry, activeAt: now.Add(-30 * 24 * time.Hour), expired: false},
+		{name: "long expired", type_: TypeLongExpiry, activeAt: now.Add(-30*24*time.Hour - time.Second), expired: true},
+		{name: "no expiry never expires", type_: TypeNoExpiry, activeAt: now.Add(-10 * 365 * 24 * time.Hour), expired: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			device := Device{Type: tt.type_, ActiveAt: tt.activeAt}
+			require.Equal(t, tt.expired, device.Expired(now))
 		})
 	}
 }
