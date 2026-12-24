@@ -8,7 +8,7 @@ assignees: ''
 ---
 
 <!-- 
-Official documentation - https://github.com/philosowaffle/traggo#readme
+Official documentation - https://github.com/philosowaffle/traggo/tree/master/docs
 -->
 
 **Have you read the documentation?**

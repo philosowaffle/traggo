@@ -1,0 +1,62 @@
+# Configuration
+
+## Environment variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `TRAGGO_PORT` | `3030` | HTTP listen port |
+| `TRAGGO_LOG_LEVEL` | `info` | Log level; must be one of `debug`, `info`, `warn`, `error`, `fatal`, or `panic` |
+| `TRAGGO_DEFAULT_USER_NAME` | `admin` | Admin username created only when the users table is empty |
+| `TRAGGO_DEFAULT_USER_PASS` | `admin` | Admin password created only when the users table is empty (bcrypt-hashed using `TRAGGO_PASS_STRENGTH`) |
+| `TRAGGO_PASS_STRENGTH` | `10` | bcrypt cost for password hashing |
+| `TRAGGO_DATABASE_DIALECT` | `sqlite3` | Database dialect; only `sqlite3` is supported |
+| `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or DSN; the parent directory is created automatically |
+| `TRAGGO_GRAPHQL_MAX_BODY_BYTES` | `262144` | Maximum GraphQL request body size in bytes; larger requests get HTTP 413; must be greater than `0` or startup fails |
+| `TRAGGO_GRAPHQL_COMPLEXITY_LIMIT` | `500` | Maximum GraphQL query complexity (each requested field, including aliases, adds to it); `0` disables the limit; must be `0` or greater or startup fails |
+
+## Configuration files
+
+Files are loaded in this order:
+
+1. `.env.development.local`
+2. `.env.development`
+3. `.env.local`
+4. `.env`
+5. `~/.config/traggo/server.ini`
+6. `/etc/traggo/server.ini`
+
+All files use dotenv `KEY=VALUE` content, including the `.ini` files. The first four are resolved relative to the **binary's directory** in release builds and the **working directory** in development mode (`go run`).
+
+Precedence: real environment variables win over every file, and a file earlier in the list wins over a later one. See [`.env.sample`](../.env.sample) for a commented template.
+
+The tracked `.env.development` enables debug logging and in-memory SQLite for development. `.env.local` is not currently listed in `.gitignore`; avoid storing secrets there.
+
+## Database
+
+SQLite (`sqlite3`) is the only supported dialect. The database value can be a file path or a SQLite DSN such as the in-memory `file::memory:?mode=memory&cache=shared` used by `.env.development`.
+
+MySQL and PostgreSQL are not supported.
+
+## Examples
+
+Docker with a custom port, debug logging, and an absolute database path:
+
+```bash
+docker run -p 8080:8080 \
+  -e TRAGGO_PORT=8080 \
+  -e TRAGGO_LOG_LEVEL=debug \
+  -e TRAGGO_DATABASE_CONNECTION=/opt/traggo/data/traggo.db \
+  -v ./traggodata:/opt/traggo/data \
+  ghcr.io/philosowaffle/traggo:latest
+```
+
+A `.env` file with the same settings:
+
+```dotenv
+TRAGGO_PORT=8080
+TRAGGO_LOG_LEVEL=debug
+TRAGGO_DATABASE_CONNECTION=/var/lib/traggo/traggo.db
+```
+
+---
+_Traggo was created by [Jannis Mattheis](https://github.com/jmattheis) as [traggo/server](https://github.com/traggo/server). This page was written for the fork from the current code and is licensed under the [GPL-3.0](../LICENSE)._
