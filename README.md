@@ -22,14 +22,6 @@
     </a>
 </p>
 
-> [!WARNING]
-> **This project is no longer maintained and has been archived.**
->
-> The number of pull requests and security reports has grown beyond what I can and want to handle.
-> My other projects are getting busier as well, so I've decided to focus on those instead.
->
-> Feel free to fork it. Thanks to everyone who contributed to and used Traggo!
-
 Traggo is a tag-based time tracking tool. In Traggo there are no tasks, only [tagged](https://traggo.net/terminology/#tag) [time spans](https://traggo.net/terminology/#timespan).
 
 With [tags](https://traggo.net/terminology/#tag), Traggo tries to be as customizable as possible, f.ex. if you work on different projects you could add a `project`-tag.
@@ -67,3 +59,12 @@ may be able to read it. Have a look at our [Install Guide](https://traggo.net/in
 ## Versioning
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the
 [tags on this repository](https://github.com/traggo/server/tags).
+
+## Credits
+This is a community-maintained fork of [traggo/server](https://github.com/traggo/server).
+Traggo was created by [Jannis Mattheis (jmattheis)](https://github.com/jmattheis), who maintained it
+with help from many [upstream contributors](https://github.com/traggo/server/graphs/contributors).
+Thanks to everyone who built and used the original project. Its documentation is still available at
+[traggo.net](https://traggo.net).
+
+Like upstream, this project is licensed under the [GPL-3.0](./LICENSE).
