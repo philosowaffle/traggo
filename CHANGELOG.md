@@ -1,5 +1,5 @@
 # Changelog
-## [Unreleased]
+## [0.11.1] - 2026-12-24
 
 ### Bug Fixes
 - FOUND-87 — port upstream #210, fix dashboard static range date entry
@@ -8,6 +8,11 @@
 
 ### Documentation
 - add CLAUDE.md, Claude settings, process docs and templates (#23)
+- add operational runbook (#19)
+
+
+### Build
+- fix clean-clone build, make build/ci, dev image and gitignore (#25)
 
 
 ## [0.11.0] - 2026-12-24
