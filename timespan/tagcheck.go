@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/model"
 )
 
@@ -15,7 +16,7 @@ func tagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {
 			return fmt.Errorf("tag '%s' is present multiple times", tag.Key)
 		}
 
-		if db.Where("key = ?", tag.Key).Where("user_id = ?", userID).Find(new(model.TagDefinition)).RecordNotFound() {
+		if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("user_id = ?", userID).Find(new(model.TagDefinition)).RecordNotFound() {
 			return fmt.Errorf("tag '%s' does not exist", tag.Key)
 		}
 

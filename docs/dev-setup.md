@@ -61,6 +61,27 @@ make build-bin-local
 
 This writes `./build/traggo-server`.
 
+## Running the Postgres/MySQL smoke test locally
+
+The SQLite test suite is the default. The startup and tag/timespan CRUD smoke test for Postgres and MariaDB is gated by environment variables and skipped when they are unset.
+
+Start the databases with the same images and credentials as CI:
+
+```bash
+docker run -d --name traggo-postgres -e POSTGRES_USER=traggo -e POSTGRES_PASSWORD=traggo -e POSTGRES_DB=traggo -p 127.0.0.1:5432:5432 postgres:16
+docker run -d --name traggo-mysql -e MARIADB_USER=traggo -e MARIADB_PASSWORD=traggo -e MARIADB_DATABASE=traggo -e MARIADB_ROOT_PASSWORD=root -p 127.0.0.1:3306:3306 mariadb:11.4
+```
+
+Wait for both containers to be healthy (`pg_isready -U traggo`, `healthcheck.sh --connect --innodb_initialized`), then run:
+
+```bash
+export TRAGGO_TEST_POSTGRES_DSN='host=127.0.0.1 port=5432 user=traggo password=traggo dbname=traggo sslmode=disable'
+export TRAGGO_TEST_MYSQL_DSN='traggo:traggo@tcp(127.0.0.1:3306)/traggo?charset=utf8mb4&parseTime=true&loc=UTC'
+go test -race -v -run TestSmoke ./test/integration/
+```
+
+The containers are bound to `127.0.0.1` so they are not exposed beyond the local machine. Each test resets its target database before running. Remove the containers when done with `docker rm -f traggo-postgres traggo-mysql`.
+
 ## Common tasks
 
 | Command | Purpose |

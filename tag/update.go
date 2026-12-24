@@ -47,13 +47,8 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 			tx.Rollback()
 			return nil, err
 		}
-		usedInEntries := []model.DashboardEntry{}
-
-		if err := tx.
-			Joins("INNER JOIN dashboards ON dashboard_entries.dashboard_id = dashboards.id").
-			Where("dashboards.user_id = ?", userID).
-			Where("keys LIKE ? OR keys LIKE ? OR keys LIKE ?", "%"+key, "%"+key+"%", key+"%").
-			Find(&usedInEntries).Error; err != nil {
+		usedInEntries, err := entriesUsingTag(tx, userID, key)
+		if err != nil {
 			tx.Rollback()
 			return nil, err
 		}

@@ -1,0 +1,172 @@
+package integration
+
+import (
+	"context"
+	"os"
+	"testing"
+	"time"
+
+	"github.com/jinzhu/gorm"
+	_ "github.com/jinzhu/gorm/dialects/mysql"
+	_ "github.com/jinzhu/gorm/dialects/postgres"
+	"github.com/philosowaffle/traggo/database"
+	"github.com/philosowaffle/traggo/device"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/tag"
+	"github.com/philosowaffle/traggo/test/fake"
+	"github.com/philosowaffle/traggo/timespan"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestSmoke_Postgres(t *testing.T) {
+	dsn := os.Getenv("TRAGGO_TEST_POSTGRES_DSN")
+	if dsn == "" {
+		t.Skip("TRAGGO_TEST_POSTGRES_DSN is not set")
+	}
+	runSmoke(t, "postgres", dsn)
+}
+
+func TestSmoke_MySQL(t *testing.T) {
+	dsn := os.Getenv("TRAGGO_TEST_MYSQL_DSN")
+	if dsn == "" {
+		t.Skip("TRAGGO_TEST_MYSQL_DSN is not set")
+	}
+	runSmoke(t, "mysql", dsn)
+}
+
+func runSmoke(t *testing.T, dialect, dsn string) {
+	t.Helper()
+
+	// Reset to an empty database so local reruns are idempotent.
+	resetDB, err := gorm.Open(dialect, dsn)
+	require.NoError(t, err)
+	all := model.All()
+	for i := len(all) - 1; i >= 0; i-- {
+		resetDB = resetDB.DropTableIfExists(all[i])
+	}
+	require.NoError(t, resetDB.Error)
+	require.NoError(t, resetDB.Close())
+
+	db, err := database.New(dialect, dsn)
+	require.NoError(t, err)
+	defer db.Close()
+
+	for _, m := range model.All() {
+		assert.True(t, db.HasTable(m), "expected table for %T to exist", m)
+	}
+
+	created, err := database.EnsureDefaultUser(db, "admin", "admin", 4)
+	require.NoError(t, err)
+	assert.True(t, created)
+	created, err = database.EnsureDefaultUser(db, "admin", "admin", 4)
+	require.NoError(t, err)
+	assert.False(t, created)
+
+	deviceResolver := device.ResolverForDevice{
+		DB:           db,
+		LoginLimiter: device.NewLoginLimiter(10, time.Minute),
+	}
+	login, err := deviceResolver.Login(context.Background(), "admin", "admin", "smoke", gqlmodel.DeviceTypeShortExpiry, false)
+	require.NoError(t, err)
+	require.NotNil(t, login)
+	_, err = deviceResolver.Login(context.Background(), "admin", "wrong", "smoke", gqlmodel.DeviceTypeShortExpiry, false)
+	require.Error(t, err)
+
+	ctx := fake.User(login.User.ID)
+
+	tagResolver := tag.ResolverForTag{DB: db}
+	createdTag, err := tagResolver.CreateTag(ctx, "project", "#fff")
+	require.NoError(t, err)
+	assert.Equal(t, "project", createdTag.Key)
+	_, err = tagResolver.CreateTag(ctx, "project", "#fff")
+	require.EqualError(t, err, "tag with key 'project' does already exist")
+
+	suggestions, err := tagResolver.SuggestTag(ctx, "pro")
+	require.NoError(t, err)
+	require.Len(t, suggestions, 1)
+	assert.Equal(t, "project", suggestions[0].Key)
+
+	timespanResolver := timespan.ResolverForTimeSpan{DB: db}
+	start := model.Time(time.Date(2024, 1, 2, 10, 0, 0, 0, time.UTC))
+	end := model.Time(time.Date(2024, 1, 2, 11, 0, 0, 0, time.UTC))
+	span, err := timespanResolver.CreateTimeSpan(ctx, start, &end, []*gqlmodel.InputTimeSpanTag{
+		{Key: "project", Value: "traggo"},
+	}, "smoke note")
+	require.NoError(t, err)
+	require.NotNil(t, span)
+
+	updatedSpan, err := timespanResolver.UpdateTimeSpan(ctx, span.ID, start, &end, []*gqlmodel.InputTimeSpanTag{
+		{Key: "project", Value: "traggo-updated"},
+	}, nil, "smoke note updated")
+	require.NoError(t, err)
+	require.NotNil(t, updatedSpan)
+
+	spans, err := timespanResolver.TimeSpans(ctx, nil, nil, nil)
+	require.NoError(t, err)
+	require.Len(t, spans.TimeSpans, 1)
+
+	values, err := timespanResolver.SuggestTagValue(ctx, "project", "tra")
+	require.NoError(t, err)
+	require.Len(t, values, 1)
+	assert.Equal(t, "traggo-updated", values[0])
+
+	tags, err := tagResolver.Tags(ctx)
+	require.NoError(t, err)
+	require.Len(t, tags, 1)
+	assert.Equal(t, "project", tags[0].Key)
+	assert.Equal(t, 1, tags[0].Usages)
+
+	dashboard := model.Dashboard{UserID: login.User.ID, Name: "smoke dashboard"}
+	require.NoError(t, db.Create(&dashboard).Error)
+	entry := model.DashboardEntry{DashboardID: dashboard.ID, Title: "smoke entry", Keys: "project"}
+	require.NoError(t, db.Create(&entry).Error)
+
+	_, err = tagResolver.RemoveTag(ctx, "project")
+	require.EqualError(t, err, "tag 'project' is used in dashboard 'smoke dashboard' entry 'smoke entry', remove this reference before deleting the tag")
+
+	newKey := "proj"
+	renamed, err := tagResolver.UpdateTag(ctx, "project", &newKey, "#000")
+	require.NoError(t, err)
+	assert.Equal(t, "proj", renamed.Key)
+
+	require.NoError(t, db.Where("id = ?", entry.ID).Find(&entry).Error)
+	assert.Equal(t, "proj", entry.Keys)
+
+	_, err = tagResolver.CreateTag(ctx, "other", "#111")
+	require.NoError(t, err)
+
+	allTags, err := tagResolver.Tags(ctx)
+	require.NoError(t, err)
+	usages := map[string]int{}
+	for _, tagDefinition := range allTags {
+		usages[tagDefinition.Key] = tagDefinition.Usages
+	}
+	assert.Equal(t, 1, usages["proj"])
+	assert.Equal(t, 0, usages["other"])
+
+	_, err = timespanResolver.ReplaceTimeSpanTags(ctx,
+		gqlmodel.InputTimeSpanTag{Key: "proj", Value: "traggo-updated"},
+		gqlmodel.InputTimeSpanTag{Key: "other", Value: "moved"},
+		gqlmodel.InputReplaceOptions{Override: gqlmodel.OverrideModeOverride},
+	)
+	require.NoError(t, err)
+
+	spans, err = timespanResolver.TimeSpans(ctx, nil, nil, nil)
+	require.NoError(t, err)
+	require.Len(t, spans.TimeSpans, 1)
+	require.Len(t, spans.TimeSpans[0].Tags, 1)
+	assert.Equal(t, "other", spans.TimeSpans[0].Tags[0].Key)
+	assert.Equal(t, "moved", spans.TimeSpans[0].Tags[0].Value)
+
+	require.NoError(t, db.Delete(&entry).Error)
+
+	_, err = tagResolver.RemoveTag(ctx, "other")
+	require.NoError(t, err)
+	_, err = tagResolver.RemoveTag(ctx, "proj")
+	require.NoError(t, err)
+
+	_, err = timespanResolver.RemoveTimeSpan(ctx, span.ID)
+	require.NoError(t, err)
+}

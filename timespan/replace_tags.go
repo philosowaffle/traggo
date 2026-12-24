@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -25,7 +26,7 @@ func (r *ResolverForTimeSpan) ReplaceTimeSpanTags(ctx context.Context, fromExter
 	tx := r.DB.Begin()
 
 	hasToKey := tx.Table("time_span_tags as innertst").
-		Where("innertst.key = ?", to.Key).
+		Where(database.QuoteIdent(tx, "innertst.key")+" = ?", to.Key).
 		Where("innerts.id = innertst.time_span_id").
 		SubQuery()
 

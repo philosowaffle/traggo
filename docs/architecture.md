@@ -1,6 +1,6 @@
 # Architecture
 
-Traggo is a self-hosted, tag-based time tracker shipped as a single Go binary. One `gorilla/mux` HTTP router serves a GraphQL API (`schema.graphql`) and a React single-page app (`ui/`) embedded in the binary, backed by a SQLite database.
+Traggo is a self-hosted, tag-based time tracker shipped as a single Go binary. One `gorilla/mux` HTTP router serves a GraphQL API (`schema.graphql`) and a React single-page app (`ui/`) embedded in the binary, backed by SQLite by default (Postgres and MySQL/MariaDB are also supported for startup and CRUD; see [Persistence](#persistence)).
 
 Related docs: [design.md](./design.md) for product scope and domain concepts, [runbook.md](./runbook.md) for setup, build, configuration and operations, [process.md](./process.md) for contributor workflow, and [decisions/](./decisions/) for retroactive architecture decision records.
 
@@ -32,7 +32,7 @@ flowchart LR
 
 - The Go backend is the only process to deploy. The UI build (`ui/build`) is embedded at compile time and served from the same origin as `/graphql`.
 - `schema.graphql` at the repository root is the single API contract. It drives Go code generation (gqlgen) and TypeScript client code generation (Apollo CLI).
-- SQLite is the supported database path. MySQL and Postgres dialects are imported in `database/database.go` but are unverified (see [Persistence](#persistence)).
+- SQLite is the supported default database path. Postgres and MySQL/MariaDB fresh-database startup plus tag/timespan CRUD are smoke-tested in CI; statistics remain SQLite-only (see [Persistence](#persistence)).
 
 ## Components
 
@@ -40,16 +40,16 @@ flowchart LR
 
 | Package / path | Responsibility | Internal dependencies |
 | --- | --- | --- |
-| `main.go` (package `main`) | Wiring: dispatch `traggo healthcheck` before startup, otherwise load config, init logger, open DB, seed default admin, start device cleanup goroutine, build router (`/graphql` + embedded UI) wrapped with `health.Wrap`, start server with configured timeouts. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `graphql`, `health`, `logger`, `model`, `server`, `ui`, `user/password` |
+| `main.go` (package `main`) | Wiring: dispatch `traggo healthcheck` before startup, otherwise load config, init logger, open DB, ensure default admin via `database.EnsureDefaultUser`, start device cleanup goroutine, build router (`/graphql` + embedded UI) wrapped with `health.Wrap`, start server with configured timeouts. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `graphql`, `health`, `logger`, `model`, `server`, `ui` |
 | `config`, `config/mode` | Loads config from env vars and layered `.env` / `.ini` files via `envconfig` + `godotenv`; decodes log level; holds dev/prod build mode. | `config/mode` |
 | `model` | GORM entities (`User`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`), the GraphQL `Time` scalar, `Version`, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
-| `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)`. | `logger`, `model` |
+| `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)` (returning errors), ensures the default admin user, provides dialect-aware identifier quoting. | `logger`, `model`, `user/password` |
 | `auth`, `auth/rand` | HTTP token middleware that sets user/device context values, `@hasRole` directive implementation, expired-device cleanup goroutine, crypto-random token generator. | `model`, `generated/gqlmodel` |
 | `graphql` | Builds the gqlgen handler and Playground handler, embeds all per-domain resolver structs into one resolver root, registers the `hasRole` directive, enforces request limits. | all domain packages, `auth`, `logger`, `generated/*` |
 | `user`, `user/password` | Admin user CRUD, `currentUser`, bcrypt password hashing/comparison. | `auth`, `model`, `generated/gqlmodel` |
 | `device` | Login, device CRUD, `currentDevice`, session cookie creation callback. | `auth`, `auth/rand`, `model`, `user/password`, `generated/gqlmodel` |
-| `tag` | Per-user tag definitions CRUD and suggestions; rename/remove cascades through time spans and dashboard entry keys in transactions. | `auth`, `model`, `generated/gqlmodel` |
-| `timespan` | Time span CRUD, running timers, stop/copy, tag replacement, tag suggestions, UTC/user-wall-time conversion. | `auth`, `model`, `generated/gqlmodel` |
+| `tag` | Per-user tag definitions CRUD and suggestions; rename/remove cascades through time spans and dashboard entry keys in transactions. | `auth`, `database`, `model`, `generated/gqlmodel` |
+| `timespan` | Time span CRUD, running timers, stop/copy, tag replacement, tag suggestions, UTC/user-wall-time conversion. | `auth`, `database`, `model`, `generated/gqlmodel` |
 | `statistics` | `stats` / `stats2` aggregation; SQL group-by tag over ranges. | `auth`, `model`, `setting`, `time`, `generated/gqlmodel` |
 | `setting` | Per-user UI settings with defaults. | `auth`, `model`, `generated/gqlmodel` |
 | `dashboard`, `dashboard/convert`, `dashboard/dbrange`, `dashboard/entry`, `dashboard/util` | Dashboard, entry and named-range CRUD; model <-> GraphQL conversion (enums, intervals, tag filters, positions). | `auth`, `model`, `time`, `generated/gqlmodel`, internal subpackages |
@@ -59,6 +59,7 @@ flowchart LR
 | `server` | Starts the HTTP server with configured read/write/idle/header timeouts and performs a graceful, bounded-timeout shutdown on SIGINT and SIGTERM (waits for requests to drain, force-closes on timeout). | `zerolog` |
 | `ui` | Embeds `ui/build` with `//go:embed build` and registers fixed static routes. | `gorilla/mux`, `zerolog` |
 | `test`, `test/fake` | Test-only helpers: in-memory SQLite via `test.InMemoryDB`, DB builders/assertions, captured logger, time helpers, fake auth contexts. | `database`, `model`, `auth`, `logger` |
+| `test/integration` | Env-gated Postgres/MySQL smoke test (skipped when `TRAGGO_TEST_POSTGRES_DSN` / `TRAGGO_TEST_MYSQL_DSN` are unset): empty-DB migration, default admin login, tag/timespan CRUD with tags, dashboard tag references. | `database`, `device`, `tag`, `timespan`, `model`, `generated/gqlmodel`, `test/fake` |
 | `hack/datagen` | Standalone SQLite sample-data seeder (writes `data.db` in the current directory). | `database`, `logger`, `model`, `time`, `user/password` |
 | `generated/gqlschema`, `generated/gqlmodel` | Generated by gqlgen from `schema.graphql`. Not committed: `generated` is gitignored and created by `make generate-go`. | — |
 
@@ -84,7 +85,7 @@ There are no REST, metrics or gRPC endpoints beyond the health endpoint.
 ### Startup
 
 1. `main` sets `mode.Set(BuildMode)`. If the first argument is `healthcheck`, it runs `runHealthcheck` instead of starting the server: it loads `config.Get()` and calls `health.Check` against `http://127.0.0.1:<port>/healthz` with a 3-second timeout, exiting 0 on `200` and 1 with a stderr message otherwise. Normal startup continues with `config.Get()`. Config errors are collected as `FutureLog` entries (`config/error.go`), logged after `logger.Init`, and fatal/panic-level errors exit with code 1.
-2. `initDatabase` calls `database.New(conf.DatabaseDialect, conf.DatabaseConnection)`. A missing SQLite directory is created; `AutoMigrate` runs on every startup. If the users table is empty, a default admin is created from `TRAGGO_DEFAULT_USER_NAME` / `TRAGGO_DEFAULT_USER_PASS` with bcrypt cost `TRAGGO_PASS_STRENGTH`.
+2. `initDatabase` calls `database.New(conf.DatabaseDialect, conf.DatabaseConnection)`. A missing SQLite directory is created; `AutoMigrate` runs on every startup and a migration error stops startup. `database.EnsureDefaultUser` creates a default admin from `TRAGGO_DEFAULT_USER_NAME` / `TRAGGO_DEFAULT_USER_PASS` with bcrypt cost `TRAGGO_PASS_STRENGTH` when the users table is empty.
 3. `initCleanUp` starts `auth.CleanUp` in a goroutine; every 10 minutes it deletes expired `ShortExpiry` and `LongExpiry` devices.
 4. `initRouter` builds the `/graphql` handler, registers UI routes, applies `auth.Middleware(db)` to those routes, and wraps the router with `health.Wrap` so `/healthz` is served unauthenticated before auth middleware.
 5. `server.Start` listens on `:TRAGGO_PORT` with the configured `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout` and `IdleTimeout` values. SIGINT and SIGTERM both trigger a graceful shutdown with a bounded `TRAGGO_SHUTDOWN_TIMEOUT` (5s default): in-flight requests drain, remaining connections are force-closed on timeout, and the process exits 0.
@@ -245,14 +246,14 @@ erDiagram
 ## Persistence
 
 - **ORM**: `github.com/jinzhu/gorm v1.9.2` (`go.mod`), the legacy GORM v1 line. Active development moved to `gorm.io/gorm` v2; see [Known gaps](#known-gaps).
-- **Supported database**: SQLite 3 (`TRAGGO_DATABASE_DIALECT=sqlite3`, default connection `data/traggo.db`). `database.New` blank-imports the sqlite3, mysql, and postgres dialects, but MySQL and Postgres are **dialects imported but unverified**:
-  - `statistics/summary.go` uses SQLite-specific SQL: `julianday(...)`, a `WITH dates(query_start, query_end) AS (VALUES ...)` CTE, and `round(..., 0)`.
+- **Supported database**: SQLite 3 is the supported default (`TRAGGO_DATABASE_DIALECT=sqlite3`, default connection `data/traggo.db`). `database.New` blank-imports the sqlite3, mysql, and postgres dialects. Fresh-database startup, admin login, and tag/timespan CRUD for Postgres and MySQL/MariaDB are smoke-tested in CI (`db-smoke` job, `test/integration/smoke_test.go`, MariaDB 11.4), but:
+  - `statistics/summary.go` uses SQLite-specific SQL: `julianday(...)`, a `WITH dates(query_start, query_end) AS (VALUES ...)` CTE, and `round(..., 0)`. Statistics are therefore still SQLite-only.
   - SQLite-only pragma/connection settings (`PRAGMA foreign_keys = ON`, `SetMaxOpenConns(1)`) live in `database/database.go`.
-  - Every test runs on SQLite via `test.InMemoryDB`; there is no multi-database test matrix. `.env.sample` documents `sqlite3` as the only dialect.
+  - Unit tests run on SQLite via `test.InMemoryDB`; only the env-gated smoke test runs against Postgres/MySQL. `.env.sample` documents `sqlite3` as the default dialect.
   - If MySQL is used, the driver (`go-sql-driver/mysql v1.11+`) requires MySQL ≥ 8.0 or MariaDB ≥ 10.11.
 - **Connection handling**: max 10 open connections globally; SQLite is forced to 1 to avoid concurrent-write errors. Missing SQLite data directories are created with mode `0777`.
-- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup. GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading.
-- **Seeding and sample data**: `main.go` creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`).
+- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup and returns the error; `model.All()` is dependency-ordered so referenced tables exist first. GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading.
+- **Seeding and sample data**: `database.EnsureDefaultUser` (called from `main.go`) creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`).
 - **Logging**: `db.LogMode(true)` is always set. Queries go to `logger.DatabaseLogger` at debug level; database errors are logged at error level; `[]byte` values are redacted as `<binary>` (`logger/database.go`).
 
 ## Auth and sessions
@@ -301,8 +302,8 @@ User-facing configuration reference lives in [configuration.md](./configuration.
 | `TRAGGO_DEFAULT_USER_NAME` | `admin` | Admin username created on an empty database |
 | `TRAGGO_DEFAULT_USER_PASS` | `admin` | Admin password (bcrypt-hashed) created on an empty database |
 | `TRAGGO_PASS_STRENGTH` | `10` | bcrypt cost |
-| `TRAGGO_DATABASE_DIALECT` | `sqlite3` | Database dialect; SQLite is the supported path |
-| `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or DSN; directory is created if missing |
+| `TRAGGO_DATABASE_DIALECT` | `sqlite3` | Database dialect: `sqlite3` (supported default), `postgres`, or `mysql` (startup/CRUD smoke-tested; statistics SQLite-only) |
+| `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or Postgres/MySQL DSN; SQLite directory is created if missing |
 | `TRAGGO_GRAPHQL_MAX_BODY_BYTES` | `262144` | Max GraphQL request body in bytes; larger requests get HTTP 413; must be > 0 |
 | `TRAGGO_GRAPHQL_COMPLEXITY_LIMIT` | `500` | Fixed GraphQL query complexity limit; `0` disables it; must be >= 0 |
 | `TRAGGO_COOKIE_FORCE_SECURE` | `false` | Force the `Secure` flag on the session cookie even when the request is not HTTPS |
@@ -328,14 +329,14 @@ Loading order (`config/config.go`): `godotenv` loads, in order, `.env.developmen
 
 ## Testing
 
-- **Layout**: standard Go `*_test.go` files beside each package (58 test files, roughly 185 `Test*` functions). There is no integration/e2e directory. `ui/` tests run through Jest via CRA.
+- **Layout**: standard Go `*_test.go` files beside each package; env-gated Postgres/MySQL smoke tests live in `test/integration/`. `ui/` tests run through Jest via CRA.
 - **Helpers** (`test/`):
   - `test.InMemoryDB(t)` opens SQLite at `file::memory:?mode=memory&cache=shared` and calls `database.New`, so `AutoMigrate` runs (`test/db.go`).
   - `test.Database` / `test.UserWithDatabase` provide builders and assertions for users, devices, tag definitions, time spans, dashboards, ranges, and entries (`test/db.go`).
   - `test/fake` builds contexts with fake `User` / `UserWithPerm` and `Device` values (`test/fake/user.go`, `test/fake/device.go`).
   - `test.NewLogger(t)` captures zerolog entries; `test.LogDebug()` enables debug logging; `test/init.go` sets the level to warn for tests; `test/time.go` parses RFC3339/model times and timezone helpers.
 - **Commands**: `make test-go` runs `go test --race -coverprofile=coverage.txt -covermode=atomic ./...`; `make test-js` runs `cd ui && CI=true yarn test`; `make test` runs both. On a clean clone, run `make download-tools install generate build-js` first: `generated/` and `ui/build` are gitignored and both `go build` and `go test ./...` need them to compile.
-- **Coverage picture**: package coverage is high for most packages (`auth` 98.8%, `config` 97.5%, `database` 100%, `device` 96.6%, `graphql` 100%, `time` 100%, `user` 100%, `logger` 62.2%, and `model` 62.8%; `dashboard/convert` and `dashboard/util` report 0% on their own because they are exercised through parent package tests). There are no MySQL/Postgres, migration-upgrade, or embedded-UI-serving tests; one UI test file exists (`ui/src/utils/time.test.ts`).
+- **Coverage picture**: package coverage is high for most packages (`auth` 98.8%, `config` 97.5%, `database` 100%, `device` 96.6%, `graphql` 100%, `time` 100%, `user` 100%, `logger` 62.2%, and `model` 62.8%; `dashboard/convert` and `dashboard/util` report 0% on their own because they are exercised through parent package tests). Postgres/MariaDB fresh-DB startup and CRUD are smoke-tested in CI (`db-smoke` job), while migration-upgrade and embedded-UI-serving tests are still absent; one UI test file exists (`ui/src/utils/time.test.ts`).
 - **Lint and format**: `make lint-go` runs `go vet ./...` and `goimports -l` over `*.go`; `make lint-js` runs prettier check and tslint check; `make format-go` / `make format-js` write formatting changes.
 
 ## Key Dependencies
@@ -375,7 +376,7 @@ Dependency-health snapshot (`go list -m -u` and `govulncheck` re-run against cur
 
 - A clean clone cannot compile Go until `generated/` and `ui/build` exist. Run `make download-tools install generate build-js` before `go build` or `go test`; both directories are gitignored, and `ui/serve.go` embeds `build`.
 - `make build` is a no-op: `Makefile` ends with a dangling `.PHONY: build` and no recipe. Use `make build-js` and `make build-bin-local`; there is no `make ci` target.
-- SQLite is the supported database. MySQL and Postgres dialects are imported but unverified: statistics SQL is SQLite-specific and every test uses SQLite; `.env.sample` documents only `sqlite3`.
+- SQLite is the supported default database. Postgres and MySQL/MariaDB fresh-database startup, admin login, and tag/timespan CRUD are smoke-tested in CI (MariaDB 11.4; MySQL ≥ 8.0 or MariaDB ≥ 10.11 required), but statistics SQL is still SQLite-specific and unit tests use SQLite; `.env.sample` documents `sqlite3` as the default.
 - No versioned migrations; startup `AutoMigrate` only adds tables/columns/indexes and cannot roll back. Back up SQLite before upgrading.
 - The Docker dev image (`docker/Dockerfile.dev`) is stale and unverified: Go 1.18.1 versus `go.mod` 1.26.0, unpinned distro Node/npm and global Yarn, and no `NODE_OPTIONS=--openssl-legacy-provider` for `make build-js`. The release path (`make release` via goreleaser-cross v1.27.0 in Docker) has not been exercised on the fork; CI (`build.yml`) runs on fork pushes/PRs and is wired to publish `ghcr.io/philosowaffle/traggo` images and GitHub Releases under `philosowaffle/traggo` for `v*` tags, but no fork release has been cut yet.
 - Fork identity is partial: the Go module path is still `github.com/traggo/server` and all imports/module references use it, while README badges, Docker image namespace, `.goreleaser.yml` image templates, `docker/Dockerfile` source label, and release owner now point at `philosowaffle/traggo`.

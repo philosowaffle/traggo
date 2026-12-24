@@ -9,8 +9,8 @@
 | `TRAGGO_DEFAULT_USER_NAME` | `admin` | Admin username created only when the users table is empty |
 | `TRAGGO_DEFAULT_USER_PASS` | `admin` | Admin password created only when the users table is empty (bcrypt-hashed using `TRAGGO_PASS_STRENGTH`) |
 | `TRAGGO_PASS_STRENGTH` | `10` | bcrypt cost for password hashing |
-| `TRAGGO_DATABASE_DIALECT` | `sqlite3` | Database dialect; only `sqlite3` is supported |
-| `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or DSN; the parent directory is created automatically |
+| `TRAGGO_DATABASE_DIALECT` | `sqlite3` | Database dialect: `sqlite3` (supported default), `postgres`, or `mysql`. Postgres and MySQL/MariaDB startup plus tag/timespan CRUD are smoke-tested in CI; statistics are still SQLite-only |
+| `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or Postgres/MySQL DSN; the parent directory is created automatically for SQLite |
 | `TRAGGO_GRAPHQL_MAX_BODY_BYTES` | `262144` | Maximum GraphQL request body size in bytes; larger requests get HTTP 413; must be greater than `0` or startup fails |
 | `TRAGGO_GRAPHQL_COMPLEXITY_LIMIT` | `500` | Maximum GraphQL query complexity (each requested field, including aliases, adds to it); `0` disables the limit; must be `0` or greater or startup fails |
 | `TRAGGO_COOKIE_FORCE_SECURE` | `false` | Force the `Secure` flag on the session cookie even when the request is not HTTPS |
@@ -41,9 +41,9 @@ The tracked `.env.development` enables debug logging and in-memory SQLite for de
 
 ## Database
 
-SQLite (`sqlite3`) is the only supported dialect. The database value can be a file path or a SQLite DSN such as the in-memory `file::memory:?mode=memory&cache=shared` used by `.env.development`.
+SQLite (`sqlite3`) is the supported default dialect. The connection value can be a file path or a SQLite DSN such as the in-memory `file::memory:?mode=memory&cache=shared` used by `.env.development`.
 
-MySQL and PostgreSQL are not supported.
+`postgres` and `mysql` are accepted dialect values with DSN connection strings. Fresh-database startup, admin login, and tag/timespan CRUD for Postgres and MySQL/MariaDB are covered by the CI smoke test (`test/integration/smoke_test.go`), but statistics (`statistics/summary.go`) are still SQLite-only. If MySQL is used, the driver requires MySQL ≥ 8.0 or MariaDB ≥ 10.11.
 
 ## Examples
 

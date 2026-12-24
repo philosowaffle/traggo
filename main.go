@@ -19,7 +19,6 @@ import (
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/server"
 	"github.com/philosowaffle/traggo/ui"
-	"github.com/philosowaffle/traggo/user/password"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 )
@@ -117,13 +116,12 @@ func initDatabase(conf config.Config) *gorm.DB {
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to connect to the database")
 	}
-	c := new(int)
-	if db.Model(new(model.User)).Count(c); *c == 0 {
+	created, err := database.EnsureDefaultUser(db, conf.DefaultUserName, conf.DefaultUserPass, conf.PassStrength)
+	if err != nil {
+		log.Fatal().Err(err).Msg("Failed to ensure default user")
+	}
+	if created {
 		log.Info().Msg("Creating default user.")
-		db.Create(&model.User{
-			Name:  conf.DefaultUserName,
-			Pass:  password.CreatePassword(conf.DefaultUserPass, conf.PassStrength),
-			Admin: true})
 	}
 
 	return db

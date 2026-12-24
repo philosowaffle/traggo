@@ -7,6 +7,7 @@ import (
 
 	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -27,7 +28,7 @@ func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string
 		UserID: userID,
 	}
 
-	if !r.DB.Where("user_id = ?", userID).Where("key = ?", strings.ToLower(key)).Find(new(model.TagDefinition)).RecordNotFound() {
+	if !r.DB.Where("user_id = ?", userID).Where(database.QuoteIdent(r.DB, "key")+" = ?", strings.ToLower(key)).Find(new(model.TagDefinition)).RecordNotFound() {
 		return nil, fmt.Errorf("tag with key '%s' does already exist", definition.Key)
 	}
 
