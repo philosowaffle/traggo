@@ -1,6 +1,8 @@
 package main
 
 import (
+	"fmt"
+	"net/http"
 	"os"
 	"time"
 
@@ -12,6 +14,7 @@ import (
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/graphql"
+	"github.com/philosowaffle/traggo/health"
 	"github.com/philosowaffle/traggo/logger"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/server"
@@ -34,6 +37,10 @@ var (
 
 func main() {
 	mode.Set(BuildMode)
+
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(runHealthcheck())
+	}
 
 	version := model.Version{Commit: BuildCommit, BuildDate: BuildDate, Name: BuildVersion}
 
@@ -58,13 +65,37 @@ func main() {
 	router := initRouter(db, conf, version)
 
 	log.Info().Int("port", conf.Port).Msg("Start listening")
-	if err := server.Start(router, conf.Port); err != nil {
+	opts := server.Options{
+		Port:              conf.Port,
+		ReadHeaderTimeout: conf.ReadHeaderTimeout,
+		ReadTimeout:       conf.ReadTimeout,
+		WriteTimeout:      conf.WriteTimeout,
+		IdleTimeout:       conf.IdleTimeout,
+		ShutdownTimeout:   conf.ShutdownTimeout,
+	}
+	if err := server.Start(router, opts); err != nil {
 		log.Fatal().Err(err).Msg("Server Error")
 	}
 	stopCleanUp <- true
 }
 
-func initRouter(db *gorm.DB, conf config.Config, version model.Version) *mux.Router {
+func runHealthcheck() int {
+	conf, errs := config.Get()
+	for _, err := range errs {
+		if err.Level == zerolog.FatalLevel || err.Level == zerolog.PanicLevel {
+			fmt.Fprintln(os.Stderr, err.Msg)
+			return 1
+		}
+	}
+	url := fmt.Sprintf("http://127.0.0.1:%d%s", conf.Port, health.Path)
+	if err := health.Check(url, 3*time.Second); err != nil {
+		fmt.Fprintf(os.Stderr, "healthcheck failed: %s\n", err)
+		return 1
+	}
+	return 0
+}
+
+func initRouter(db *gorm.DB, conf config.Config, version model.Version) http.Handler {
 	gqlHandler := graphql.Handler(
 		"/graphql",
 		graphql.NewResolver(db, conf.PassStrength, version, device.NewLoginLimiter(conf.LoginMaxAttempts, conf.LoginAttemptWindow)),
@@ -78,7 +109,7 @@ func initRouter(db *gorm.DB, conf config.Config, version model.Version) *mux.Rou
 	router.Use(auth.Middleware(db, auth.Options{ForceSecureCookie: conf.CookieForceSecure}))
 	router.HandleFunc("/graphql", gqlHandler)
 	ui.Register(router)
-	return router
+	return health.Wrap(router)
 }
 
 func initDatabase(conf config.Config) *gorm.DB {

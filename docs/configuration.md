@@ -13,6 +13,14 @@
 | `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or DSN; the parent directory is created automatically |
 | `TRAGGO_GRAPHQL_MAX_BODY_BYTES` | `262144` | Maximum GraphQL request body size in bytes; larger requests get HTTP 413; must be greater than `0` or startup fails |
 | `TRAGGO_GRAPHQL_COMPLEXITY_LIMIT` | `500` | Maximum GraphQL query complexity (each requested field, including aliases, adds to it); `0` disables the limit; must be `0` or greater or startup fails |
+| `TRAGGO_COOKIE_FORCE_SECURE` | `false` | Force the `Secure` flag on the session cookie even when the request is not HTTPS |
+| `TRAGGO_LOGIN_MAX_ATTEMPTS` | `10` | Maximum failed login attempts per username within `TRAGGO_LOGIN_ATTEMPT_WINDOW`; `0` disables throttling; must be `0` or greater or startup fails |
+| `TRAGGO_LOGIN_ATTEMPT_WINDOW` | `15m` | Window for failed login throttling; must be greater than `0` or startup fails |
+| `TRAGGO_READ_HEADER_TIMEOUT` | `5s` | HTTP server header read timeout; must be greater than `0` or startup fails |
+| `TRAGGO_READ_TIMEOUT` | `30s` | HTTP server full-request read timeout; must be greater than `0` or startup fails |
+| `TRAGGO_WRITE_TIMEOUT` | `60s` | HTTP server response write timeout; must be greater than `0` or startup fails |
+| `TRAGGO_IDLE_TIMEOUT` | `120s` | HTTP keep-alive idle timeout; must be greater than `0` or startup fails |
+| `TRAGGO_SHUTDOWN_TIMEOUT` | `5s` | Graceful shutdown drain timeout on SIGINT/SIGTERM; must be greater than `0` and stay below the container stop grace period (`docker stop` defaults to 10s) |
 
 ## Configuration files
 

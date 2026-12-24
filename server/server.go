@@ -2,61 +2,71 @@ package server
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"os/signal"
+	"syscall"
 	"time"
 
-	"github.com/gorilla/mux"
+	"github.com/rs/zerolog/log"
 )
 
+// Options configures the HTTP server.
+type Options struct {
+	Port                                                                        int
+	ReadHeaderTimeout, ReadTimeout, WriteTimeout, IdleTimeout, ShutdownTimeout time.Duration
+}
+
 var notifySignal = signal.Notify
+var stopSignal = signal.Stop
 var serverShutdown = func(server *http.Server, ctx context.Context) error {
 	return server.Shutdown(ctx)
 }
 
-// Start starts the http server
-func Start(mux *mux.Router, port int) error {
-	server, shutdown := startServer(mux, port)
-	shutdownOnInterruptSignal(server, 2*time.Second, shutdown)
-	return waitForServerToClose(shutdown)
-}
-
-func startServer(mux *mux.Router, port int) (*http.Server, chan error) {
+// Start starts the http server and shuts it down gracefully on SIGINT or SIGTERM.
+func Start(handler http.Handler, opts Options) error {
 	srv := &http.Server{
-		Addr:    fmt.Sprintf(":%d", port),
-		Handler: mux,
+		Addr:              fmt.Sprintf(":%d", opts.Port),
+		Handler:           handler,
+		ReadHeaderTimeout: opts.ReadHeaderTimeout,
+		ReadTimeout:       opts.ReadTimeout,
+		WriteTimeout:      opts.WriteTimeout,
+		IdleTimeout:       opts.IdleTimeout,
 	}
 
-	shutdown := make(chan error)
+	sig := make(chan os.Signal, 1)
+	notifySignal(sig, os.Interrupt, syscall.SIGTERM)
+	defer stopSignal(sig)
+
+	serveErr := make(chan error, 1)
 	go func() {
-		err := srv.ListenAndServe()
-		shutdown <- err
+		serveErr <- srv.ListenAndServe()
 	}()
-	return srv, shutdown
-}
 
-func shutdownOnInterruptSignal(server *http.Server, timeout time.Duration, shutdown chan<- error) {
-	interrupt := make(chan os.Signal, 1)
-	notifySignal(interrupt, os.Interrupt)
-
-	go func() {
-		select {
-		case <-interrupt:
-			ctx, cancel := context.WithTimeout(context.Background(), timeout)
-			defer cancel()
-			if err := serverShutdown(server, ctx); err != nil {
-				shutdown <- err
-			}
+	select {
+	case err := <-serveErr:
+		if err == http.ErrServerClosed {
+			return nil
 		}
-	}()
-}
-
-func waitForServerToClose(shutdown <-chan error) error {
-	err := <-shutdown
-	if err == http.ErrServerClosed {
-		return nil
+		return err
+	case s := <-sig:
+		log.Info().Str("signal", s.String()).Dur("timeout", opts.ShutdownTimeout).Msg("Shutting down")
+		ctx, cancel := context.WithTimeout(context.Background(), opts.ShutdownTimeout)
+		defer cancel()
+		err := serverShutdown(srv, ctx)
+		switch {
+		case err == nil:
+			<-serveErr
+			return nil
+		case errors.Is(err, context.DeadlineExceeded):
+			log.Warn().Msg("Graceful shutdown timed out; closing remaining connections")
+			srv.Close()
+			return nil
+		default:
+			srv.Close()
+			return err
+		}
 	}
-	return err
 }
