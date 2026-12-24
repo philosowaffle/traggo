@@ -21,14 +21,14 @@
     </a>
 </p>
 
-Traggo is a tag-based time tracking tool. In Traggo there are no tasks, only [tagged](https://traggo.net/terminology/#tag) [time spans](https://traggo.net/terminology/#timespan).
+Traggo is a tag-based time tracking tool. In Traggo there are no tasks, only [tagged](docs/terminology.md#tag) [time spans](docs/terminology.md#time-span).
 
-With [tags](https://traggo.net/terminology/#tag), Traggo tries to be as customizable as possible, f.ex. if you work on different projects you could add a `project`-tag.
+With [tags](docs/terminology.md#tag), Traggo tries to be as customizable as possible, f.ex. if you work on different projects you could add a `project`-tag.
 If you like to see statistics from the different things you do, you could add a `type`-tag with values like `email`, `programming`, `meeting`. 
 You can do it just as you like.
 
 If you want to use Traggo, you need to host it yourself. This way, you have the full control over your data and no third-party
-may be able to read it. Have a look at our [Install Guide](https://traggo.net/install/).
+may be able to read it. Have a look at our [Install Guide](docs/install.md).
 
 ## Features
 
@@ -56,11 +56,12 @@ may be able to read it. Have a look at our [Install Guide](https://traggo.net/in
 docker run -p 3030:3030 -v ./traggodata:/opt/traggo/data ghcr.io/philosowaffle/traggo:latest
 ```
 Per-arch tags (`amd64-`, `arm64-`, `armv7-` with `latest` and the release version) are also available.
-Settings are configured through environment variables; see the [traggo.net configuration docs](https://traggo.net/config/).
+Settings are configured through environment variables; see the [configuration docs](docs/configuration.md).
 
-[Install](https://traggo.net/install/) ᛫
-[Configuration](https://traggo.net/config/) ᛫
-[Setup Dev Environment](https://traggo.net/dev/setup/)
+[Install](docs/install.md) ᛫
+[Configuration](docs/configuration.md) ᛫
+[Setup Dev Environment](docs/dev-setup.md) ᛫
+[All docs](docs/README.md)
 
 ## Versioning
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the
@@ -82,7 +83,6 @@ project. If you find a problem, AI-related or not, please [open an issue](https:
 This is an actively maintained fork of traggo/server.
 Traggo was created by [Jannis Mattheis (jmattheis)](https://github.com/jmattheis), who maintained it
 with help from many upstream contributors.
-Thanks to everyone who built and used the original project. Its documentation is still available at
-[traggo.net](https://traggo.net).
+Thanks to everyone who built and used the original project.
 
 Like upstream, this project is licensed under the [GPL-3.0](./LICENSE).

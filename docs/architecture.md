@@ -289,7 +289,7 @@ erDiagram
 
 ## Configuration
 
-Full reference and operational notes live in [runbook.md](./runbook.md). The configuration surface is `config.Config` (`config/config.go`), loaded from `TRAGGO_*` environment variables and layered files:
+User-facing configuration reference lives in [configuration.md](./configuration.md); operational notes live in [runbook.md](./runbook.md). The configuration surface is `config.Config` (`config/config.go`), loaded from `TRAGGO_*` environment variables and layered files:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -375,4 +375,4 @@ Dependency-health snapshot (`go list -m -u` and `govulncheck` re-run against cur
 - Auth tokens are stored as plaintext `devices.token` values; there is no login rate limiting; device expiry relies on the 10-minute cleanup sweep rather than a per-request check; there is no explicit logout mutation (the UI's `Logout` calls `removeCurrentDevice`). Cookie hardening (Path, HttpOnly, SameSite, Secure) is in place.
 - Some write paths ignore database errors (for example `r.DB.Create(&timeSpan)` in `timespan/create.go`, and similar patterns in `timespan/update.go` and `timespan/stop.go`), and converters panic on unknown enum/interval values (`time/interval.go`, `dashboard/convert/entrytype.go`); auth middleware panics if a device references a missing user.
 - `.gitignore` does not cover `.traggodata/`, `data/`, or `*.db`; there is no `golangci-lint` config (lint is `go vet` + non-gating `goimports -l`); no changelog or PR template; TSLint is deprecated.
-- Upstream `traggo/server` was archived on 2026-11-29 (last release v0.8.3); its open modernization PR series #254-#267 is available as reference but not adopted, and user-facing documentation still points to `traggo.net`.
+- Upstream `traggo/server` was archived on 2026-11-29 (last release v0.8.3); its open modernization PR series #254-#267 is available as reference but not adopted, and user-facing documentation now lives in [docs/](./README.md).

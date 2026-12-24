@@ -16,7 +16,7 @@ Non-goals and boundaries:
 - Not a task manager, issue tracker, or billing/invoicing system; there are no tasks, projects, or clients as first-class entities. Any such structure is expressed with tags.
 - Not a hosted SaaS and no telemetry; the user runs and owns the server and data.
 - Only SQLite is supported in practice. MySQL/Postgres dialects are imported in code but unverified (see [architecture.md](./architecture.md#persistence)).
-- The upstream user documentation at `traggo.net` (linked from `README.md`) still describes terminology, install, and configuration; the upstream project was archived in November 2026, so these local docs aim to be the maintained reference.
+- User documentation (install, configuration, terminology) lives in this repo under [docs/](./README.md); the archived upstream site is no longer referenced.
 
 ## Domain concepts
 
@@ -61,4 +61,4 @@ The folder-to-backend-feature mapping, component/provider structure, and GraphQL
 - [decisions/](./decisions/): retroactive ADRs for the significant existing technical choices (GraphQL/gqlgen, GORM + AutoMigrate, device-token auth, embedded SPA, dual time storage, tag-based domain, SQL statistics, environment configuration).
 - [runbook.md](./runbook.md): prerequisites, clean-clone setup, build and codegen commands, configuration reference, Docker/deployment, backup notes, releases, CI, and troubleshooting.
 - [process.md](./process.md): contributor workflow and conventions, including which standards are still targets.
-- External user docs: [traggo.net](https://traggo.net) (linked from `README.md`) remains the upstream user guide for terminology, install, and configuration.
+- [README.md](./README.md): index of user and contributor docs (install, configuration, dev setup, terminology).
