@@ -8,9 +8,9 @@ import (
 	_ "github.com/jinzhu/gorm/dialects/mysql"    // enable the mysql dialect
 	_ "github.com/jinzhu/gorm/dialects/postgres" // enable the postgres dialect
 	_ "github.com/jinzhu/gorm/dialects/sqlite"   // enable the sqlite3 dialect
+	"github.com/philosowaffle/traggo/logger"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/logger"
-	"github.com/traggo/server/model"
 )
 
 var mkdirAll = os.MkdirAll

@@ -1,8 +1,8 @@
 package time
 
 import (
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // InternalInterval converts gqlmodel to internal

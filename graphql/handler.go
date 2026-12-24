@@ -11,8 +11,8 @@ import (
 	"github.com/99designs/gqlgen/graphql/playground"
 	"github.com/vektah/gqlparser/v2/ast"
 
-	"github.com/traggo/server/generated/gqlschema"
-	"github.com/traggo/server/logger"
+	"github.com/philosowaffle/traggo/generated/gqlschema"
+	"github.com/philosowaffle/traggo/logger"
 )
 
 // Limits bounds the cost of a single GraphQL request.

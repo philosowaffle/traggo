@@ -4,10 +4,10 @@ import (
 	"context"
 	"testing"
 
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/test/fake"
 )
 
 var (

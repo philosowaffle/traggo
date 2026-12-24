@@ -3,9 +3,9 @@ package timespan
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 const date = "2019-06-10T18:30:00Z"

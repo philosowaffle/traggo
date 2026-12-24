@@ -3,7 +3,7 @@ package test
 import (
 	"time"
 
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // Time parses a time panics if not valid

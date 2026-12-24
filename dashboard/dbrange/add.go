@@ -3,10 +3,10 @@ package dbrange
 import (
 	"context"
 
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/dashboard/convert"
-	"github.com/traggo/server/dashboard/util"
-	"github.com/traggo/server/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/dashboard/convert"
+	"github.com/philosowaffle/traggo/dashboard/util"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
 )
 
 // AddDashboardRange adds a dashboard range.

@@ -3,11 +3,11 @@ package dashboard
 import (
 	"context"
 
-	"github.com/traggo/server/dashboard/convert"
+	"github.com/philosowaffle/traggo/dashboard/convert"
 
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // CreateDashboard creates a dashboard.

@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/philosowaffle/traggo/config/mode"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/config/mode"
 )
 
 func TestMain(m *testing.M) {

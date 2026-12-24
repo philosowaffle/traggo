@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/generated/gqlschema"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/generated/gqlschema"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
 )
 
 var testLimits = Limits{MaxBodyBytes: 262144, ComplexityLimit: 500}

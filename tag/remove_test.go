@@ -3,9 +3,9 @@ package tag
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 func TestGQL_RemoveTag_succeeds_removesTag(t *testing.T) {

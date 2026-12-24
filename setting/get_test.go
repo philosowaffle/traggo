@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 func TestGet_noUser(t *testing.T) {

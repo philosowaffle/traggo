@@ -3,10 +3,10 @@ package test_test
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/test"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/test"
 )
 
 func TestLogger_AssertCount_Succeeds(t *testing.T) {

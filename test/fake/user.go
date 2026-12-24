@@ -3,8 +3,8 @@ package fake
 import (
 	"context"
 
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // User create a context with a fake user.

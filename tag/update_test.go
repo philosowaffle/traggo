@@ -4,10 +4,10 @@ import (
 	"testing"
 
 	"github.com/magiconair/properties/assert"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 func TestUpdate_withKey(t *testing.T) {

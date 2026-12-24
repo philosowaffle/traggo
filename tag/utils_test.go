@@ -3,9 +3,9 @@ package tag
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
 )
 
 func assertTagExist(t *testing.T, db *test.Database, expected model.TagDefinition) {

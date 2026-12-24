@@ -10,6 +10,6 @@ model:
 
 models:
   Time:
-    model: github.com/traggo/server/model.Time
+    model: github.com/philosowaffle/traggo/model.Time
 
 struct_tag: json

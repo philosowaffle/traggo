@@ -7,8 +7,8 @@ import (
 
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
+	"github.com/philosowaffle/traggo/config/mode"
 	"github.com/rs/zerolog"
-	"github.com/traggo/server/config/mode"
 )
 
 var (

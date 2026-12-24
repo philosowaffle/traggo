@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // FindDashboard finds a dashboard.

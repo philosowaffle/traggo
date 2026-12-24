@@ -7,10 +7,10 @@ import (
 	"testing"
 
 	"github.com/99designs/gqlgen/graphql"
+	"github.com/philosowaffle/traggo/logger"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/logger"
 	"github.com/vektah/gqlparser/v2/gqlerror"
 )
 

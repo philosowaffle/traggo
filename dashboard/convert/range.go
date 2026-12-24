@@ -3,9 +3,9 @@ package convert
 import (
 	"fmt"
 
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/time"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/time"
 )
 
 func toExternalDashboardsRanges(ranges []model.DashboardRange) ([]*gqlmodel.NamedDateRange, error) {

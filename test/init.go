@@ -1,8 +1,8 @@
 package test
 
 import (
+	"github.com/philosowaffle/traggo/logger"
 	"github.com/rs/zerolog"
-	"github.com/traggo/server/logger"
 )
 
 func init() {

@@ -10,8 +10,8 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/phayes/freeport"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/test"
 )
 
 func TestShutdownOnErrorWhileShutdown(t *testing.T) {

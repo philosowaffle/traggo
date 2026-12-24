@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/logger"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/rs/zerolog"
-	"github.com/traggo/server/logger"
-	"github.com/traggo/server/test"
 )
 
 type Test struct {

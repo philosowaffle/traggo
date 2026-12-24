@@ -5,9 +5,9 @@ import (
 	"os"
 	"testing"
 
+	"github.com/philosowaffle/traggo/logger"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/logger"
 )
 
 func TestMain(m *testing.M) {

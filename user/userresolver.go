@@ -2,7 +2,7 @@ package user
 
 import (
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/user/password"
+	"github.com/philosowaffle/traggo/user/password"
 )
 
 var createPassword = password.CreatePassword
