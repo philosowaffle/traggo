@@ -1,6 +1,7 @@
 package database
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 
@@ -40,7 +41,10 @@ func New(dialect, connection string) (*gorm.DB, error) {
 	}
 
 	log.Debug().Msg("Auto migrating schema's")
-	db.AutoMigrate(model.All()...)
+	if err := db.AutoMigrate(model.All()...).Error; err != nil {
+		db.Close()
+		return nil, fmt.Errorf("auto migrate: %w", err)
+	}
 	migrateDeviceTokens(db)
 
 	log.Debug().Msg("Database initialized")

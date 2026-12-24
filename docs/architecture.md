@@ -245,14 +245,14 @@ erDiagram
 ## Persistence
 
 - **ORM**: `github.com/jinzhu/gorm v1.9.2` (`go.mod`), the legacy GORM v1 line. Active development moved to `gorm.io/gorm` v2; see [Known gaps](#known-gaps).
-- **Supported database**: SQLite 3 (`TRAGGO_DATABASE_DIALECT=sqlite3`, default connection `data/traggo.db`). `database.New` blank-imports the sqlite3, mysql, and postgres dialects, but MySQL and Postgres are **dialects imported but unverified**:
-  - `statistics/summary.go` uses SQLite-specific SQL: `julianday(...)`, a `WITH dates(query_start, query_end) AS (VALUES ...)` CTE, and `round(..., 0)`.
+- **Supported database**: SQLite 3 is the supported default (`TRAGGO_DATABASE_DIALECT=sqlite3`, default connection `data/traggo.db`). `database.New` blank-imports the sqlite3, mysql, and postgres dialects. Fresh-database startup, admin login, and tag/timespan CRUD for Postgres and MySQL/MariaDB are smoke-tested in CI (`db-smoke` job, `test/integration/smoke_test.go`, MariaDB 11.4), but:
+  - `statistics/summary.go` uses SQLite-specific SQL: `julianday(...)`, a `WITH dates(query_start, query_end) AS (VALUES ...)` CTE, and `round(..., 0)`. Statistics are therefore still SQLite-only.
   - SQLite-only pragma/connection settings (`PRAGMA foreign_keys = ON`, `SetMaxOpenConns(1)`) live in `database/database.go`.
-  - Every test runs on SQLite via `test.InMemoryDB`; there is no multi-database test matrix. `.env.sample` documents `sqlite3` as the only dialect.
+  - Unit tests run on SQLite via `test.InMemoryDB`; only the env-gated smoke test runs against Postgres/MySQL. `.env.sample` documents `sqlite3` as the only dialect.
   - If MySQL is used, the driver (`go-sql-driver/mysql v1.11+`) requires MySQL ≥ 8.0 or MariaDB ≥ 10.11.
 - **Connection handling**: max 10 open connections globally; SQLite is forced to 1 to avoid concurrent-write errors. Missing SQLite data directories are created with mode `0777`.
-- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup. GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading.
-- **Seeding and sample data**: `main.go` creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`).
+- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup and returns the error; `model.All()` is dependency-ordered so referenced tables exist first. GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading.
+- **Seeding and sample data**: `database.EnsureDefaultUser` (called from `main.go`) creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`).
 - **Logging**: `db.LogMode(true)` is always set. Queries go to `logger.DatabaseLogger` at debug level; database errors are logged at error level; `[]byte` values are redacted as `<binary>` (`logger/database.go`).
 
 ## Auth and sessions
