@@ -38,30 +38,22 @@ enum Unit {
 export const parseRelativeTime = (value: string, divide: 'endOf' | 'startOf', nowDate = moment()): Success | Failure => {
     for (const format of ['YYYY-MM-DD HH:mm', 'YYYY-MM-DD', 'YYYY-MM-DD[T]HH:mm:ssZ']) {
         if (isValidDate(value, format)) {
-            const parsed = asDate(value, format);
+            const parsed = format === 'YYYY-MM-DD[T]HH:mm:ssZ' ? moment.parseZone(value, format, true) : asDate(value, format);
             if (divide === 'endOf' && format === 'YYYY-MM-DD') {
                 parsed.endOf('day');
             }
 
             if (format === 'YYYY-MM-DD[T]HH:mm:ssZ') {
-                const localDate = parsed.clone().local();
                 if (
-                    (divide === 'startOf' && parsed.isSame(localDate.startOf('day'), 'second')) ||
-                    (divide === 'endOf' && parsed.isSame(localDate.endOf('day'), 'second'))
+                    (divide === 'startOf' && parsed.isSame(parsed.clone().startOf('day'), 'second')) ||
+                    (divide === 'endOf' && parsed.isSame(parsed.clone().endOf('day'), 'second'))
                 ) {
-                    value = asDate(value).format('YYYY-MM-DD');
+                    value = parsed.format('YYYY-MM-DD');
                 } else {
-                    value = asDate(value).format('YYYY-MM-DD HH:mm');
+                    value = parsed.format('YYYY-MM-DD HH:mm');
                 }
             }
-            return success(
-                parsed,
-                value,
-                parsed
-                    .clone()
-                    .utc()
-                    .format()
-            );
+            return success(parsed, value, parsed.format());
         }
     }
 
@@ -148,6 +140,10 @@ export const success = (value: moment.Moment, localized: string, normalized: str
 };
 export const failure = (error: string): Failure => {
     return {success: false, error};
+};
+export const localizeTime = (value: string, divide: 'endOf' | 'startOf'): string => {
+    const parsed = parseRelativeTime(value, divide);
+    return parsed.success ? parsed.localized : value;
 };
 
 const isOperation = (char: string): char is Operation => {

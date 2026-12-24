@@ -15,6 +15,7 @@ import {DashboardLineChart} from './DashboardLineChart';
 import {CenteredSpinner} from '../../common/CenteredSpinner';
 import {Center} from '../../common/Center';
 import {findRange, Range} from '../../utils/range';
+import {localizeTime} from '../../utils/time';
 import {DashboardTable} from './DashboardTable';
 
 interface DashboardEntryProps {
@@ -31,7 +32,7 @@ export const DashboardEntry: React.FC<DashboardEntryProps> = React.forwardRef<{}
                 {entry.title}
             </Typography>
             <Typography style={{position: 'absolute', right: 10, top: 35, fontSize: 10, color: 'gray'}}>
-                {range.from} to {range.to}
+                {localizeTime(range.from, 'startOf')} to {localizeTime(range.to, 'endOf')}
             </Typography>
             <div style={{height: 'calc(100% - 35px)'}}>
                 <SpecificDashboardEntry range={range} entry={entry} />
