@@ -40,7 +40,7 @@ flowchart LR
 
 | Package / path | Responsibility | Internal dependencies |
 | --- | --- | --- |
-| `main.go` (package `main`) | Wiring: load config, init logger, open DB, seed default admin, start device cleanup goroutine, build router (`/graphql` + embedded UI), start server. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `graphql`, `logger`, `model`, `server`, `ui`, `user/password` |
+| `main.go` (package `main`) | Wiring: dispatch `traggo healthcheck` before startup, otherwise load config, init logger, open DB, seed default admin, start device cleanup goroutine, build router (`/graphql` + embedded UI) wrapped with `health.Wrap`, start server with configured timeouts. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `graphql`, `health`, `logger`, `model`, `server`, `ui`, `user/password` |
 | `config`, `config/mode` | Loads config from env vars and layered `.env` / `.ini` files via `envconfig` + `godotenv`; decodes log level; holds dev/prod build mode. | `config/mode` |
 | `model` | GORM entities (`User`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`), the GraphQL `Time` scalar, `Version`, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
 | `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)`. | `logger`, `model` |
@@ -55,7 +55,8 @@ flowchart LR
 | `dashboard`, `dashboard/convert`, `dashboard/dbrange`, `dashboard/entry`, `dashboard/util` | Dashboard, entry and named-range CRUD; model <-> GraphQL conversion (enums, intervals, tag filters, positions). | `auth`, `model`, `time`, `generated/gqlmodel`, internal subpackages |
 | `time` | Parses relative/static date ranges via `go-timemath` and buckets ranges by interval. | `model`, `generated/gqlmodel` |
 | `logger` | Zerolog setup, GORM SQL logger (redacts binary values), GraphQL query logger (redacts passwords, truncates long queries). | `gqlgen`, `zerolog` |
-| `server` | Starts the HTTP server and performs a 2-second graceful shutdown on SIGINT. | `gorilla/mux` |
+| `health` | Unauthenticated `/healthz` handler (`GET`/`HEAD` -> `200 ok\n`), `Wrap` to serve it in front of the auth router, and `Check` used by the `traggo healthcheck` CLI check. Leaf package (stdlib only). | stdlib only |
+| `server` | Starts the HTTP server with configured read/write/idle/header timeouts and performs a graceful, bounded-timeout shutdown on SIGINT and SIGTERM (waits for requests to drain, force-closes on timeout). | `zerolog` |
 | `ui` | Embeds `ui/build` with `//go:embed build` and registers fixed static routes. | `gorilla/mux`, `zerolog` |
 | `test`, `test/fake` | Test-only helpers: in-memory SQLite via `test.InMemoryDB`, DB builders/assertions, captured logger, time helpers, fake auth contexts. | `database`, `model`, `auth`, `logger` |
 | `hack/datagen` | Standalone SQLite sample-data seeder (writes `data.db` in the current directory). | `database`, `logger`, `model`, `time`, `user/password` |
@@ -65,27 +66,28 @@ Dependency direction is layered and acyclic: `main` -> `graphql`, `auth`, `datab
 
 ### HTTP routes
 
-Auth middleware (`auth.Middleware(db)`) runs on every router path (`main.go`, `initRouter`).
+Auth middleware (`auth.Middleware(db)`) runs on every router path inside the authenticated router (`main.go`, `initRouter`). `health.Wrap` handles `/healthz` in front of that router, so `/healthz` never reaches auth and does not touch the session/user layer.
 
 | Route | Handler | Notes |
 | --- | --- | --- |
+| `/healthz` | `health.Handler` (via `health.Wrap`) | Unauthenticated liveness check; `GET`/`HEAD` return `200` with `text/plain` body `ok\n`, other methods `405` with `Allow: GET, HEAD`. No DB check. |
 | `/graphql` | `graphql.Handler` | GET/POST GraphQL. An `Accept` header containing `text/html` without `application/json` serves the gqlgen Playground (`graphql/handler.go`). |
 | `/`, `/index.html` | `ui.Register` | Embedded SPA `index.html`. |
 | `/manifest.json`, `/service-worker.js`, `/asset-manifest.json` | `ui.Register` | Fixed embedded files, read at startup. |
 | `/static/{type}/{resource}` | `ui.Register` | Serves embedded `ui/build/static/...` with a one-year immutable `Cache-Control` header. |
 | `/favicon.ico`, `/favicon-16x16.png`, `/favicon-32x32.png`, `/favicon-192x192.png`, `/favicon-256x256.png` | `ui.Register` | Fixed embedded files. |
 
-There are no REST, metrics or gRPC endpoints, and no health endpoint (see [Known gaps](#known-gaps)).
+There are no REST, metrics or gRPC endpoints beyond the health endpoint.
 
 ## Data Flow
 
 ### Startup
 
-1. `main` sets `mode.Set(BuildMode)` and loads `config.Get()`. Config errors are collected as `FutureLog` entries (`config/error.go`), logged after `logger.Init`, and fatal/panic-level errors exit with code 1.
+1. `main` sets `mode.Set(BuildMode)`. If the first argument is `healthcheck`, it runs `runHealthcheck` instead of starting the server: it loads `config.Get()` and calls `health.Check` against `http://127.0.0.1:<port>/healthz` with a 3-second timeout, exiting 0 on `200` and 1 with a stderr message otherwise. Normal startup continues with `config.Get()`. Config errors are collected as `FutureLog` entries (`config/error.go`), logged after `logger.Init`, and fatal/panic-level errors exit with code 1.
 2. `initDatabase` calls `database.New(conf.DatabaseDialect, conf.DatabaseConnection)`. A missing SQLite directory is created; `AutoMigrate` runs on every startup. If the users table is empty, a default admin is created from `TRAGGO_DEFAULT_USER_NAME` / `TRAGGO_DEFAULT_USER_PASS` with bcrypt cost `TRAGGO_PASS_STRENGTH`.
 3. `initCleanUp` starts `auth.CleanUp` in a goroutine; every 10 minutes it deletes expired `ShortExpiry` and `LongExpiry` devices.
-4. `initRouter` builds the `/graphql` handler, registers UI routes, and applies `auth.Middleware(db)` to all routes.
-5. `server.Start` listens on `:TRAGGO_PORT` and shuts down gracefully on SIGINT with a 2-second timeout.
+4. `initRouter` builds the `/graphql` handler, registers UI routes, applies `auth.Middleware(db)` to those routes, and wraps the router with `health.Wrap` so `/healthz` is served unauthenticated before auth middleware.
+5. `server.Start` listens on `:TRAGGO_PORT` with the configured `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout` and `IdleTimeout` values. SIGINT and SIGTERM both trigger a graceful shutdown with a bounded `TRAGGO_SHUTDOWN_TIMEOUT` (5s default): in-flight requests drain, remaining connections are force-closed on timeout, and the process exits 0.
 
 ### GraphQL request
 
@@ -302,6 +304,14 @@ User-facing configuration reference lives in [configuration.md](./configuration.
 | `TRAGGO_DATABASE_CONNECTION` | `data/traggo.db` | SQLite file path or DSN; directory is created if missing |
 | `TRAGGO_GRAPHQL_MAX_BODY_BYTES` | `262144` | Max GraphQL request body in bytes; larger requests get HTTP 413; must be > 0 |
 | `TRAGGO_GRAPHQL_COMPLEXITY_LIMIT` | `500` | Fixed GraphQL query complexity limit; `0` disables it; must be >= 0 |
+| `TRAGGO_COOKIE_FORCE_SECURE` | `false` | Force the `Secure` flag on the session cookie even when the request is not HTTPS |
+| `TRAGGO_LOGIN_MAX_ATTEMPTS` | `10` | Max failed login attempts per username within the throttle window; `0` disables throttling; must be >= 0 |
+| `TRAGGO_LOGIN_ATTEMPT_WINDOW` | `15m` | Window for failed login throttling; must be > 0 |
+| `TRAGGO_READ_HEADER_TIMEOUT` | `5s` | HTTP server header read timeout; must be > 0 |
+| `TRAGGO_READ_TIMEOUT` | `30s` | HTTP server full-request read timeout; must be > 0 |
+| `TRAGGO_WRITE_TIMEOUT` | `60s` | HTTP server response write timeout; must be > 0 |
+| `TRAGGO_IDLE_TIMEOUT` | `120s` | HTTP keep-alive idle timeout; must be > 0 |
+| `TRAGGO_SHUTDOWN_TIMEOUT` | `5s` | Graceful shutdown drain timeout on SIGINT/SIGTERM; must be > 0 and stay below the container stop grace period (10s default) |
 
 Loading order (`config/config.go`): `godotenv` loads, in order, `.env.development.local`, `.env.development`, `.env.local`, and `.env` from the working directory in dev mode (or the executable directory in prod mode), then `~/.config/traggo/server.ini` and `/etc/traggo/server.ini`. Existing process environment variables win over file values. `.env.sample` documents the variables; `.env.development` (tracked) enables debug logging and in-memory SQLite for development. `mode.Set(BuildMode)` defaults to `dev`; Makefile ldflags set `prod`.
 
@@ -366,7 +376,6 @@ Dependency-health snapshot (`go list -m -u` and `govulncheck` re-run against cur
 - `make build` is a no-op: `Makefile` ends with a dangling `.PHONY: build` and no recipe. Use `make build-js` and `make build-bin-local`; there is no `make ci` target.
 - SQLite is the supported database. MySQL and Postgres dialects are imported but unverified: statistics SQL is SQLite-specific and every test uses SQLite; `.env.sample` documents only `sqlite3`.
 - No versioned migrations; startup `AutoMigrate` only adds tables/columns/indexes and cannot roll back. Back up SQLite before upgrading.
-- No health endpoint (`/healthz` returns 404), no Docker `HEALTHCHECK`, no HTTP server read/write/idle timeouts, and graceful shutdown handles SIGINT only (not SIGTERM).
 - The Docker dev image (`docker/Dockerfile.dev`) is stale and unverified: Go 1.18.1 versus `go.mod` 1.26.0, unpinned distro Node/npm and global Yarn, and no `NODE_OPTIONS=--openssl-legacy-provider` for `make build-js`. The release path (`make release` via goreleaser-cross v1.27.0 in Docker) has not been exercised on the fork; CI (`build.yml`) runs on fork pushes/PRs and is wired to publish `ghcr.io/philosowaffle/traggo` images and GitHub Releases under `philosowaffle/traggo` for `v*` tags, but no fork release has been cut yet.
 - Fork identity is partial: the Go module path is still `github.com/traggo/server` and all imports/module references use it, while README badges, Docker image namespace, `.goreleaser.yml` image templates, `docker/Dockerfile` source label, and release owner now point at `philosowaffle/traggo`.
 

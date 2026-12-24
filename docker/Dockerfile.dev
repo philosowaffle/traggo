@@ -14,4 +14,5 @@ FROM scratch
 WORKDIR /opt/traggo
 COPY --from=builder /app/build/traggo-server /opt/traggo/traggo
 EXPOSE 3030
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 CMD ["/opt/traggo/traggo", "healthcheck"]
 ENTRYPOINT ["./traggo"]

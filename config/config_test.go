@@ -291,3 +291,95 @@ func TestGet_loginOptionsRejectInvalidValues(t *testing.T) {
 		})
 	}
 }
+
+func TestGet_defaultServerTimeouts(t *testing.T) {
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, 5*time.Second, conf.ReadHeaderTimeout)
+	assert.Equal(t, 30*time.Second, conf.ReadTimeout)
+	assert.Equal(t, 60*time.Second, conf.WriteTimeout)
+	assert.Equal(t, 120*time.Second, conf.IdleTimeout)
+	assert.Equal(t, 5*time.Second, conf.ShutdownTimeout)
+}
+
+func TestGet_serverTimeoutsUseEnvVariables(t *testing.T) {
+	t.Setenv("TRAGGO_READ_HEADER_TIMEOUT", "2s")
+	t.Setenv("TRAGGO_READ_TIMEOUT", "10s")
+	t.Setenv("TRAGGO_WRITE_TIMEOUT", "90s")
+	t.Setenv("TRAGGO_IDLE_TIMEOUT", "3m")
+	t.Setenv("TRAGGO_SHUTDOWN_TIMEOUT", "8s")
+
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, 2*time.Second, conf.ReadHeaderTimeout)
+	assert.Equal(t, 10*time.Second, conf.ReadTimeout)
+	assert.Equal(t, 90*time.Second, conf.WriteTimeout)
+	assert.Equal(t, 3*time.Minute, conf.IdleTimeout)
+	assert.Equal(t, 8*time.Second, conf.ShutdownTimeout)
+}
+
+func TestGet_serverTimeoutsRejectInvalidValues(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		val  string
+		msg  string
+	}{
+		{
+			name: "read header timeout zero",
+			env:  "TRAGGO_READ_HEADER_TIMEOUT",
+			val:  "0s",
+			msg:  "TRAGGO_READ_HEADER_TIMEOUT must be greater than 0, got 0s",
+		},
+		{
+			name: "read timeout zero",
+			env:  "TRAGGO_READ_TIMEOUT",
+			val:  "0s",
+			msg:  "TRAGGO_READ_TIMEOUT must be greater than 0, got 0s",
+		},
+		{
+			name: "write timeout negative",
+			env:  "TRAGGO_WRITE_TIMEOUT",
+			val:  "-1s",
+			msg:  "TRAGGO_WRITE_TIMEOUT must be greater than 0, got -1s",
+		},
+		{
+			name: "idle timeout zero",
+			env:  "TRAGGO_IDLE_TIMEOUT",
+			val:  "0s",
+			msg:  "TRAGGO_IDLE_TIMEOUT must be greater than 0, got 0s",
+		},
+		{
+			name: "shutdown timeout zero",
+			env:  "TRAGGO_SHUTDOWN_TIMEOUT",
+			val:  "0s",
+			msg:  "TRAGGO_SHUTDOWN_TIMEOUT must be greater than 0, got 0s",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(tt.env, tt.val)
+
+			_, logs := Get()
+
+			expected := []FutureLog{{
+				Msg:   tt.msg,
+				Level: zerolog.FatalLevel,
+			}}
+			assert.Equal(t, expected, logs)
+		})
+	}
+}
+
+func TestGet_serverTimeoutsRejectNonDuration(t *testing.T) {
+	t.Setenv("TRAGGO_WRITE_TIMEOUT", "abc")
+
+	_, logs := Get()
+
+	assert.Len(t, logs, 1)
+	assert.Equal(t, zerolog.FatalLevel, logs[0].Level)
+	assert.Contains(t, logs[0].Msg, "cannot parse env params")
+	assert.Contains(t, logs[0].Msg, "TRAGGO_WRITE_TIMEOUT")
+}

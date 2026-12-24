@@ -34,6 +34,11 @@ type Config struct {
 	CookieForceSecure      bool          `default:"false" split_words:"true"`
 	LoginMaxAttempts       int           `default:"10" split_words:"true"`
 	LoginAttemptWindow     time.Duration `default:"15m" split_words:"true"`
+	ReadHeaderTimeout      time.Duration `default:"5s" split_words:"true"`
+	ReadTimeout            time.Duration `default:"30s" split_words:"true"`
+	WriteTimeout           time.Duration `default:"60s" split_words:"true"`
+	IdleTimeout            time.Duration `default:"120s" split_words:"true"`
+	ShutdownTimeout        time.Duration `default:"5s" split_words:"true"`
 }
 
 // Get loads the application config.
@@ -91,6 +96,22 @@ func Get() (Config, []FutureLog) {
 			logs = append(logs, FutureLog{
 				Level: zerolog.FatalLevel,
 				Msg:   fmt.Sprintf("TRAGGO_LOGIN_ATTEMPT_WINDOW must be greater than 0, got %s", config.LoginAttemptWindow)})
+		}
+		for _, d := range []struct {
+			name string
+			v    time.Duration
+		}{
+			{"TRAGGO_READ_HEADER_TIMEOUT", config.ReadHeaderTimeout},
+			{"TRAGGO_READ_TIMEOUT", config.ReadTimeout},
+			{"TRAGGO_WRITE_TIMEOUT", config.WriteTimeout},
+			{"TRAGGO_IDLE_TIMEOUT", config.IdleTimeout},
+			{"TRAGGO_SHUTDOWN_TIMEOUT", config.ShutdownTimeout},
+		} {
+			if d.v <= 0 {
+				logs = append(logs, FutureLog{
+					Level: zerolog.FatalLevel,
+					Msg:   fmt.Sprintf("%s must be greater than 0, got %s", d.name, d.v)})
+			}
 		}
 	}
 
