@@ -77,6 +77,14 @@ func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB
 		return request
 	}
 
+	if device.Expired(timeNow()) {
+		db.Delete(device)
+		if c, err := request.Cookie(traggoSession); err == nil && c.Value == token {
+			http.SetCookie(writer, sessionCookie(request, opts, "", -1))
+		}
+		return request
+	}
+
 	user := &model.User{}
 	if db.Find(user, device.UserID).RecordNotFound() {
 		log.Panic().Int("userID", device.UserID).Int("deviceID", device.ID).Msg("User not found")
@@ -103,7 +111,7 @@ func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB
 		log.Info().Str("username", user.Name).Msg("Impersonation user")
 	}
 
-	if device.ActiveAt.Before(time.Now().Add(5 * -time.Minute)) {
+	if device.ActiveAt.Before(timeNow().Add(5 * -time.Minute)) {
 		log.Debug().Int("deviceId", device.ID).Str("deviceName", device.Name).Msg("update device activeAt")
 		device.ActiveAt = timeNow()
 		db.Save(device)

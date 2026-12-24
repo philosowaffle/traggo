@@ -53,6 +53,14 @@ func (t DeviceType) Seconds() int {
 	}
 }
 
+// Expired reports whether the device has expired at the given time (NoExpiry never expires).
+func (d Device) Expired(now time.Time) bool {
+	if d.Type == TypeNoExpiry {
+		return false
+	}
+	return d.ActiveAt.Before(now.Add(-time.Duration(d.Type.Seconds()) * time.Second))
+}
+
 // Valid checks if the device type is valid.
 func (t DeviceType) Valid() error {
 	switch t {
