@@ -247,6 +247,7 @@ erDiagram
   - `statistics/summary.go` uses SQLite-specific SQL: `julianday(...)`, a `WITH dates(query_start, query_end) AS (VALUES ...)` CTE, and `round(..., 0)`.
   - SQLite-only pragma/connection settings (`PRAGMA foreign_keys = ON`, `SetMaxOpenConns(1)`) live in `database/database.go`.
   - Every test runs on SQLite via `test.InMemoryDB`; there is no multi-database test matrix. `.env.sample` documents `sqlite3` as the only dialect.
+  - If MySQL is used, the driver (`go-sql-driver/mysql v1.11+`) requires MySQL ≥ 8.0 or MariaDB ≥ 10.11.
 - **Connection handling**: max 10 open connections globally; SQLite is forced to 1 to avoid concurrent-write errors. Missing SQLite data directories are created with mode `0777`.
 - **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup. GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading.
 - **Seeding and sample data**: `main.go` creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`).
@@ -331,17 +332,17 @@ Loading order (`config/config.go`): `godotenv` loads, in order, `.env.developmen
 
 | Dependency (`go.mod` / `ui/package.json`) | Why |
 | --- | --- |
-| `github.com/99designs/gqlgen v0.17.98`, `github.com/vektah/gqlparser/v2 v2.5.64` | Schema-first GraphQL code generation and execution |
+| `github.com/99designs/gqlgen v0.17.98`, `github.com/vektah/gqlparser/v2 v2.5.67` | Schema-first GraphQL code generation and execution |
 | `github.com/gorilla/mux v1.8.1` | HTTP router |
-| `github.com/jinzhu/gorm v1.9.2` + sqlite3/mysql/postgres dialect drivers | GORM v1 ORM and database drivers |
+| `github.com/jinzhu/gorm v1.9.2` + `github.com/lib/pq v1.12.3`, `github.com/go-sql-driver/mysql v1.11.0`, `github.com/mattn/go-sqlite3 v1.14.55` | GORM v1 ORM and database drivers (gorm v1.9.2 held on purpose; see [Known gaps](#known-gaps)) |
 | `github.com/jinzhu/copier v0.4.0` | Struct copying between GORM models and GraphQL models |
 | `github.com/jmattheis/go-timemath v1.0.1` | Relative date parsing and range bucketing |
 | `github.com/kelseyhightower/envconfig v1.4.0`, `github.com/joho/godotenv v1.5.1` | Environment and `.env` configuration loading |
-| `github.com/rs/zerolog v1.34.0` | Structured logging |
+| `github.com/rs/zerolog v1.35.1` | Structured logging |
 | `github.com/stretchr/testify v1.12.1` | Test assertions |
-| `golang.org/x/crypto v0.46.0` | bcrypt password hashing |
-| `github.com/mattn/go-sqlite3 v1.10.0` (indirect) | CGO SQLite driver; currently bundles SQLite 3.25.2 |
-| `github.com/magiconair/properties v1.8.10`, `github.com/phayes/freeport` | Test-only (properties assertions, free ports in server tests) |
+| `golang.org/x/crypto v0.62.0` | bcrypt password hashing |
+| `github.com/mattn/go-sqlite3 v1.14.55` (indirect) | CGO SQLite driver; bundles SQLite 3.55.0 |
+| `github.com/magiconair/properties v1.19.0`, `github.com/phayes/freeport` | Test-only (properties assertions, free ports in server tests) |
 | React 16.12, TypeScript 3.7, `react-scripts` 3.2, Material-UI v4, `apollo-boost` 0.4, `react-router-dom` 5.1, `recharts` 1.8, `@fullcalendar/*` 4.x | UI stack in `ui/` |
 
 ## Known gaps
@@ -350,8 +351,8 @@ Dependency-health snapshot (`go list -m -u` and `govulncheck` re-run against cur
 
 **Go dependency health**
 
-- `govulncheck` reports **0 vulnerabilities reachable from our code**, but **17 module-level advisories** in required modules not called by the code, all in `golang.org/x/crypto v0.46.0` (the code imports only bcrypt from `x/crypto`).
-- Outdated or legacy packages: `jinzhu/gorm v1.9.2` (legacy GORM v1, v1.9.16 latest; V2 is `gorm.io/gorm`); `mattn/go-sqlite3 v1.10.0` (v1.14.55 available; bundled SQLite 3.25.2 from 2018, likely carrying unfixed SQLite CVEs); `lib/pq v1.0.0` (v1.12.3); `go-sql-driver/mysql v1.4.1` (v1.11.0); `golang.org/x/crypto v0.46.0` (v0.62.0); `golang.org/x/sys v0.49.0` (v0.51.0); `vektah/gqlparser/v2 v2.5.64` (v2.5.67); `kelseyhightower/envconfig v1.4.0` (last release 2019); `zerolog v1.34.0` (v1.35.1). Deprecated modules in the dependency graph include `google.golang.org/appengine v1.3.0` and `github.com/golang/protobuf v1.2.0`; `jinzhu/inflection` and `jinzhu/now` date from 2018.
+- `govulncheck ./...` reports **No vulnerabilities found** (0 reachable, 0 module-level) after the 2026-12-24 dependency sweep.
+- `jinzhu/gorm v1.9.2` is **held back on purpose** (legacy GORM v1; v1.9.16 is the latest v1 patch and `gorm.io/gorm` is V2, both out of scope for the sweep). `kelseyhightower/envconfig v1.4.0` is the latest release (2019). All other direct Go dependencies are current as of 2026-12-24 (`lib/pq v1.12.3`, `go-sql-driver/mysql v1.11.0`, `mattn/go-sqlite3 v1.14.55` with SQLite 3.55.0, `golang.org/x/crypto v0.62.0`, `golang.org/x/sys v0.51.0`, `golang.org/x/text v0.45.0`, `golang.org/x/tools v0.54.0`, `golang.org/x/mod v0.44.0`, `vektah/gqlparser/v2 v2.5.67`, `zerolog v1.35.1`, `magiconair/properties v1.19.0`). Deprecated `google.golang.org/appengine` and `cloud.google.com/go` are no longer in `go.mod`; `jinzhu/inflection v1.0.0` and `jinzhu/now v1.0.1` were refreshed.
 - Toolchain mismatch: `go.mod` declares `go 1.26.0`, CI uses Go 1.27.x, and `docker/Dockerfile.dev` still uses `golang:1.18.1`; `docker/Dockerfile.build` pins goreleaser-cross v1.27.0.
 
 **UI dependency health**
