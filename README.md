@@ -1,10 +1,8 @@
 <p align="center">
-    <a href="https://github.com/traggo/logo">
-        <img height="300px" src="https://raw.githubusercontent.com/traggo/logo/master/logo.png" />
-    </a>
+    <img height="300px" src="https://raw.githubusercontent.com/traggo/logo/master/logo.png" />
 </p>
 
-<h1 align="center">traggo</h1>
+<h1 align="center">Traggo</h1>
 <p align="center"><i>tag-based time tracking</i></p>
 <p align="center">A maintained fork of <a href="https://github.com/traggo/server">traggo/server</a>.</p>
 
@@ -73,9 +71,9 @@ We use [SemVer](http://semver.org/) for versioning. For the versions available, 
 If Traggo saves you time, you can [buy me a coffee](https://buymeacoffee.com/philosowaffle).
 
 ## Credits
-This is a community-maintained fork of [traggo/server](https://github.com/traggo/server).
+This is an actively maintained fork of traggo/server.
 Traggo was created by [Jannis Mattheis (jmattheis)](https://github.com/jmattheis), who maintained it
-with help from many [upstream contributors](https://github.com/traggo/server/graphs/contributors).
+with help from many upstream contributors.
 Thanks to everyone who built and used the original project. Its documentation is still available at
 [traggo.net](https://traggo.net).
 
