@@ -3,8 +3,8 @@ package model_test
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/model"
 )
 
 func TestAll_NoDuplicateEntries(t *testing.T) {

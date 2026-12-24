@@ -2,8 +2,8 @@ package dashboard
 
 import (
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/dashboard/dbrange"
-	"github.com/traggo/server/dashboard/entry"
+	"github.com/philosowaffle/traggo/dashboard/dbrange"
+	"github.com/philosowaffle/traggo/dashboard/entry"
 )
 
 // ResolverForDashboard resolves dashboard specific things.

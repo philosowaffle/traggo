@@ -4,9 +4,9 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // StopTimeSpan sets an end date to an existing time span.

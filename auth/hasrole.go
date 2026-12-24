@@ -5,7 +5,7 @@ import (
 	"errors"
 
 	"github.com/99designs/gqlgen/graphql"
-	"github.com/traggo/server/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
 )
 
 // HasRole checks if the current user has sufficient permissions.

@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // TimeSpans returns all time spans for a user

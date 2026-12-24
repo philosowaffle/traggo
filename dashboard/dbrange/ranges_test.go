@@ -3,11 +3,11 @@ package dbrange_test
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/dashboard"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/dashboard"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 func TestRanges(t *testing.T) {

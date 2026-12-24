@@ -4,9 +4,9 @@ import (
 	"fmt"
 
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/database"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/database"
-	"github.com/traggo/server/model"
 )
 
 // InMemoryDB create a in memory database for testing.

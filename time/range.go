@@ -4,7 +4,7 @@ import (
 	"time"
 
 	"github.com/jmattheis/go-timemath"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/model"
 )
 
 func ranges(from time.Time, to time.Time, interval model.Interval) []StaticRange {

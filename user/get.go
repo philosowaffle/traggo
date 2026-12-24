@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/jinzhu/copier"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // Users returns all users.

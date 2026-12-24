@@ -3,9 +3,9 @@ package time
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
 )
 
 func TestInterval(t *testing.T) {

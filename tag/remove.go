@@ -5,9 +5,9 @@ import (
 	"fmt"
 
 	"github.com/jinzhu/copier"
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // RemoveTag removes a tag.

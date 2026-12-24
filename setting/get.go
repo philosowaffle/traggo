@@ -5,8 +5,8 @@ import (
 	"time"
 
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/model"
 )
 
 // Get returns the settings

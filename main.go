@@ -6,18 +6,18 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/config"
+	"github.com/philosowaffle/traggo/config/mode"
+	"github.com/philosowaffle/traggo/database"
+	"github.com/philosowaffle/traggo/graphql"
+	"github.com/philosowaffle/traggo/logger"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/server"
+	"github.com/philosowaffle/traggo/ui"
+	"github.com/philosowaffle/traggo/user/password"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/auth"
-	"github.com/traggo/server/config"
-	"github.com/traggo/server/config/mode"
-	"github.com/traggo/server/database"
-	"github.com/traggo/server/graphql"
-	"github.com/traggo/server/logger"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/server"
-	"github.com/traggo/server/ui"
-	"github.com/traggo/server/user/password"
 )
 
 var (

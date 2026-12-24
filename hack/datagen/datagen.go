@@ -6,13 +6,13 @@ import (
 	"math/rand"
 	gotime "time"
 
+	"github.com/philosowaffle/traggo/database"
+	"github.com/philosowaffle/traggo/logger"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/time"
+	"github.com/philosowaffle/traggo/user/password"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/database"
-	"github.com/traggo/server/logger"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/time"
-	"github.com/traggo/server/user/password"
 )
 
 func main() {

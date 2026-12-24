@@ -3,7 +3,7 @@ package entry
 import (
 	"fmt"
 
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/model"
 )
 
 func tagsDuplicates(tags []model.DashboardTagFilter) error {

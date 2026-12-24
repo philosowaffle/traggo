@@ -5,8 +5,8 @@ import (
 
 	"github.com/jinzhu/gorm"
 	"github.com/jmattheis/go-timemath"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/model"
 )
 
 var timeNow = time.Now

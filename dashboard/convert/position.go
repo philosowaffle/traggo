@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 
 	"github.com/jinzhu/copier"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
 )
 
 func enhancePos(pos *gqlmodel.DashboardEntryPos, size string) *gqlmodel.DashboardEntryPos {

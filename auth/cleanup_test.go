@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
 )
 
 func TestCleanUp_stops(t *testing.T) {

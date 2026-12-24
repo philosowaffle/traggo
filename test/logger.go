@@ -1,10 +1,10 @@
 package test
 
 import (
+	"github.com/philosowaffle/traggo/logger"
 	"github.com/rs/zerolog"
 	"github.com/rs/zerolog/log"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/logger"
 )
 
 // Logger the test logger with util methods

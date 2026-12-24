@@ -3,10 +3,10 @@ package device
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 func TestGQL_RemoveDevice_succeeds_removesDevice(t *testing.T) {

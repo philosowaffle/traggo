@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/test"
 )
 
 func TestMiddleware_noAuthentication_noAuthentication(t *testing.T) {

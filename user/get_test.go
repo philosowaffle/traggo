@@ -4,9 +4,9 @@ import (
 	"context"
 	"testing"
 
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/test"
 )
 
 func TestGQL_Users(t *testing.T) {

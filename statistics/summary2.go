@@ -3,10 +3,10 @@ package statistics
 import (
 	"context"
 
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/setting"
-	"github.com/traggo/server/time"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/setting"
+	"github.com/philosowaffle/traggo/time"
 )
 
 // Stats2 another version of the stats endpoint

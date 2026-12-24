@@ -4,7 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/model"
+	"github.com/philosowaffle/traggo/model"
 )
 
 func tagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {

@@ -1,4 +1,4 @@
-module github.com/traggo/server
+module github.com/philosowaffle/traggo
 
 require (
 	github.com/99designs/gqlgen v0.17.85

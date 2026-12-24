@@ -3,19 +3,19 @@ package graphql
 import (
 	"context"
 
-	"github.com/traggo/server/dashboard"
-	"github.com/traggo/server/setting"
+	"github.com/philosowaffle/traggo/dashboard"
+	"github.com/philosowaffle/traggo/setting"
 
 	"github.com/jinzhu/copier"
 	"github.com/jinzhu/gorm"
-	"github.com/traggo/server/device"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/generated/gqlschema"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/statistics"
-	"github.com/traggo/server/tag"
-	"github.com/traggo/server/timespan"
-	"github.com/traggo/server/user"
+	"github.com/philosowaffle/traggo/device"
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/generated/gqlschema"
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/statistics"
+	"github.com/philosowaffle/traggo/tag"
+	"github.com/philosowaffle/traggo/timespan"
+	"github.com/philosowaffle/traggo/user"
 )
 
 // NewResolver combines all resolvers to a resolver root.

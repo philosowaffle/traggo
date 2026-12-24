@@ -10,8 +10,8 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog/log"
-	"github.com/traggo/server/model"
 )
 
 type key string

@@ -3,9 +3,9 @@ package test_test
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
-	"github.com/traggo/server/model"
-	"github.com/traggo/server/test"
 )
 
 func TestInMemoryDB(t *testing.T) {

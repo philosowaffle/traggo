@@ -4,10 +4,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test"
+	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/generated/gqlmodel"
-	"github.com/traggo/server/test"
-	"github.com/traggo/server/test/fake"
 )
 
 const (

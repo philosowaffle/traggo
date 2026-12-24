@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
+	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/require"
-	"github.com/traggo/server/test"
 )
 
 func TestGQL_RemoveUser_succeeds_removesUser(t *testing.T) {
