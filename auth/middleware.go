@@ -24,18 +24,26 @@ var (
 	deviceKey         key = "device"
 )
 
+// Options configures the auth middleware.
+type Options struct {
+	ForceSecureCookie bool
+}
+
 // Middleware is the auth middleware which sets user and device context parameters.
-func Middleware(db *gorm.DB) mux.MiddlewareFunc {
+func Middleware(db *gorm.DB, opts Options) mux.MiddlewareFunc {
 	return func(handler http.Handler) http.Handler {
 		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			handler.ServeHTTP(writer, sessionCallbacks(reqisterUser(request, writer, db), writer))
+			handler.ServeHTTP(writer, sessionCallbacks(reqisterUser(request, writer, db, opts), writer, opts))
 		})
 	}
 }
 
 // sessionCookie builds the session cookie. It is not readable by scripts, only sent with same-site requests or
 // top-level navigations and, if the request was made over https (also behind a proxy), only sent over https.
-func sessionCookie(request *http.Request, token string, maxAge int) *http.Cookie {
+//
+// X-Forwarded-Proto is trusted unconditionally: it can only add Secure, so spoofing it on plain HTTP at worst makes
+// the sender's own browser drop the cookie. Gating it would break existing HTTPS reverse-proxy deployments.
+func sessionCookie(request *http.Request, opts Options, token string, maxAge int) *http.Cookie {
 	return &http.Cookie{
 		Name:     traggoSession,
 		Value:    token,
@@ -43,21 +51,21 @@ func sessionCookie(request *http.Request, token string, maxAge int) *http.Cookie
 		MaxAge:   maxAge,
 		HttpOnly: true,
 		SameSite: http.SameSiteLaxMode,
-		Secure:   request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https",
+		Secure:   opts.ForceSecureCookie || request.TLS != nil || request.Header.Get("X-Forwarded-Proto") == "https",
 	}
 }
 
-func sessionCallbacks(request *http.Request, writer http.ResponseWriter) *http.Request {
+func sessionCallbacks(request *http.Request, writer http.ResponseWriter, opts Options) *http.Request {
 	createSession := func(token string, maxAge int) {
-		http.SetCookie(writer, sessionCookie(request, token, maxAge))
+		http.SetCookie(writer, sessionCookie(request, opts, token, maxAge))
 	}
 	destroySession := func() {
-		http.SetCookie(writer, sessionCookie(request, "", -1))
+		http.SetCookie(writer, sessionCookie(request, opts, "", -1))
 	}
 	return request.WithContext(WithDestroySession(WithCreateSession(request.Context(), createSession), destroySession))
 }
 
-func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB) *http.Request {
+func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB, opts Options) *http.Request {
 	token, err := getToken(request)
 	if err != nil {
 		return request
@@ -101,7 +109,7 @@ func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB
 		db.Save(device)
 
 		if cookie, err := request.Cookie(traggoSession); err == nil && cookie != nil {
-			http.SetCookie(writer, sessionCookie(request, cookie.Value, device.Type.Seconds()))
+			http.SetCookie(writer, sessionCookie(request, opts, cookie.Value, device.Type.Seconds()))
 		}
 	}
 
