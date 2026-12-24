@@ -47,7 +47,7 @@ func newTestHandler(t *testing.T, limits Limits) (http.HandlerFunc, *atomic.Int6
 	})
 	calls := atomic.Int64{}
 	resolver := countingResolver{
-		ResolverRoot: NewResolver(db.DB, 4, model.Version{Name: "test", Commit: "abc"}),
+		ResolverRoot: NewResolver(db.DB, 4, model.Version{Name: "test", Commit: "abc"}, nil),
 		versionCalls: &calls,
 	}
 	return Handler("/gql", resolver, NewDirective(), limits), &calls

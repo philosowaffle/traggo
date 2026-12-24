@@ -234,6 +234,111 @@ func TestGQL_Login_succeeds_withExistingToken(t *testing.T) {
 	assertDeviceCount(t, db, 2)
 }
 
+func TestGQL_Login_throttlesAfterRepeatedFailures(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.Create(&model.User{
+		Name: "jmattheis",
+		ID:   1,
+		Pass: existingPassword,
+	})
+	pwDispose := fakePassword()
+	defer pwDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	limiter := NewLoginLimiter(3, 15*time.Minute)
+	resolver := ResolverForDevice{DB: db.DB, LoginLimiter: limiter}
+
+	for i := 0; i < 3; i++ {
+		login, err := resolver.Login(
+			context.Background(),
+			"jmattheis",
+			"wrong",
+			"test",
+			gqlmodel.DeviceTypeLongExpiry,
+			false)
+		assert.Nil(t, login)
+		assert.Equal(t, errUserPassWrong, err)
+	}
+
+	login, err := resolver.Login(
+		context.Background(),
+		"jmattheis",
+		"unicorn",
+		"test",
+		gqlmodel.DeviceTypeLongExpiry,
+		false)
+	assert.Nil(t, login)
+	assert.Equal(t, errTooManyAttempts, err)
+	assertDeviceCount(t, db, 0)
+}
+
+func TestGQL_Login_successResetsThrottleCounter(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.Create(&model.User{
+		Name: "jmattheis",
+		ID:   1,
+		Pass: existingPassword,
+	})
+	pwDispose := fakePassword()
+	defer pwDispose()
+
+	tokenDispose := fakeToken("firstToken", "secondToken")
+	defer tokenDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	limiter := NewLoginLimiter(3, 15*time.Minute)
+	resolver := ResolverForDevice{DB: db.DB, LoginLimiter: limiter}
+
+	_, err := resolver.Login(context.Background(), "jmattheis", "wrong", "test", gqlmodel.DeviceTypeLongExpiry, false)
+	assert.Equal(t, errUserPassWrong, err)
+
+	_, err = resolver.Login(context.Background(), "jmattheis", "unicorn", "test", gqlmodel.DeviceTypeLongExpiry, false)
+	assert.Nil(t, err)
+
+	_, err = resolver.Login(context.Background(), "jmattheis", "wrong", "test", gqlmodel.DeviceTypeLongExpiry, false)
+	assert.Equal(t, errUserPassWrong, err)
+
+	_, err = resolver.Login(context.Background(), "jmattheis", "unicorn", "test", gqlmodel.DeviceTypeLongExpiry, false)
+	assert.Nil(t, err)
+	assertDeviceCount(t, db, 2)
+}
+
+func TestGQL_Login_repeatedSuccessfulLoginsUnaffected(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.Create(&model.User{
+		Name: "jmattheis",
+		ID:   1,
+		Pass: existingPassword,
+	})
+	pwDispose := fakePassword()
+	defer pwDispose()
+
+	tokenDispose := fakeToken("firstToken", "secondToken", "thirdToken")
+	defer tokenDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	limiter := NewLoginLimiter(1, 15*time.Minute)
+	resolver := ResolverForDevice{DB: db.DB, LoginLimiter: limiter}
+
+	for i := 0; i < 3; i++ {
+		_, err := resolver.Login(context.Background(), "jmattheis", "unicorn", "test", gqlmodel.DeviceTypeLongExpiry, false)
+		assert.Nil(t, err)
+	}
+	assertDeviceCount(t, db, 3)
+}
+
 func fakePassword() func() {
 	old := comparePassword
 	comparePassword = func(hashedPassword, password []byte) bool {

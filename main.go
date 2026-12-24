@@ -10,6 +10,7 @@ import (
 	"github.com/philosowaffle/traggo/config"
 	"github.com/philosowaffle/traggo/config/mode"
 	"github.com/philosowaffle/traggo/database"
+	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/graphql"
 	"github.com/philosowaffle/traggo/logger"
 	"github.com/philosowaffle/traggo/model"
@@ -66,7 +67,7 @@ func main() {
 func initRouter(db *gorm.DB, conf config.Config, version model.Version) *mux.Router {
 	gqlHandler := graphql.Handler(
 		"/graphql",
-		graphql.NewResolver(db, conf.PassStrength, version),
+		graphql.NewResolver(db, conf.PassStrength, version, device.NewLoginLimiter(conf.LoginMaxAttempts, conf.LoginAttemptWindow)),
 		graphql.NewDirective(),
 		graphql.Limits{
 			MaxBodyBytes:    conf.GraphQLMaxBodyBytes,

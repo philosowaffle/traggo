@@ -22,6 +22,9 @@ var (
 
 // Login creates a device.
 func (r *ResolverForDevice) Login(ctx context.Context, username string, pass string, deviceName string, deviceType gqlmodel.DeviceType, cookie bool) (*gqlmodel.Login, error) {
+	if err := r.LoginLimiter.Reserve(username); err != nil {
+		return nil, err
+	}
 
 	user := new(model.User)
 	find := r.DB.Where("name = ?", username).Find(user)
@@ -34,6 +37,7 @@ func (r *ResolverForDevice) Login(ctx context.Context, username string, pass str
 		return nil, errUserPassWrong
 	}
 
+	r.LoginLimiter.Reset(username)
 	return r.createDeviceInternal(ctx, user, deviceName, deviceType, cookie)
 }
 

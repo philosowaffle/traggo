@@ -13,7 +13,7 @@ import (
 func TestNewResolver_doesNotThrow(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
-	resolver := NewResolver(db.DB, 4, model.Version{Name: "oops", BuildDate: "date", Commit: "aeu"})
+	resolver := NewResolver(db.DB, 4, model.Version{Name: "oops", BuildDate: "date", Commit: "aeu"}, nil)
 	resolver.RootMutation()
 	resolver.RootQuery()
 	version, e := resolver.RootQuery().Version(context.Background())

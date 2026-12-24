@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/philosowaffle/traggo/config/mode"
 	"github.com/rs/zerolog"
@@ -224,15 +225,21 @@ func TestGet_defaultHardeningOptions(t *testing.T) {
 
 	assert.Empty(t, logs)
 	assert.Equal(t, false, conf.CookieForceSecure)
+	assert.Equal(t, 10, conf.LoginMaxAttempts)
+	assert.Equal(t, 15*time.Minute, conf.LoginAttemptWindow)
 }
 
 func TestGet_hardeningOptionsUseEnvVariables(t *testing.T) {
 	t.Setenv("TRAGGO_COOKIE_FORCE_SECURE", "true")
+	t.Setenv("TRAGGO_LOGIN_MAX_ATTEMPTS", "4")
+	t.Setenv("TRAGGO_LOGIN_ATTEMPT_WINDOW", "2m")
 
 	conf, logs := Get()
 
 	assert.Empty(t, logs)
 	assert.Equal(t, true, conf.CookieForceSecure)
+	assert.Equal(t, 4, conf.LoginMaxAttempts)
+	assert.Equal(t, 2*time.Minute, conf.LoginAttemptWindow)
 }
 
 func TestGet_cookieForceSecureRejectsInvalidValue(t *testing.T) {
@@ -242,4 +249,45 @@ func TestGet_cookieForceSecureRejectsInvalidValue(t *testing.T) {
 
 	assert.Len(t, logs, 1)
 	assert.Equal(t, zerolog.FatalLevel, logs[0].Level)
+}
+
+func TestGet_loginOptionsRejectInvalidValues(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		val  string
+		msg  string
+	}{
+		{
+			name: "attempts negative",
+			env:  "TRAGGO_LOGIN_MAX_ATTEMPTS",
+			val:  "-1",
+			msg:  "TRAGGO_LOGIN_MAX_ATTEMPTS must be 0 or greater, got -1",
+		},
+		{
+			name: "window zero",
+			env:  "TRAGGO_LOGIN_ATTEMPT_WINDOW",
+			val:  "0s",
+			msg:  "TRAGGO_LOGIN_ATTEMPT_WINDOW must be greater than 0, got 0s",
+		},
+		{
+			name: "window negative",
+			env:  "TRAGGO_LOGIN_ATTEMPT_WINDOW",
+			val:  "-1m",
+			msg:  "TRAGGO_LOGIN_ATTEMPT_WINDOW must be greater than 0, got -1m0s",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(tt.env, tt.val)
+
+			_, logs := Get()
+
+			expected := []FutureLog{{
+				Msg:   tt.msg,
+				Level: zerolog.FatalLevel,
+			}}
+			assert.Equal(t, expected, logs)
+		})
+	}
 }
