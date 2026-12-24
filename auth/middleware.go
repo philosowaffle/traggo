@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/auth/token"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog/log"
 )
@@ -66,20 +67,20 @@ func sessionCallbacks(request *http.Request, writer http.ResponseWriter, opts Op
 }
 
 func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB, opts Options) *http.Request {
-	token, err := getToken(request)
+	rawToken, err := getToken(request)
 	if err != nil {
 		return request
 	}
 
 	device := &model.Device{}
-	if db.Where("token = ?", token).Find(device).RecordNotFound() {
-		log.Debug().Str("token", token).Msg("No device with token found")
+	if db.Where("token = ?", token.Hash(rawToken)).Find(device).RecordNotFound() {
+		log.Debug().Msg("No device with token found")
 		return request
 	}
 
 	if device.Expired(timeNow()) {
 		db.Delete(device)
-		if c, err := request.Cookie(traggoSession); err == nil && c.Value == token {
+		if c, err := request.Cookie(traggoSession); err == nil && c.Value == rawToken {
 			http.SetCookie(writer, sessionCookie(request, opts, "", -1))
 		}
 		return request
