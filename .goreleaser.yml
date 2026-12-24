@@ -97,3 +97,7 @@ docker_manifests:
       - "ghcr.io/philosowaffle/traggo:amd64-{{ .RawVersion }}"
       - "ghcr.io/philosowaffle/traggo:arm64-{{ .RawVersion }}"
       - "ghcr.io/philosowaffle/traggo:armv7-{{ .RawVersion }}"
+release:
+  github:
+    owner: philosowaffle
+    name: traggo

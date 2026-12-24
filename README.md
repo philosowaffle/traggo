@@ -4,21 +4,19 @@
     </a>
 </p>
 
-<h1 align="center">traggo/server</h1>
+<h1 align="center">traggo</h1>
 <p align="center"><i>tag-based time tracking</i></p>
+<p align="center">A maintained fork of <a href="https://github.com/traggo/server">traggo/server</a>.</p>
 
 <p align="center">
-    <a href="https://travis-ci.com/traggo/server">
-        <img alt="Build Status" src="https://travis-ci.com/traggo/server.svg?branch=master">
+    <a href="https://github.com/philosowaffle/traggo/actions/workflows/build.yml">
+        <img alt="Build Status" src="https://github.com/philosowaffle/traggo/actions/workflows/build.yml/badge.svg?branch=master">
     </a>
-     <a href="https://codecov.io/gh/traggo/server">
-        <img alt="codecov" src="https://codecov.io/gh/traggo/server/branch/master/graph/badge.svg">
+    <a href="https://github.com/philosowaffle/traggo/pkgs/container/traggo">
+        <img alt="GHCR" src="https://img.shields.io/badge/ghcr.io-philosowaffle%2Ftraggo-blue?logo=docker">
     </a>
-    <a href="https://hub.docker.com/r/traggo/server">
-        <img alt="Docker Pulls" src="https://img.shields.io/docker/pulls/traggo/server.svg">
-    </a>
-    <a href="https://github.com/traggo/server/releases/latest">
-        <img alt="latest release" src="https://img.shields.io/github/release/traggo/server.svg">
+    <a href="https://github.com/philosowaffle/traggo/releases/latest">
+        <img alt="latest release" src="https://img.shields.io/github/v/release/philosowaffle/traggo">
     </a>
     <a href="https://buymeacoffee.com/philosowaffle">
         <img alt="Buy me a coffee" src="https://img.shields.io/badge/buy%20me%20a%20coffee-FFDD00?logo=buymeacoffee&logoColor=black">
@@ -55,13 +53,20 @@ may be able to read it. Have a look at our [Install Guide](https://traggo.net/in
     <img width="265" alt="traggo list" src=".github/traggo_dashboard.png">
 </a>
 
+## Docker
+```bash
+docker run -p 3030:3030 -v ./traggodata:/opt/traggo/data ghcr.io/philosowaffle/traggo:latest
+```
+Per-arch tags (`amd64-`, `arm64-`, `armv7-` with `latest` and the release version) are also available.
+Settings are configured through environment variables; see the [traggo.net configuration docs](https://traggo.net/config/).
+
 [Install](https://traggo.net/install/) ᛫
 [Configuration](https://traggo.net/config/) ᛫
 [Setup Dev Environment](https://traggo.net/dev/setup/)
 
 ## Versioning
 We use [SemVer](http://semver.org/) for versioning. For the versions available, see the
-[tags on this repository](https://github.com/traggo/server/tags).
+[tags on this repository](https://github.com/philosowaffle/traggo/tags).
 
 ## Support
 
