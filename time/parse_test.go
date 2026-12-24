@@ -22,6 +22,10 @@ func TestParseRange(t *testing.T) {
 			Interval(model.IntervalSingle).
 			Expect(r("2019-05-12T15:55:23Z", "2019-05-13T18:52:23Z")),
 		now("2019-05-13T15:55:23Z").
+			Range("2019-05-13T00:00:00+02:00", "2019-05-13T23:59:59+02:00").
+			Interval(model.IntervalSingle).
+			Expect(r("2019-05-13T00:00:00Z", "2019-05-13T23:59:59Z")),
+		now("2019-05-13T15:55:23Z").
 			Range("now-1w", "now").
 			Interval(model.IntervalSingle).
 			Expect(r("2019-05-06T15:55:23Z", "2019-05-13T15:55:23Z")),

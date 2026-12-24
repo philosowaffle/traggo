@@ -1,4 +1,4 @@
-import {isValidDate, parseRelativeTime} from './time';
+import {isValidDate, localizeTime, parseRelativeTime} from './time';
 import moment from 'moment';
 
 moment.updateLocale('en', {
@@ -111,9 +111,7 @@ it.each([
         divide: 'startOf',
         expected: '2025-01-01 10:10:00',
         localized: '2025-01-01 10:10',
-        normalized: moment('2025-01-01 10:10')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-01 10:10').format(),
         shouldParse: true,
     },
     {
@@ -121,9 +119,7 @@ it.each([
         divide: 'endOf',
         expected: '2025-01-01 10:10:00',
         localized: '2025-01-01 10:10',
-        normalized: moment('2025-01-01 10:10')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-01 10:10').format(),
         shouldParse: true,
     },
     {
@@ -131,9 +127,7 @@ it.each([
         divide: 'startOf',
         expected: '2025-01-02 00:00:00',
         localized: '2025-01-02',
-        normalized: moment('2025-01-02 00:00')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-02 00:00').format(),
         shouldParse: true,
     },
     {
@@ -141,9 +135,7 @@ it.each([
         divide: 'endOf',
         expected: '2025-01-02 23:59:59',
         localized: '2025-01-02',
-        normalized: moment('2025-01-02 23:59:59')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-02 23:59:59').format(),
         shouldParse: true,
     },
     {
@@ -151,9 +143,7 @@ it.each([
         divide: 'startOf',
         expected: '2025-01-02 10:00:00',
         localized: '2025-01-02 10:00',
-        normalized: moment('2025-01-02 10:00:00')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-02 10:00:00').format(),
         shouldParse: true,
     },
     {
@@ -161,21 +151,39 @@ it.each([
         divide: 'startOf',
         expected: '2025-01-02 00:00:00',
         localized: '2025-01-02',
-        normalized: moment('2025-01-02 00:00:00')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-02 00:00:00').format(),
         shouldParse: true,
     },
     {
-        value: moment('2025-01-02 23:59:59')
-            .utc()
-            .format(),
+        value: moment('2025-01-02 23:59:59').format(),
         divide: 'endOf',
         expected: '2025-01-02 23:59:59',
         localized: '2025-01-02',
-        normalized: moment('2025-01-02 23:59:59')
-            .utc()
-            .format(),
+        normalized: moment('2025-01-02 23:59:59').format(),
+        shouldParse: true,
+    },
+    {
+        value: '2025-01-02T00:00:00+05:00',
+        divide: 'startOf',
+        expected: '2025-01-02 00:00:00',
+        localized: '2025-01-02',
+        normalized: '2025-01-02T00:00:00+05:00',
+        shouldParse: true,
+    },
+    {
+        value: '2025-01-02T23:59:59+05:00',
+        divide: 'endOf',
+        expected: '2025-01-02 23:59:59',
+        localized: '2025-01-02',
+        normalized: '2025-01-02T23:59:59+05:00',
+        shouldParse: true,
+    },
+    {
+        value: '2025-01-02T13:30:00+05:00',
+        divide: 'startOf',
+        expected: '2025-01-02 13:30:00',
+        localized: '2025-01-02 13:30',
+        normalized: '2025-01-02T13:30:00+05:00',
         shouldParse: true,
     },
     {
@@ -196,4 +204,19 @@ it.each([
     } else {
         expect(result.error).toEqual(expected);
     }
+});
+
+it('should normalize date-only input with the local wall clock', () => {
+    const result = parseRelativeTime('2025-01-02', 'startOf');
+    expect(result.success).toBe(true);
+    if (result.success) {
+        expect(result.normalized.substr(0, 19)).toEqual('2025-01-02T00:00:00');
+    }
+});
+
+it('should localize stored values for display and keep raw invalid values', () => {
+    expect(localizeTime('2025-01-02T00:00:00+05:00', 'startOf')).toEqual('2025-01-02');
+    expect(localizeTime('2025-01-02T23:59:59+05:00', 'endOf')).toEqual('2025-01-02');
+    expect(localizeTime('now-1d', 'startOf')).toEqual('now-1d');
+    expect(localizeTime('invalid', 'startOf')).toEqual('invalid');
 });
