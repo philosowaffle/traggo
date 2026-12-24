@@ -113,7 +113,7 @@ The browser loads static assets from `ui.Register`. Routing is client-side throu
 ## GraphQL API and codegen
 
 - **Schema**: `schema.graphql` at the repository root defines `RootQuery`, `RootMutation`, a custom `Time` scalar, `Role` enum, `@hasRole(role: Role!)` directive, and all input/output types. `login`, `currentUser`, `currentDevice`, `version`, and `userSettings` have no role directive; all other fields carry `@hasRole`.
-- **gqlgen config (`gqlgen.yml`)**: input `schema.graphql`; executable schema to `generated/gqlschema/generated.go` (package `gqlschema`); models to `generated/gqlmodel/generated.go` (package `gqlmodel`); `Time` mapped to `github.com/traggo/server/model.Time`; JSON struct tags. Both generated directories are gitignored (`generated` in `.gitignore`).
+- **gqlgen config (`gqlgen.yml`)**: input `schema.graphql`; executable schema to `generated/gqlschema/generated.go` (package `gqlschema`); models to `generated/gqlmodel/generated.go` (package `gqlmodel`); `Time` mapped to `github.com/philosowaffle/traggo/model.Time`; JSON struct tags. Both generated directories are gitignored (`generated` in `.gitignore`).
 - **Resolver layout**:
   - `graphql/resolver.go` (`NewResolver`) embeds `user.ResolverForUser`, `tag.ResolverForTag`, `device.ResolverForDevice`, `timespan.ResolverForTimeSpan`, `statistics.ResolverForStatistics`, `setting.ResolverForSettings`, `dashboard.ResolverForDashboard`, and `version`.
   - Resolver structs live beside their domain package (for example `device/deviceresolver.go`, `tag/tagresolver.go`, `timespan/timespanresolver.go`, `setting/settingresolver.go`). Methods are named after schema fields; method arguments follow schema arguments (GraphQL scalar/enum inputs arrive as `model.Time`, `gqlmodel.DeviceType`, and similar generated types).
@@ -379,7 +379,7 @@ Dependency-health snapshot (`go list -m -u` and `govulncheck` re-run against cur
 - SQLite is the supported default database. Postgres and MySQL/MariaDB fresh-database startup, admin login, and tag/timespan CRUD are smoke-tested in CI (MariaDB 11.4; MySQL ≥ 8.0 or MariaDB ≥ 10.11 required), but statistics SQL is still SQLite-specific and unit tests use SQLite; `.env.sample` documents `sqlite3` as the default.
 - No versioned migrations; startup `AutoMigrate` only adds tables/columns/indexes and cannot roll back. Back up SQLite before upgrading.
 - The Docker dev image (`docker/Dockerfile.dev`) is stale and unverified: Go 1.18.1 versus `go.mod` 1.26.0, unpinned distro Node/npm and global Yarn, and no `NODE_OPTIONS=--openssl-legacy-provider` for `make build-js`. The release path (`make release` via goreleaser-cross v1.27.0 in Docker) has not been exercised on the fork; CI (`build.yml`) runs on fork pushes/PRs and is wired to publish `ghcr.io/philosowaffle/traggo` images and GitHub Releases under `philosowaffle/traggo` for `v*` tags, but no fork release has been cut yet.
-- Fork identity is partial: the Go module path is still `github.com/traggo/server` and all imports/module references use it, while README badges, Docker image namespace, `.goreleaser.yml` image templates, `docker/Dockerfile` source label, and release owner now point at `philosowaffle/traggo`.
+- Fork identity is complete: the Go module path (`github.com/philosowaffle/traggo`), Docker image namespace, `.goreleaser.yml` image templates, `docker/Dockerfile` source label, README badges, and release owner all use `philosowaffle/traggo`.
 
 **API, data and security**
 
