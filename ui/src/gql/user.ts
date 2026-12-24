@@ -23,9 +23,7 @@ export const Login = gql`
 `;
 export const Logout = gql`
     mutation Logout {
-        user: removeCurrentDevice {
-            name
-        }
+        logout
     }
 `;
 
