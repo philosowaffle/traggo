@@ -32,13 +32,13 @@ export const LoginPage = () => {
             </Grid>
             <div style={{position: 'absolute', bottom: 10, display: 'flex'}}>
                 <Typography variant="subtitle1" component="span" className={classes.footerLink}>
-                    <Link href="https://github.com/traggo/server">Source Code</Link>
+                    <Link href="https://github.com/philosowaffle/traggo">Source Code</Link>
                 </Typography>
                 <Typography variant="subtitle1" component="span" className={classes.footerLink}>
                     |
                 </Typography>
                 <Typography variant="subtitle1" component="span" className={classes.footerLink}>
-                    <Link href="https://github.com/traggo/server/issues">Bug Tracker</Link>
+                    <Link href="https://github.com/philosowaffle/traggo/issues">Bug Tracker</Link>
                 </Typography>
                 <Typography variant="subtitle1" component="span" className={classes.footerLink}>
                     |
