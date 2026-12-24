@@ -5,7 +5,7 @@
 | Variable | Default | Description |
 | --- | --- | --- |
 | `TRAGGO_PORT` | `3030` | HTTP listen port |
-| `TRAGGO_LOG_LEVEL` | `info` | Log level; must be one of `debug`, `info`, `warn`, `error`, `fatal`, or `panic` |
+| `TRAGGO_LOG_LEVEL` | `info` | Log level parsed by `zerolog.ParseLevel`: `trace`, `debug`, `info`, `warn`, `error`, `fatal`, `panic`, `disabled`, or `nolevel` (numeric levels are also accepted); invalid values fail startup. `.env.sample` documents the common `debug`–`panic` set |
 | `TRAGGO_DEFAULT_USER_NAME` | `admin` | Admin username created only when the users table is empty |
 | `TRAGGO_DEFAULT_USER_PASS` | `admin` | Admin password created only when the users table is empty (bcrypt-hashed using `TRAGGO_PASS_STRENGTH`) |
 | `TRAGGO_PASS_STRENGTH` | `10` | bcrypt cost for password hashing |
