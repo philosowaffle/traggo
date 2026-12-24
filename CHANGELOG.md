@@ -1,12 +1,30 @@
 # Changelog
 ## [Unreleased]
 
+### Features
+- add /healthz, SIGTERM graceful shutdown and HTTP server timeouts (#17)
+
+
+## [0.10.0] - 2026-12-24
+
+### Features
+- logout mutation that revokes device and clears cookie
+- throttle failed logins per username
+
+
 ### Documentation
 - remove model names from AI disclosure (#27)
+- move user and dev docs from traggo.net into the repo (#28)
 
 
 ### Testing
 - **model:** cover string/[]byte input for custom Scan types
+
+
+### Auth
+- option to force Secure session cookie
+- reject expired devices at authentication time
+- store device tokens as SHA-256 hashes
 
 
 ### Docker
