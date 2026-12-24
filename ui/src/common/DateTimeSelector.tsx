@@ -16,6 +16,7 @@ interface DateTimeSelectorProps {
 export const DateTimeSelector: React.FC<DateTimeSelectorProps> = React.memo(
     ({selectedDate, onSelectDate, showDate, label, popoverOpen = () => {}}) => {
         const {done, dateTimeInputStyle} = useSettings();
+        const [open, setOpen] = React.useState(false);
 
         if (!done) {
             return <span>...</span>;
@@ -32,8 +33,6 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = React.memo(
                 />
             );
         }
-
-        const [open, setOpen] = React.useState(false);
         const localeData = moment.localeData();
         const time = localeData.longDateFormat('LT').replace('A', 'a');
         const ampm = time.indexOf('a') !== -1;
@@ -58,7 +57,7 @@ export const DateTimeSelector: React.FC<DateTimeSelectorProps> = React.memo(
                 }}
                 margin="none"
                 value={uglyConvertToLocalTime(selectedDate).format()}
-                onChange={(date: moment.Moment) => {
+                onChange={(date: moment.Moment | null) => {
                     if (!date || !date.isValid()) {
                         return;
                     }
