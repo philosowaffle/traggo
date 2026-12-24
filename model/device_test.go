@@ -24,3 +24,28 @@ func Test(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, TypeNoExpiry, scan)
 }
+
+func TestDeviceTypeScan(t *testing.T) {
+	tests := []struct {
+		name    string
+		value   interface{}
+		want    DeviceType
+		wantErr bool
+	}{
+		{name: "bytes", value: []byte("NoExpiry"), want: TypeNoExpiry},
+		{name: "string", value: "NoExpiry", want: TypeNoExpiry},
+		{name: "invalid type", value: 42, wantErr: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var got DeviceType
+			err := got.Scan(tt.value)
+			if tt.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			require.Equal(t, tt.want, got)
+		})
+	}
+}
