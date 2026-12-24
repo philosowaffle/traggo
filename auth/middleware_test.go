@@ -308,6 +308,48 @@ func TestMiddleware_impersonate_happy(t *testing.T) {
 	assert.Equal(t, &admin_device, GetDevice(ctx))
 }
 
+func TestMiddleware_cookie_refresh_setsHardenedCookie(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+
+	for name, tc := range map[string]struct {
+		modify   func(*http.Request)
+		expected string
+	}{
+		"http": {
+			expected: `traggo=abc; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`,
+		},
+		"https via forwarded proto": {
+			modify:   func(r *http.Request) { r.Header.Set("X-Forwarded-Proto", "https") },
+			expected: `traggo=abc; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			timeDispose := fakeTime(now)
+			defer timeDispose()
+
+			db := test.InMemoryDB(t)
+			defer db.Close()
+			db.User(1).NewDevice(2, "abc", "test")
+			spy := &requestSpy{}
+			recorder := httptest.NewRecorder()
+
+			request := httptest.NewRequest("GET", "/test", nil)
+			request.AddCookie(&http.Cookie{
+				Name:  "traggo",
+				Value: "abc",
+			})
+			if tc.modify != nil {
+				tc.modify(request)
+			}
+			Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+
+			ctx := spy.req.Context()
+			assert.NotNil(t, GetUser(ctx))
+			assert.Equal(t, tc.expected, recorder.Header().Get("Set-Cookie"))
+		})
+	}
+}
+
 func TestGetCreateSession_panicsWhenMiddlewareWasNotExecuted(t *testing.T) {
 	assert.Panics(t, func() {
 		GetCreateSession(context.Background())
