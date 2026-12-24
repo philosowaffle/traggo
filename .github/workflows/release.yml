@@ -1,0 +1,226 @@
+name: Release
+
+# Three ways in:
+#   - Merging to master: once build passes on the merged commit, releases it
+#     when the Conventional Commits since the last tag call for one (breaking
+#     change → minor while on 0.x, feat → minor, fix or perf → patch; the
+#     first release is v0.9.0). Commits before the commit that added this
+#     workflow are never counted.
+#   - Actions → Release → "Run workflow" with a version: tags master and
+#     releases it.
+#   - Pushing a vX.Y.Z tag: releases that tag.
+#
+# Do not rename this file: .github/scripts/release-baseline.sh finds the
+# release baseline as the commit that added .github/workflows/release.yml.
+on:
+  # Matches build by its `name:`; rename both together.
+  workflow_run:
+    workflows: ["build"]
+    types: [completed]
+    branches: [master]
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, e.g. v0.9.0 (a new tag on master)"
+        required: true
+        type: string
+
+# Jobs widen this as they need to.
+permissions:
+  contents: read
+
+# One release run at a time, in order, so versions never collide.
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Works out what this run is (a release or nothing) and, for a release from
+  # master, creates the tag.
+  prepare:
+    # After a merge, only a green build run on a push to this repo's master counts.
+    if: >-
+      github.event_name != 'workflow_run' || (
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      release: ${{ steps.mode.outputs.release }}
+      version: ${{ steps.mode.outputs.version }}
+      sha: ${{ steps.mode.outputs.sha }}
+      range_start: ${{ steps.mode.outputs.range_start }}
+      tagged: ${{ steps.mode.outputs.tagged }}
+    env:
+      # The commit to release. After a merge it is the one build ran on,
+      # not whatever master points at by now.
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+
+      - name: Resolve mode
+        id: mode
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          tagged=""
+          range_start=""
+          baseline=$(bash .github/scripts/release-baseline.sh)
+          if [ -z "$baseline" ]; then
+            echo "::error::Could not find the release baseline commit (.github/workflows/release.yml)"; exit 1
+          fi
+          case "$GITHUB_EVENT_NAME:$GITHUB_REF" in
+            workflow_run:*)
+              # A newer commit has landed since: its run releases this one too.
+              git fetch -q origin master
+              if [ "$SHA" != "$(git rev-parse origin/master)" ]; then
+                echo "master has moved past $SHA; nothing to do"
+                echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
+              fi
+              # A re-run of a release that already tagged this commit.
+              tagged=$(git tag --points-at "$SHA" --list 'v*.*.*' | sort -V | tail -n1)
+              if [ -n "$tagged" ]; then
+                version="$tagged"
+                range_start=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "$tagged^" 2>/dev/null || true)
+                range_start=${range_start:-$baseline}
+                echo "Reusing existing tag $version"
+              else
+                resolved=$(bash .github/scripts/next-version.sh "$SHA")
+                if grep -q '^release=false$' <<<"$resolved"; then
+                  echo "No feat, fix, perf or breaking commits since the last release; not releasing"
+                  echo "release=false" >> "$GITHUB_OUTPUT"; exit 0
+                fi
+                version=$(sed -n 's/^version=//p' <<<"$resolved")
+                range_start=$(sed -n 's/^range_start=//p' <<<"$resolved")
+                echo "Releasing $version from range $range_start..$SHA"
+              fi
+              ;;
+            workflow_dispatch:refs/heads/master)
+              version="$INPUT_VERSION" ;;
+            workflow_dispatch:*)
+              echo "::error::Run the release from master, not $GITHUB_REF_NAME"; exit 1 ;;
+            push:refs/tags/*)
+              version="$GITHUB_REF_NAME"; tagged="$version" ;;
+            *)
+              echo "::error::Unexpected trigger $GITHUB_EVENT_NAME:$GITHUB_REF"; exit 1 ;;
+          esac
+          if ! [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::Version must look like v1.2.3, got '$version'"; exit 1
+          fi
+          if [ -z "$range_start" ]; then
+            range_start=$(git describe --tags --abbrev=0 --match 'v[0-9]*.[0-9]*.[0-9]*' "$SHA^" 2>/dev/null || true)
+            range_start=${range_start:-$baseline}
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "range_start=$range_start" >> "$GITHUB_OUTPUT"
+          echo "tagged=$tagged" >> "$GITHUB_OUTPUT"
+
+      # Tags pushed with GITHUB_TOKEN don't start new workflow runs, so this
+      # run carries on with the release itself.
+      - name: Create tag
+        if: steps.mode.outputs.release == 'true' && steps.mode.outputs.tagged == ''
+        env:
+          VERSION: ${{ steps.mode.outputs.version }}
+        run: |
+          if git rev-parse -q --verify "refs/tags/$VERSION" >/dev/null; then
+            echo "::error::Tag $VERSION already exists"; exit 1
+          fi
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag -a "$VERSION" -m "$VERSION" "$SHA"
+          git push origin "$VERSION"
+
+  release:
+    needs: prepare
+    if: needs.prepare.outputs.release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # goreleaser creates GitHub Releases
+      packages: write   # push to ghcr.io
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.version }}
+          fetch-depth: 0
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version: 1.27.x
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '20'
+
+      - run: make download-tools
+      - run: make install
+      - run: make generate
+      - run: make build-js
+        env:
+          NODE_OPTIONS: --openssl-legacy-provider
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Generate release notes
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          config: cliff.toml
+          args: --strip header ${{ needs.prepare.outputs.range_start }}..${{ needs.prepare.outputs.version }}
+        env:
+          OUTPUT: ${{ runner.temp }}/release-notes.md
+
+      - name: Release
+        run: make release RELEASE_NOTES=${{ runner.temp }}/release-notes.md
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # Separate job so a failure here (e.g. a protected master branch) doesn't
+  # hide a successful release.
+  changelog:
+    needs: [prepare, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Resolve release baseline
+        id: baseline
+        run: echo "sha=$(bash .github/scripts/release-baseline.sh)" >> "$GITHUB_OUTPUT"
+
+      - name: Generate CHANGELOG.md
+        uses: orhun/git-cliff-action@a9a95522b26fe6403f7bb24031f21fb573d0f5ff # v4.9.1
+        with:
+          config: cliff.toml
+          args: ${{ steps.baseline.outputs.sha }}..HEAD
+        env:
+          OUTPUT: CHANGELOG.md
+
+      # Pushed with GITHUB_TOKEN, so this commit doesn't trigger another run.
+      - name: Commit CHANGELOG.md
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add CHANGELOG.md
+          git diff --staged --quiet || git commit -m "chore: update CHANGELOG.md for $VERSION"
+          git push origin HEAD:master
