@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/joho/godotenv"
 	"github.com/kelseyhightower/envconfig"
@@ -21,16 +22,18 @@ var (
 
 // Config represents the application configuration.
 type Config struct {
-	Port                   int      `default:"3030"`
-	LogLevel               LogLevel `default:"info" split_words:"true"`
-	DefaultUserName        string   `default:"admin" split_words:"true"`
-	DefaultUserPass        string   `default:"admin" split_words:"true"`
-	PassStrength           int      `default:"10" split_words:"true"`
-	DatabaseDialect        string   `default:"sqlite3" split_words:"true"`
-	DatabaseConnection     string   `default:"data/traggo.db" split_words:"true"`
-	GraphQLMaxBodyBytes    int64    `default:"262144" envconfig:"GRAPHQL_MAX_BODY_BYTES"`
-	GraphQLComplexityLimit int      `default:"500" envconfig:"GRAPHQL_COMPLEXITY_LIMIT"`
-	CookieForceSecure      bool     `default:"false" split_words:"true"`
+	Port                   int           `default:"3030"`
+	LogLevel               LogLevel      `default:"info" split_words:"true"`
+	DefaultUserName        string        `default:"admin" split_words:"true"`
+	DefaultUserPass        string        `default:"admin" split_words:"true"`
+	PassStrength           int           `default:"10" split_words:"true"`
+	DatabaseDialect        string        `default:"sqlite3" split_words:"true"`
+	DatabaseConnection     string        `default:"data/traggo.db" split_words:"true"`
+	GraphQLMaxBodyBytes    int64         `default:"262144" envconfig:"GRAPHQL_MAX_BODY_BYTES"`
+	GraphQLComplexityLimit int           `default:"500" envconfig:"GRAPHQL_COMPLEXITY_LIMIT"`
+	CookieForceSecure      bool          `default:"false" split_words:"true"`
+	LoginMaxAttempts       int           `default:"10" split_words:"true"`
+	LoginAttemptWindow     time.Duration `default:"15m" split_words:"true"`
 }
 
 // Get loads the application config.
@@ -78,6 +81,16 @@ func Get() (Config, []FutureLog) {
 			logs = append(logs, FutureLog{
 				Level: zerolog.FatalLevel,
 				Msg:   fmt.Sprintf("TRAGGO_GRAPHQL_COMPLEXITY_LIMIT must be 0 or greater, got %d", config.GraphQLComplexityLimit)})
+		}
+		if config.LoginMaxAttempts < 0 {
+			logs = append(logs, FutureLog{
+				Level: zerolog.FatalLevel,
+				Msg:   fmt.Sprintf("TRAGGO_LOGIN_MAX_ATTEMPTS must be 0 or greater, got %d", config.LoginMaxAttempts)})
+		}
+		if config.LoginAttemptWindow <= 0 {
+			logs = append(logs, FutureLog{
+				Level: zerolog.FatalLevel,
+				Msg:   fmt.Sprintf("TRAGGO_LOGIN_ATTEMPT_WINDOW must be greater than 0, got %s", config.LoginAttemptWindow)})
 		}
 	}
 

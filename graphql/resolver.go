@@ -19,7 +19,7 @@ import (
 )
 
 // NewResolver combines all resolvers to a resolver root.
-func NewResolver(db *gorm.DB, passStrength int, version model.Version) gqlschema.ResolverRoot {
+func NewResolver(db *gorm.DB, passStrength int, version model.Version, loginLimiter *device.LoginLimiter) gqlschema.ResolverRoot {
 	return &resolver{
 		ResolverForUser: user.ResolverForUser{
 			DB:           db,
@@ -29,7 +29,8 @@ func NewResolver(db *gorm.DB, passStrength int, version model.Version) gqlschema
 			DB: db,
 		},
 		ResolverForDevice: device.ResolverForDevice{
-			DB: db,
+			DB:           db,
+			LoginLimiter: loginLimiter,
 		},
 		ResolverForTimeSpan: timespan.ResolverForTimeSpan{
 			DB: db,
