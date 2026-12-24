@@ -40,8 +40,6 @@ archives:
         formats: [zip]
 checksum:
   disable: true
-changelog:
-  disable: true
 dockers:
   - use: buildx
     goos: linux

@@ -1,4 +1,5 @@
 TAGS=netgo osusergo sqlite_omit_load_extension
+RELEASE_NOTES ?=
 VERSION=$(shell git describe --tags --abbrev=0 | cut -c 2-)
 COMMIT=$(shell git rev-parse --verify HEAD)
 DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
@@ -67,13 +68,14 @@ release:
 	docker run \
 		--rm \
 		-v "$$HOME/.docker/config.json:/root/.docker/config.json" \
+		$(if $(RELEASE_NOTES),-v "$(RELEASE_NOTES):/release-notes.md:ro") \
 		-e CGO_ENABLED=1 \
 		-e GITHUB_TOKEN="$$GITHUB_TOKEN" \
 		-v /var/run/docker.sock:/var/run/docker.sock \
 		-v $$PWD:/work \
 		-w /work \
 		traggo:build \
-		release --skip=validate --clean
+		release --skip=validate --clean $(if $(RELEASE_NOTES),--release-notes=/release-notes.md)
 
 .PHONY: release-snapshot
 release-snapshot:
