@@ -1,4 +1,4 @@
-TAGS=netgo osusergo sqlite_omit_load_extension
+TAGS=netgo osusergo sqlite_omit_load_extension ui
 RELEASE_NOTES ?=
 VERSION=$(shell git describe --tags --abbrev=0 | cut -c 2-)
 COMMIT=$(shell git rev-parse --verify HEAD)
@@ -6,12 +6,12 @@ DATE=$(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
 LD_FLAGS=-s -w -linkmode external -extldflags "-static" -X main.BuildDate=$(DATE) -X main.BuildMode=prod -X main.BuildCommit=$(COMMIT) -X main.BuildVersion=$(VERSION)
 BUILD_DIR=./build
 PWD=$(shell pwd)
+GO_FILES=$(shell find . -type f -name '*.go' -not -path "./vendor/*" -not -path "./generated/*" -not -path "./ui/node_modules/*")
 
 license-dir:
 	mkdir -p build/license || true
 
 download-tools:
-	go install golang.org/x/tools/cmd/goimports@v0.1.10
 	go mod download
 
 generate-go:
@@ -22,9 +22,14 @@ generate-js:
 
 generate: generate-go generate-js
 
+verify-generated: generate-go
+	@if [ -n "$$(git status --porcelain -- generated)" ]; then \
+	  echo "generated/ is out of date; run 'make generate-go' and commit the result"; git status --porcelain -- generated; exit 1; fi
+
 lint-go:
 	go vet ./...
-	goimports -l $(shell find . -type f -name '*.go' -not -path "./vendor/*")
+	@files="$$(go tool goimports -l $(GO_FILES))"; \
+	if [ -n "$$files" ]; then echo "goimports: these files need formatting (run 'make format-go'):"; echo "$$files"; exit 1; fi
 
 lint-js:
 	(cd ui && yarn format:check)
@@ -33,7 +38,7 @@ lint-js:
 lint: lint-go lint-js
 
 format-go:
-	goimports -w $(shell find . -type f -name '*.go' -not -path "./vendor/*")
+	go tool goimports -w $(GO_FILES)
 
 format-js:
 	(cd ui && yarn format)
@@ -57,12 +62,24 @@ install-js:
 build-js:
 	(cd ui && yarn build)
 
-pre-build: build-js
-
-build-bin-local: pre-build
+build-go:
+	mkdir -p ${BUILD_DIR}
 	CGO_ENABLED=1 go build -a -ldflags '${LD_FLAGS}' -tags '${TAGS}' -o ${BUILD_DIR}/traggo-server
 
-.PHONY: release
+build: build-js
+	$(MAKE) build-go
+
+build-bin-local: build
+
+setup: download-tools install generate-js
+
+ci:
+	$(MAKE) setup
+	$(MAKE) verify-generated
+	$(MAKE) lint
+	$(MAKE) test
+	$(MAKE) build
+
 release:
 	docker build -t traggo:build -f docker/Dockerfile.build docker
 	docker run \
@@ -77,7 +94,6 @@ release:
 		traggo:build \
 		release --skip=validate --clean $(if $(RELEASE_NOTES),--release-notes=/release-notes.md)
 
-.PHONY: release-snapshot
 release-snapshot:
 	docker build -t traggo:build -f docker/Dockerfile.build docker
 	docker run \
@@ -92,4 +108,7 @@ release-snapshot:
 
 install: install-go install-js
 
-.PHONY: build
+.PHONY: license-dir download-tools generate-go generate-js generate verify-generated \
+	lint-go lint-js lint format-go format-js format test-go test-js test \
+	install-go install-js install build-js build-go build build-bin-local setup ci \
+	release release-snapshot

@@ -1,19 +1,13 @@
 package ui
 
 import (
-	"embed"
 	"fmt"
 	"io"
-	"io/fs"
 	"net/http"
 
 	"github.com/gorilla/mux"
 	"github.com/rs/zerolog/log"
 )
-
-//go:embed build
-var uiDir embed.FS
-var buildDir, _ = fs.Sub(uiDir, "build")
 
 // Register registers the ui on the root path.
 func Register(r *mux.Router) {
@@ -37,12 +31,17 @@ func Register(r *mux.Router) {
 func serveFile(name, contentType string) http.HandlerFunc {
 	file, err := buildDir.Open(name)
 	if err != nil {
-		log.Panic().Err(err).Msgf("could not find %s", file)
+		if !embedded {
+			return func(writer http.ResponseWriter, reg *http.Request) {
+				http.NotFound(writer, reg)
+			}
+		}
+		log.Panic().Err(err).Msgf("could not find %s", name)
 	}
 	defer file.Close()
 	content, err := io.ReadAll(file)
 	if err != nil {
-		log.Panic().Err(err).Msgf("could not read %s", file)
+		log.Panic().Err(err).Msgf("could not read %s", name)
 	}
 
 	return func(writer http.ResponseWriter, reg *http.Request) {

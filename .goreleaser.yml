@@ -5,7 +5,7 @@ builds:
     main: ./
     goos: [linux]
     goarch: ['amd64']
-    flags: ['-tags="netgo osusergo sqlite_omit_load_extension"']
+    flags: ['-tags="netgo osusergo sqlite_omit_load_extension ui"']
     ldflags: ["-s","-w","-linkmode","external","-extldflags","-static","-X main.BuildDate={{.Date}}","-X main.BuildMode=prod","-X main.BuildCommit={{.Commit}}","-X main.BuildVersion={{.Version}}"]
   - id: linux-armhf
     main: ./
@@ -13,21 +13,21 @@ builds:
     goarch: [arm]
     goarm: [7]
     env: [CC=arm-linux-gnueabihf-gcc, CXX=arm-linux-gnueabihf-g++]
-    flags: ['-tags="netgo osusergo sqlite_omit_load_extension"']
+    flags: ['-tags="netgo osusergo sqlite_omit_load_extension ui"']
     ldflags: ["-s","-w","-linkmode","external","-extldflags","-static","-X main.BuildDate={{.Date}}","-X main.BuildMode=prod","-X main.BuildCommit={{.Commit}}","-X main.BuildVersion={{.Version}}"]
   - id: linux-arm64
     main: ./
     goos: [linux]
     goarch: [arm64]
     env: [CC=aarch64-linux-gnu-gcc, CXX=aarch64-linux-gnu-g++]
-    flags: ['-tags="netgo osusergo sqlite_omit_load_extension"']
+    flags: ['-tags="netgo osusergo sqlite_omit_load_extension ui"']
     ldflags: ["-s","-w","-linkmode","external","-extldflags","-static","-X main.BuildDate={{.Date}}","-X main.BuildMode=prod","-X main.BuildCommit={{.Commit}}","-X main.BuildVersion={{.Version}}"]
   - id: windows-amd64
     main: ./
     goos: [windows]
     goarch: [amd64]
     env: [CC=x86_64-w64-mingw32-gcc, CXX=x86_64-w64-mingw32-gcc]
-    flags: ['-tags="netgo osusergo sqlite_omit_load_extension"']
+    flags: ['-tags="netgo osusergo sqlite_omit_load_extension ui"']
     ldflags: ["-s","-w","-linkmode","external","-extldflags","-static","-X main.BuildDate={{.Date}}","-X main.BuildMode=prod","-X main.BuildCommit={{.Commit}}","-X main.BuildVersion={{.Version}}"]
 archives:
   - files:
