@@ -18,6 +18,10 @@ Compute statistics in SQL over the time-span tables rather than loading spans in
 ## Consequences
 
 - One query handles arbitrary numbers of ranges and intervals, and range clipping happens at the database boundary, which keeps large data sets manageable.
-- The SQL is SQLite-specific (`julianday`, `WITH ... (VALUES ...)`, `round`), which is the main reason MySQL/Postgres are unverified/supported-only-on-paper.
+- The statistics SQL remains SQLite-specific (`julianday`, `WITH ... (VALUES ...)`, `round`), so statistics are SQLite-only even though Postgres and MySQL/MariaDB fresh startup, admin login, and tag/timespan CRUD are smoke-tested in CI (`db-smoke`, FOUND-124 / PR #32). Regular unit tests run on SQLite.
 - Interval bucketing and range boundary semantics are subtle (week start/end from user settings, inclusive ranges, second rounding); changes need careful tests, and all existing tests run against SQLite only.
 - Statistics behavior is coupled to the dual time columns (`start_user_time` / `end_user_time`) and to tag key strings, so changing tag or time storage also affects these queries.
+
+## Amendments
+
+**Amended (2026-12-24):** Postgres and MySQL/MariaDB fresh-database startup, admin login, and tag/timespan CRUD are now smoke-tested in CI (FOUND-124, PR #32), but the statistics SQL is still SQLite-only and unit tests still run on SQLite. See Consequences above.

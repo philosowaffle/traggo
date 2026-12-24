@@ -1,6 +1,6 @@
 # Install
 
-> Images and binaries are published when the fork cuts its first tagged release. Until then, build from source with [Dev setup](./dev-setup.md).
+> Images and binaries are published for fork releases (`v0.9.0` through `v0.11.1` at the time of writing). You can also build from source with [Dev setup](./dev-setup.md).
 
 ## Docker
 
