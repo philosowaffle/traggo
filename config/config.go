@@ -30,6 +30,7 @@ type Config struct {
 	DatabaseConnection     string   `default:"data/traggo.db" split_words:"true"`
 	GraphQLMaxBodyBytes    int64    `default:"262144" envconfig:"GRAPHQL_MAX_BODY_BYTES"`
 	GraphQLComplexityLimit int      `default:"500" envconfig:"GRAPHQL_COMPLEXITY_LIMIT"`
+	CookieForceSecure      bool     `default:"false" split_words:"true"`
 }
 
 // Get loads the application config.

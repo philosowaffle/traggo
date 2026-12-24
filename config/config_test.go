@@ -218,3 +218,28 @@ func TestGet_checksAbsoluteFiles(t *testing.T) {
 	assert.Equal(t, expected, logs)
 	assert.Equal(t, 7777, conf.Port)
 }
+
+func TestGet_defaultHardeningOptions(t *testing.T) {
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, false, conf.CookieForceSecure)
+}
+
+func TestGet_hardeningOptionsUseEnvVariables(t *testing.T) {
+	t.Setenv("TRAGGO_COOKIE_FORCE_SECURE", "true")
+
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, true, conf.CookieForceSecure)
+}
+
+func TestGet_cookieForceSecureRejectsInvalidValue(t *testing.T) {
+	t.Setenv("TRAGGO_COOKIE_FORCE_SECURE", "notabool")
+
+	_, logs := Get()
+
+	assert.Len(t, logs, 1)
+	assert.Equal(t, zerolog.FatalLevel, logs[0].Level)
+}

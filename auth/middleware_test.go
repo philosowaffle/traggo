@@ -16,7 +16,7 @@ func TestMiddleware_noAuthentication_noAuthentication(t *testing.T) {
 	defer db.Close()
 	spy := &requestSpy{}
 
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test", nil))
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test", nil))
 
 	ctx := spy.req.Context()
 	assert.Nil(t, GetUser(ctx))
@@ -28,7 +28,7 @@ func TestMiddleware_query_notExistingToken_noAuthentication(t *testing.T) {
 	defer db.Close()
 	spy := &requestSpy{}
 
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test?token=abc", nil))
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test?token=abc", nil))
 
 	ctx := spy.req.Context()
 	assert.Nil(t, GetUser(ctx))
@@ -47,7 +47,7 @@ func TestMiddleware_query_validToken_authenticates(t *testing.T) {
 	device := builder.NewDevice(2, "abc", "test")
 	spy := &requestSpy{}
 
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test?token=abc", nil))
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("GET", "/test?token=abc", nil))
 
 	ctx := spy.req.Context()
 	assert.Equal(t, &user, GetUser(ctx))
@@ -63,7 +63,7 @@ func TestMiddleware_header_notExistingToken_noAuthentication(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test?token=abc", nil)
 	request.Header["Authorization"] = []string{"traggo abc"}
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
 
 	ctx := spy.req.Context()
 	assert.Nil(t, GetUser(ctx))
@@ -84,7 +84,7 @@ func TestMiddleware_header_validToken_authenticates(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test", nil)
 	request.Header.Set("Authorization", "traggo abc")
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
 
 	ctx := spy.req.Context()
 	assert.Equal(t, &user, GetUser(ctx))
@@ -102,7 +102,7 @@ func TestMiddleware_header_validToken_invalidAuthenticationType_noAuthentication
 	request := httptest.NewRequest("GET", "/test", nil)
 	request.Header.Set("Authorization", "basic abc")
 
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
 
 	ctx := spy.req.Context()
 	assert.Nil(t, GetUser(ctx))
@@ -119,7 +119,7 @@ func TestMiddleware_cookie_notExistingToken_noAuthentication(t *testing.T) {
 		Name:  "traggo",
 		Value: "abc",
 	})
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
 
 	ctx := spy.req.Context()
 	assert.Nil(t, GetUser(ctx))
@@ -143,7 +143,7 @@ func TestMiddleware_cookie_validToken_authenticates(t *testing.T) {
 		Name:  "traggo",
 		Value: "abc",
 	})
-	Middleware(db.DB)(spy).ServeHTTP(httptest.NewRecorder(), request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
 
 	ctx := spy.req.Context()
 	assert.Equal(t, &user, GetUser(ctx))
@@ -159,7 +159,7 @@ func TestMiddleware_createSession_setsCookie(t *testing.T) {
 	recorder := httptest.NewRecorder()
 
 	request := httptest.NewRequest("GET", "/test", nil)
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	ctx := spy.req.Context()
 	GetCreateSession(ctx)("new token", 60)
@@ -175,7 +175,7 @@ func TestMiddleware_noCallbackExecuted_noCookieSet(t *testing.T) {
 	recorder := httptest.NewRecorder()
 
 	request := httptest.NewRequest("GET", "/test", nil)
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	cookieHeader := recorder.Header().Get("Set-Cookie")
 	assert.Equal(t, "", cookieHeader)
@@ -188,7 +188,7 @@ func TestMiddleware_destroySession_destroysCookie(t *testing.T) {
 	recorder := httptest.NewRecorder()
 
 	request := httptest.NewRequest("GET", "/test", nil)
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	ctx := spy.req.Context()
 	GetDestroySession(ctx)()
@@ -211,7 +211,7 @@ func TestMiddleware_impersonate_no_admin(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test?token=abc", nil)
 	request.Header.Set("X-Traggo-Impersonate", "empty")
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	response := recorder.Result()
 	assert.Equal(t, 200, response.StatusCode)
@@ -238,7 +238,7 @@ func TestMiddleware_impersonate_invalid_personate_header(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test?token=abc", nil)
 	request.Header.Set("X-Traggo-Impersonate", "invalid")
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	response := recorder.Result()
 	assert.Equal(t, 200, response.StatusCode)
@@ -265,7 +265,7 @@ func TestMiddleware_impersonate_non_existing_user(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test?token=abc", nil)
 	request.Header.Set("X-Traggo-Impersonate", "42")
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	response := recorder.Result()
 	assert.Equal(t, 200, response.StatusCode)
@@ -296,7 +296,7 @@ func TestMiddleware_impersonate_happy(t *testing.T) {
 
 	request := httptest.NewRequest("GET", "/test?token=abc", nil)
 	request.Header.Set("X-Traggo-Impersonate", "2")
-	Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 	response := recorder.Result()
 	assert.Equal(t, 200, response.StatusCode)
@@ -341,7 +341,7 @@ func TestMiddleware_cookie_refresh_setsHardenedCookie(t *testing.T) {
 			if tc.modify != nil {
 				tc.modify(request)
 			}
-			Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+			Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 			ctx := spy.req.Context()
 			assert.NotNil(t, GetUser(ctx))
@@ -383,11 +383,78 @@ func TestMiddleware_createSession_secureWhenHttps(t *testing.T) {
 			recorder := httptest.NewRecorder()
 			request := httptest.NewRequest("GET", "/test", nil)
 			mod(request)
-			Middleware(db.DB)(spy).ServeHTTP(recorder, request)
+			Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
 
 			GetCreateSession(spy.req.Context())("token", 60)
 
 			assert.Equal(t, `traggo=token; Path=/; Max-Age=60; HttpOnly; Secure; SameSite=Lax`, recorder.Header().Get("Set-Cookie"))
+		})
+	}
+}
+
+func TestMiddleware_createSession_respectsForceSecureCookie(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+
+	for name, tc := range map[string]struct {
+		force    bool
+		expected string
+	}{
+		"force off on plain http": {
+			force:    false,
+			expected: `traggo=token; Path=/; Max-Age=60; HttpOnly; SameSite=Lax`,
+		},
+		"force on with plain http": {
+			force:    true,
+			expected: `traggo=token; Path=/; Max-Age=60; HttpOnly; Secure; SameSite=Lax`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			spy := &requestSpy{}
+			recorder := httptest.NewRecorder()
+			request := httptest.NewRequest("GET", "/test", nil)
+			Middleware(db.DB, Options{ForceSecureCookie: tc.force})(spy).ServeHTTP(recorder, request)
+
+			GetCreateSession(spy.req.Context())("token", 60)
+
+			assert.Equal(t, tc.expected, recorder.Header().Get("Set-Cookie"))
+		})
+	}
+}
+
+func TestMiddleware_cookie_refresh_respectsForceSecureCookie(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+
+	for name, tc := range map[string]struct {
+		force    bool
+		expected string
+	}{
+		"force off on plain http": {
+			force:    false,
+			expected: `traggo=abc; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax`,
+		},
+		"force on with plain http": {
+			force:    true,
+			expected: `traggo=abc; Path=/; Max-Age=31536000; HttpOnly; Secure; SameSite=Lax`,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			timeDispose := fakeTime(now)
+			defer timeDispose()
+
+			db := test.InMemoryDB(t)
+			defer db.Close()
+			db.User(1).NewDevice(2, "abc", "test")
+			spy := &requestSpy{}
+			recorder := httptest.NewRecorder()
+
+			request := httptest.NewRequest("GET", "/test", nil)
+			request.AddCookie(&http.Cookie{Name: "traggo", Value: "abc"})
+			Middleware(db.DB, Options{ForceSecureCookie: tc.force})(spy).ServeHTTP(recorder, request)
+
+			ctx := spy.req.Context()
+			assert.NotNil(t, GetUser(ctx))
+			assert.Equal(t, tc.expected, recorder.Header().Get("Set-Cookie"))
 		})
 	}
 }

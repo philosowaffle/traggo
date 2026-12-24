@@ -74,7 +74,7 @@ func initRouter(db *gorm.DB, conf config.Config, version model.Version) *mux.Rou
 		})
 
 	router := mux.NewRouter()
-	router.Use(auth.Middleware(db))
+	router.Use(auth.Middleware(db, auth.Options{ForceSecureCookie: conf.CookieForceSecure}))
 	router.HandleFunc("/graphql", gqlHandler)
 	ui.Register(router)
 	return router
