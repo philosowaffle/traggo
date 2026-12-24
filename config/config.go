@@ -21,13 +21,15 @@ var (
 
 // Config represents the application configuration.
 type Config struct {
-	Port               int      `default:"3030"`
-	LogLevel           LogLevel `default:"info" split_words:"true"`
-	DefaultUserName    string   `default:"admin" split_words:"true"`
-	DefaultUserPass    string   `default:"admin" split_words:"true"`
-	PassStrength       int      `default:"10" split_words:"true"`
-	DatabaseDialect    string   `default:"sqlite3" split_words:"true"`
-	DatabaseConnection string   `default:"data/traggo.db" split_words:"true"`
+	Port                   int      `default:"3030"`
+	LogLevel               LogLevel `default:"info" split_words:"true"`
+	DefaultUserName        string   `default:"admin" split_words:"true"`
+	DefaultUserPass        string   `default:"admin" split_words:"true"`
+	PassStrength           int      `default:"10" split_words:"true"`
+	DatabaseDialect        string   `default:"sqlite3" split_words:"true"`
+	DatabaseConnection     string   `default:"data/traggo.db" split_words:"true"`
+	GraphQLMaxBodyBytes    int64    `default:"262144" envconfig:"GRAPHQL_MAX_BODY_BYTES"`
+	GraphQLComplexityLimit int      `default:"500" envconfig:"GRAPHQL_COMPLEXITY_LIMIT"`
 }
 
 // Get loads the application config.
@@ -65,6 +67,17 @@ func Get() (Config, []FutureLog) {
 		logs = append(logs, FutureLog{
 			Level: zerolog.FatalLevel,
 			Msg:   fmt.Sprintf("cannot parse env params: %s", err)})
+	} else {
+		if config.GraphQLMaxBodyBytes <= 0 {
+			logs = append(logs, FutureLog{
+				Level: zerolog.FatalLevel,
+				Msg:   fmt.Sprintf("TRAGGO_GRAPHQL_MAX_BODY_BYTES must be greater than 0, got %d", config.GraphQLMaxBodyBytes)})
+		}
+		if config.GraphQLComplexityLimit < 0 {
+			logs = append(logs, FutureLog{
+				Level: zerolog.FatalLevel,
+				Msg:   fmt.Sprintf("TRAGGO_GRAPHQL_COMPLEXITY_LIMIT must be 0 or greater, got %d", config.GraphQLComplexityLimit)})
+		}
 	}
 
 	return config, logs

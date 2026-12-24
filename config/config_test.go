@@ -137,6 +137,66 @@ func TestGet_withoutFilePermission(t *testing.T) {
 	assert.Equal(t, expected, logs)
 }
 
+func TestGet_defaultGraphQLLimits(t *testing.T) {
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, int64(262144), conf.GraphQLMaxBodyBytes)
+	assert.Equal(t, 500, conf.GraphQLComplexityLimit)
+}
+
+func TestGet_graphQLLimitsUseEnvVariables(t *testing.T) {
+	t.Setenv("TRAGGO_GRAPHQL_MAX_BODY_BYTES", "1024")
+	t.Setenv("TRAGGO_GRAPHQL_COMPLEXITY_LIMIT", "42")
+
+	conf, logs := Get()
+
+	assert.Empty(t, logs)
+	assert.Equal(t, int64(1024), conf.GraphQLMaxBodyBytes)
+	assert.Equal(t, 42, conf.GraphQLComplexityLimit)
+}
+
+func TestGet_graphQLLimitsRejectInvalidValues(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		val  string
+		msg  string
+	}{
+		{
+			name: "body limit zero",
+			env:  "TRAGGO_GRAPHQL_MAX_BODY_BYTES",
+			val:  "0",
+			msg:  "TRAGGO_GRAPHQL_MAX_BODY_BYTES must be greater than 0, got 0",
+		},
+		{
+			name: "body limit negative",
+			env:  "TRAGGO_GRAPHQL_MAX_BODY_BYTES",
+			val:  "-1",
+			msg:  "TRAGGO_GRAPHQL_MAX_BODY_BYTES must be greater than 0, got -1",
+		},
+		{
+			name: "complexity negative",
+			env:  "TRAGGO_GRAPHQL_COMPLEXITY_LIMIT",
+			val:  "-1",
+			msg:  "TRAGGO_GRAPHQL_COMPLEXITY_LIMIT must be 0 or greater, got -1",
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(tt.env, tt.val)
+
+			_, logs := Get()
+
+			expected := []FutureLog{{
+				Msg:   tt.msg,
+				Level: zerolog.FatalLevel,
+			}}
+			assert.Equal(t, expected, logs)
+		})
+	}
+}
+
 func TestGet_checksAbsoluteFiles(t *testing.T) {
 	defer os.Unsetenv("TRAGGO_PORT")
 	assert.Nil(t, os.MkdirAll("./absolutepath", 0777))
