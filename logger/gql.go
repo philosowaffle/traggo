@@ -2,14 +2,18 @@ package logger
 
 import (
 	"context"
+	"fmt"
 	"regexp"
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/99designs/gqlgen/graphql"
 	"github.com/rs/zerolog/log"
 )
+
+const maxLoggedQuery = 2048
 
 var (
 	passRegEx = regexp.MustCompile(`pass\s*:\s*"(?:[^"\\]|\\.)*"`)
@@ -22,7 +26,12 @@ func GQLLog() graphql.ResponseMiddleware {
 		result := next(ctx)
 		elapsed := time.Now().Sub(start)
 		errs := graphql.GetErrors(ctx)
-		rawQuery := graphql.GetRequestContext(ctx).RawQuery
+		var rawQuery string
+		if graphql.HasOperationContext(ctx) {
+			rawQuery = graphql.GetOperationContext(ctx).RawQuery
+		}
+
+		query := truncateQuery(toOneLine(hidePassword(rawQuery)))
 
 		if len(errs) > 0 {
 			var errorStrings []string
@@ -30,13 +39,25 @@ func GQLLog() graphql.ResponseMiddleware {
 				errorStrings = append(errorStrings, err.Error())
 			}
 
-			log.Error().Strs("error", errorStrings).Str("took", elapsed.String()).Msg("GQL: " + toOneLine(hidePassword(rawQuery)))
+			log.Error().Strs("error", errorStrings).Str("took", elapsed.String()).Msg("GQL: " + query)
 		} else if log.Debug().Enabled() {
-			log.Debug().Str("took", elapsed.String()).Msg("GQL: " + toOneLine(hidePassword(rawQuery)))
+			log.Debug().Str("took", elapsed.String()).Msg("GQL: " + query)
 		}
 
 		return result
 	}
+}
+
+func truncateQuery(s string) string {
+	if len(s) <= maxLoggedQuery {
+		return s
+	}
+	total := len(s)
+	end := maxLoggedQuery
+	for end > 0 && !utf8.RuneStart(s[end]) {
+		end--
+	}
+	return fmt.Sprintf("%s… (truncated, %d bytes)", s[:end], total)
 }
 
 func toOneLine(s string) string {

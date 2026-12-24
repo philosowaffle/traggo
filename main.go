@@ -67,7 +67,11 @@ func initRouter(db *gorm.DB, conf config.Config, version model.Version) *mux.Rou
 	gqlHandler := graphql.Handler(
 		"/graphql",
 		graphql.NewResolver(db, conf.PassStrength, version),
-		graphql.NewDirective())
+		graphql.NewDirective(),
+		graphql.Limits{
+			MaxBodyBytes:    conf.GraphQLMaxBodyBytes,
+			ComplexityLimit: conf.GraphQLComplexityLimit,
+		})
 
 	router := mux.NewRouter()
 	router.Use(auth.Middleware(db))
