@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"github.com/jinzhu/gorm"
+	"github.com/philosowaffle/traggo/auth/token"
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/stretchr/testify/assert"
@@ -40,10 +41,10 @@ type UserWithDatabase struct {
 }
 
 // NewDevice creates a device.
-func (d *UserWithDatabase) NewDevice(id int, token string, name string) model.Device {
+func (d *UserWithDatabase) NewDevice(id int, rawToken string, name string) model.Device {
 	device := model.Device{
 		ID:        id,
-		Token:     token,
+		Token:     token.Hash(rawToken),
 		UserID:    d.User.ID,
 		Name:      name,
 		Type:      model.TypeNoExpiry,

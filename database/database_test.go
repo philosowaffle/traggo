@@ -3,9 +3,11 @@ package database
 import (
 	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/philosowaffle/traggo/logger"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/rs/zerolog"
 	"github.com/stretchr/testify/assert"
 )
@@ -53,4 +55,40 @@ func TestPanicsOnMkdirError(t *testing.T) {
 	assert.Panics(t, func() {
 		New("sqlite3", "somepath/test.db")
 	})
+}
+
+func TestMigrateDeviceTokens(t *testing.T) {
+	db, err := New("sqlite3", ":memory:")
+	assert.Nil(t, err)
+	defer db.Close()
+
+	assert.Nil(t, db.Create(&model.User{ID: 1, Name: "admin"}).Error)
+	assert.Nil(t, db.Create(&model.Device{
+		ID:     1,
+		Token:  strings.Repeat("a", 20),
+		Name:   "legacy",
+		UserID: 1,
+		Type:   model.TypeNoExpiry,
+	}).Error)
+	assert.Nil(t, db.Create(&model.Device{
+		ID:     2,
+		Token:  strings.Repeat("b", 64),
+		Name:   "current",
+		UserID: 1,
+		Type:   model.TypeNoExpiry,
+	}).Error)
+
+	migrateDeviceTokens(db)
+
+	var devices []model.Device
+	assert.Nil(t, db.Find(&devices).Error)
+	assert.Len(t, devices, 1)
+	assert.Equal(t, 2, devices[0].ID)
+
+	migrateDeviceTokens(db)
+
+	devices = nil
+	assert.Nil(t, db.Find(&devices).Error)
+	assert.Len(t, devices, 1)
+	assert.Equal(t, 2, devices[0].ID)
 }

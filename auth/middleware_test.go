@@ -551,3 +551,31 @@ func assertDeviceCount(t *testing.T, db *test.Database, expected int) {
 	db.Model(new(model.Device)).Count(count)
 	assert.Equal(t, expected, *count)
 }
+
+func TestMiddleware_plaintextTokenRow_doesNotAuthenticate(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(1)
+	db.Create(&model.Device{
+		ID:        2,
+		Token:     "abc",
+		UserID:    1,
+		Name:      "test",
+		Type:      model.TypeNoExpiry,
+		CreatedAt: test.Time("2009-06-30T18:30:00Z"),
+		ActiveAt:  test.Time("2009-06-30T18:30:00Z"),
+	})
+	spy := &requestSpy{}
+
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "traggo abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	assert.Nil(t, GetUser(ctx))
+	assert.Nil(t, GetDevice(ctx))
+}

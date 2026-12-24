@@ -9,7 +9,8 @@ import (
 
 // Device represents something which can connect to traggo
 type Device struct {
-	ID        int    `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
+	ID int `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
+	// Token stores the SHA-256 hash of the raw device token; the raw token is only returned at creation/login.
 	Token     string `gorm:"unique"`
 	Name      string
 	UserID    int `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`

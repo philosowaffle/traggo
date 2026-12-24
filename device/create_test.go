@@ -7,10 +7,12 @@ import (
 	"time"
 
 	"github.com/philosowaffle/traggo/auth"
+	"github.com/philosowaffle/traggo/auth/token"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -110,6 +112,9 @@ func TestGQL_Login_succeeds(t *testing.T) {
 	}
 	assert.Equal(t, expected, login)
 	assertDeviceCount(t, db, 1)
+	var stored model.Device
+	require.Nil(t, db.First(&stored).Error)
+	require.Equal(t, token.Hash("firstToken"), stored.Token)
 }
 
 func TestGQL_CreateDevice_succeeds(t *testing.T) {
@@ -152,6 +157,9 @@ func TestGQL_CreateDevice_succeeds(t *testing.T) {
 	}
 	assert.Equal(t, expected, login)
 	assertDeviceCount(t, db, 1)
+	var stored model.Device
+	require.Nil(t, db.First(&stored).Error)
+	require.Equal(t, token.Hash("firstToken"), stored.Token)
 }
 
 func TestGQL_Login_setsCookie(t *testing.T) {
@@ -206,7 +214,7 @@ func TestGQL_Login_succeeds_withExistingToken(t *testing.T) {
 	db.Create(&model.Device{
 		Name:   "test",
 		ID:     1,
-		Token:  "firstToken",
+		Token:  token.Hash("firstToken"),
 		UserID: 1,
 	})
 	pwDispose := fakePassword()

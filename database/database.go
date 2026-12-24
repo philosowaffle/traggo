@@ -41,9 +41,21 @@ func New(dialect, connection string) (*gorm.DB, error) {
 
 	log.Debug().Msg("Auto migrating schema's")
 	db.AutoMigrate(model.All()...)
+	migrateDeviceTokens(db)
 
 	log.Debug().Msg("Database initialized")
 	return db, nil
+}
+
+func migrateDeviceTokens(db *gorm.DB) {
+	result := db.Where("length(token) <> 64").Delete(&model.Device{})
+	if result.Error != nil {
+		log.Error().Err(result.Error).Msg("failed to invalidate legacy device tokens")
+		return
+	}
+	if result.RowsAffected > 0 {
+		log.Warn().Int64("amount", result.RowsAffected).Msg("invalidated legacy plaintext device tokens; affected users must log in again")
+	}
 }
 
 func createDirectoryIfSqlite(dialect string, connection string) {

@@ -3,6 +3,7 @@ package test_test
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/auth/token"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/assert"
@@ -45,7 +46,7 @@ func TestDatabase(t *testing.T) {
 
 	expectedDevices := []model.Device{{
 		ID:        1,
-		Token:     "lol",
+		Token:     token.Hash("lol"),
 		Name:      "test device",
 		UserID:    1,
 		Type:      model.TypeNoExpiry,

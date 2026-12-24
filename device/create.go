@@ -8,6 +8,7 @@ import (
 	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/auth/rand"
+	"github.com/philosowaffle/traggo/auth/token"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/user/password"
@@ -51,14 +52,16 @@ func (r *ResolverForDevice) CreateDevice(ctx context.Context, deviceName string,
 
 func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *model.User, deviceName string, deviceType gqlmodel.DeviceType, cookie bool) (*gqlmodel.Login, error) {
 
-	token := randToken(20)
-	for !r.DB.Where("token = ?", token).Find(new(model.Device)).RecordNotFound() {
-		token = randToken(20)
+	rawToken := randToken(20)
+	hashedToken := token.Hash(rawToken)
+	for !r.DB.Where("token = ?", hashedToken).Find(new(model.Device)).RecordNotFound() {
+		rawToken = randToken(20)
+		hashedToken = token.Hash(rawToken)
 	}
 
 	now := timeNow()
 	device := &model.Device{
-		Token:     token,
+		Token:     hashedToken,
 		UserID:    user.ID,
 		Name:      deviceName,
 		Type:      model.DeviceType(deviceType),
@@ -71,7 +74,7 @@ func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *mode
 	}
 
 	if cookie {
-		auth.GetCreateSession(ctx)(token, device.Type.Seconds())
+		auth.GetCreateSession(ctx)(rawToken, device.Type.Seconds())
 	}
 
 	create := r.DB.Create(device)
@@ -83,5 +86,5 @@ func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *mode
 	return &gqlmodel.Login{
 		User:   gqlUser,
 		Device: gqlDevice,
-		Token:  token}, create.Error
+		Token:  rawToken}, create.Error
 }
