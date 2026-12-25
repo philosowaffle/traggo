@@ -17,6 +17,7 @@ func (r *ResolverForSettings) SetUserSettings(ctx context.Context, settings gqlm
 		UserID:             auth.GetUser(ctx).ID,
 		DateLocale:         toInternalDateLocale(settings.DateLocale),
 		DateTimeInputStyle: toInternalDateTimeInputStyle(settings.DateTimeInputStyle),
+		DurationFormat:     toInternalDurationFormat(settings.DurationFormat),
 	}
 
 	save := r.DB.Save(internal)
@@ -36,6 +37,7 @@ func toExternal(internal model.UserSetting) *gqlmodel.UserSettings {
 		DateLocale:         toExternalDateLocale(internal.DateLocale),
 		FirstDayOfTheWeek:  toExternalWeekday(internal.FirstDayOfTheWeekTimeWeekday()),
 		DateTimeInputStyle: toExternalDateTimeInputStyle(internal.DateTimeInputStyle),
+		DurationFormat:     toExternalDurationFormat(internal.DurationFormat),
 	}
 }
 
@@ -135,5 +137,25 @@ func toInternalDateTimeInputStyle(style gqlmodel.DateTimeInputStyle) string {
 		return model.DateTimeInputNative
 	default:
 		return model.DateTimeInputFancy
+	}
+}
+
+func toInternalDurationFormat(format gqlmodel.DurationFormat) string {
+	switch format {
+	case gqlmodel.DurationFormatDays:
+		return model.DurationFormatDays
+	case gqlmodel.DurationFormatHours:
+		return model.DurationFormatHours
+	default:
+		return model.DurationFormatDays
+	}
+}
+
+func toExternalDurationFormat(format string) gqlmodel.DurationFormat {
+	switch format {
+	case model.DurationFormatHours:
+		return gqlmodel.DurationFormatHours
+	default:
+		return gqlmodel.DurationFormatDays
 	}
 }

@@ -1,3 +1,5 @@
+import {DurationFormat} from '../../gql/__generated__';
+
 interface Unit {
     toUnit: (seconds: number) => number;
     short: string;
@@ -20,9 +22,13 @@ const Days: Unit = {
     short: 'd',
 };
 
-export const ofSeconds = (seconds: number): Unit => {
+export const ofSeconds = (seconds: number, format: DurationFormat): Unit => {
     if (seconds < 2 * 60 * 60) {
         return Minutes;
+    }
+
+    if (format === DurationFormat.Hours) {
+        return Hours;
     }
 
     if (seconds < 30 * 60 * 60) {

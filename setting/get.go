@@ -18,6 +18,7 @@ func Get(ctx context.Context, db *gorm.DB) (model.UserSetting, error) {
 		DateLocale:         model.DateLocaleAmerican,
 		FirstDayOfTheWeek:  time.Monday.String(),
 		DateTimeInputStyle: model.DateTimeInputFancy,
+		DurationFormat:     model.DurationFormatDays,
 	}
 
 	if user == nil {

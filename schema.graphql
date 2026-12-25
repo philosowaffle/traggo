@@ -70,6 +70,7 @@ input InputUserSettings {
     dateLocale: DateLocale!
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
+    durationFormat: DurationFormat!
 }
 
 type UserSettings {
@@ -77,6 +78,7 @@ type UserSettings {
     dateLocale: DateLocale!
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
+    durationFormat: DurationFormat!
 }
 
 enum WeekDay {
@@ -93,6 +95,10 @@ enum DateLocale {
 
 enum DateTimeInputStyle {
     Fancy, Native
+}
+
+enum DurationFormat {
+    Days, Hours
 }
 
 input InputReplaceOptions {

@@ -9,6 +9,7 @@ type UserSetting struct {
 	DateLocale         string
 	FirstDayOfTheWeek  string
 	DateTimeInputStyle string
+	DurationFormat     string
 }
 
 // Settings constants
@@ -26,6 +27,9 @@ const (
 
 	DateTimeInputFancy  = "Fancy"
 	DateTimeInputNative = "Native"
+
+	DurationFormatDays  = "Days"
+	DurationFormatHours = "Hours"
 )
 
 var daysOfWeek = map[string]time.Weekday{

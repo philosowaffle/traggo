@@ -1,5 +1,12 @@
 import {gql, useQuery} from '@apollo/client';
-import {SettingsQuery as SettingsQueryResponse, DateLocale, Theme, WeekDay, DateTimeInputStyle} from './__generated__';
+import {
+    SettingsQuery as SettingsQueryResponse,
+    DateLocale,
+    Theme,
+    WeekDay,
+    DateTimeInputStyle,
+    DurationFormat,
+} from './__generated__';
 import {stripTypename} from '../utils/strip';
 
 export const Settings = gql`
@@ -9,6 +16,7 @@ export const Settings = gql`
             dateLocale
             firstDayOfTheWeek
             dateTimeInputStyle
+            durationFormat
         }
     }
 `;
@@ -27,6 +35,7 @@ const defaultSettings = {
     dateLocale: DateLocale.American,
     firstDayOfTheWeek: WeekDay.Monday,
     dateTimeInputStyle: DateTimeInputStyle.Fancy,
+    durationFormat: DurationFormat.Days,
 } as const;
 
 export const useSettings = (): {done: boolean} & Omit<SettingsQueryResponse['userSettings'], '__typename'> => {
