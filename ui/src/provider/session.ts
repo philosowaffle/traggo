@@ -1,3 +1,5 @@
+import type {GraphQLError, GraphQLFormattedError} from 'graphql';
+
 export type SessionUserId = number | null | undefined;
 
 /**
@@ -9,3 +11,12 @@ export type SessionUserId = number | null | undefined;
  */
 export const shouldResetSession = (prev: SessionUserId, next: SessionUserId): boolean =>
     typeof prev === 'number' && next !== prev;
+
+/**
+ * Whether a GraphQL error means the session is no longer authenticated.
+ *
+ * Prefers the stable `UNAUTHENTICATED` error code and falls back to the legacy message so
+ * older servers keep working. `permission denied` and login failures are not session expiry.
+ */
+export const isUnauthenticated = (errors?: ReadonlyArray<GraphQLError | GraphQLFormattedError>): boolean =>
+    !!errors && errors.some((e) => e.extensions?.code === 'UNAUTHENTICATED' || e.message === 'you need to login');

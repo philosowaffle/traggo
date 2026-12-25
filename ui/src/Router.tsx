@@ -18,7 +18,7 @@ import {DashboardsPage} from './dashboard/DashboardsPage';
 import {TagPage} from './tag/TagPage';
 import {SettingsPage} from './setting/SettingsPage';
 import {CalendarPage} from './timespan/calendar/CalendarPage';
-import {useResetSession} from './provider/ApolloProvider';
+import {useResetSession, useSessionExpired} from './provider/ApolloProvider';
 import {shouldResetSession, SessionUserId} from './provider/session';
 
 // undefined = unknown (loading/error); null = anonymous; number = signed in
@@ -32,18 +32,22 @@ const sessionUserId = (loading: boolean, error: unknown, data?: CurrentUserQuery
 export const Router = () => {
     const {loading, error, data, refetch} = useQuery<CurrentUserQuery>(gqlUser.CurrentUser);
     const resetSession = useResetSession();
+    const {clearExpired} = useSessionExpired();
     const userId = sessionUserId(loading, error, data);
     const prevUserId = React.useRef<SessionUserId>(undefined);
     React.useEffect(() => {
         if (userId === undefined) {
             return;
         }
+        if (typeof userId === 'number') {
+            clearExpired();
+        }
         const prev = prevUserId.current;
         prevUserId.current = userId;
         if (shouldResetSession(prev, userId)) {
             resetSession();
         }
-    }, [userId, resetSession]);
+    }, [userId, resetSession, clearExpired]);
     if (loading) {
         return <CenteredSpinner />;
     }

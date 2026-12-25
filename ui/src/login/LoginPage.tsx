@@ -8,6 +8,8 @@ import * as gqlVersion from '../gql/version';
 import {useQuery} from '@apollo/client';
 import {VersionQuery} from '../gql/__generated__';
 import makeStyles from '@mui/styles/makeStyles';
+import Alert from '@mui/material/Alert';
+import {useSessionExpired} from '../provider/ApolloProvider';
 import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import {useOidcInfo} from './oidc';
@@ -23,6 +25,7 @@ const useStyles = makeStyles(() => ({
 
 export const LoginPage = () => {
     const classes = useStyles();
+    const {expired} = useSessionExpired();
     const oidc = useOidcInfo();
     const {data: {version = gqlVersion.VersionDefault.version} = gqlVersion.VersionDefault} = useQuery<VersionQuery>(
         gqlVersion.Version
@@ -34,6 +37,11 @@ export const LoginPage = () => {
                     <Typography variant="h1" component="h1" gutterBottom={true}>
                         traggo
                     </Typography>
+                    {expired && (
+                        <Alert severity="warning" style={{marginBottom: 16}}>
+                            Your session has expired. Please log in again.
+                        </Alert>
+                    )}
                     {oidc === undefined ? null : (
                         <>
                             {oidc.passwordLogin ? <LoginForm /> : null}
