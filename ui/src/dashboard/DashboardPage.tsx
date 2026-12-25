@@ -105,6 +105,12 @@ export const DashboardPage: React.FC = () => {
         }
     );
     const {enqueueSnackbar} = useSnackbar();
+    const addEntryRef = React.useCallback((ref: HTMLDivElement | null) => {
+        setAddRef(ref);
+        if (ref) {
+            ref.scrollIntoView({behavior: 'smooth'});
+        }
+    }, []);
     if (loading) {
         return <CenteredSpinner />;
     }
@@ -215,7 +221,8 @@ export const DashboardPage: React.FC = () => {
                     onResizeStop={updatePosHandler}
                     compactType={null}
                     isResizable={changeMode}
-                    isDraggable={changeMode}>
+                    isDraggable={changeMode}
+                    draggableHandle=".dashboard-drag-handle">
                     {dashboardEntries.map((entry) => {
                         const currentEditedAndPreviewed = preview && editEntry && editEntry.id === entry.id;
                         return (
@@ -233,21 +240,16 @@ export const DashboardPage: React.FC = () => {
                         );
                     })}
                     {addEntry ? (
-                        <div
-                            key={'' + EditId}
-                            ref={(ref: HTMLDivElement) => {
-                                setAddRef(ref);
-                                if (ref) {
-                                    ref.scrollIntoView({behavior: 'smooth'});
-                                }
-                            }}>
-                            {preview ? (
-                                <DashboardEntry ranges={indexedRanges} key="uff" entry={addEntry} />
-                            ) : (
-                                <Paper style={{width: '100%', height: '100%'}}>
-                                    <Center>New Entry</Center>
-                                </Paper>
-                            )}
+                        <div key={'' + EditId}>
+                            <div ref={addEntryRef} style={{width: '100%', height: '100%'}}>
+                                {preview ? (
+                                    <DashboardEntry ranges={indexedRanges} key="uff" entry={addEntry} />
+                                ) : (
+                                    <Paper style={{width: '100%', height: '100%'}}>
+                                        <Center>New Entry</Center>
+                                    </Paper>
+                                )}
+                            </div>
 
                             {addRef ? (
                                 <AddPopup
