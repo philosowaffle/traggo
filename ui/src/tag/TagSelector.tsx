@@ -7,8 +7,9 @@ import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
 import {AddTagDialog} from './AddTagDialog';
-import {TagSelectorEntry, itemLabel, label, addValues} from './tagSelectorEntry';
+import {TagSelectorEntry, itemLabel, label, addValues, replaceEntryValue} from './tagSelectorEntry';
 import {useSuggest} from './suggest';
+import {TagValueEditor} from './TagValueEditor';
 import Paper from '@mui/material/Paper';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Input from '@mui/material/Input';
@@ -39,6 +40,8 @@ export interface TagSelectorProps {
     createTags?: boolean;
     allowDuplicateKeys?: boolean;
     onlySelectKeys?: boolean;
+    editInPlace?: boolean;
+    onEntryValueEdited?: (entries: TagSelectorEntry[]) => Promise<void>;
 }
 
 export const TagSelector: React.FC<TagSelectorProps> = ({
@@ -49,6 +52,8 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     createTags = true,
     allowDuplicateKeys = false,
     onlySelectKeys = false,
+    editInPlace = false,
+    onEntryValueEdited,
 }) => {
     const classes = useStyles();
     const [tooltipErrorActive, tooltipError, showTooltipError] = useError(4000);
@@ -56,6 +61,9 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     const [currentValue, setCurrentValueInternal] = React.useState('');
     const [highlightedIndex, setHighlightedIndex] = React.useState<number>(0);
     const [addDialogOpen, setAddDialogOpen] = useStateAndDelegateWithDelayOnChange<boolean>(false, dialogOpen);
+    const [, setValueEditorOpen] = useStateAndDelegateWithDelayOnChange<boolean>(false, dialogOpen);
+    const [editing, setEditing] = React.useState<{index: number; anchor: HTMLElement} | null>(null);
+    const editInPlaceEnabled = editInPlace && onEntryValueEdited !== undefined && !onlySelectKeys;
     const input = React.useRef<null | HTMLDivElement>(null);
     const container = React.useRef<null | HTMLDivElement>(null);
 
@@ -143,6 +151,23 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
         focusInput();
     };
 
+    const openValueEditor = (index: number, anchor: HTMLElement) => {
+        setEditing({index, anchor});
+        setValueEditorOpen(true);
+    };
+
+    const closeValueEditor = () => {
+        setEditing(null);
+        setValueEditorOpen(false);
+    };
+
+    const saveEntryValue = async (value: string) => {
+        if (!editing || !onEntryValueEdited) {
+            return;
+        }
+        await onEntryValueEdited(replaceEntryValue(selectedEntries, editing.index, value));
+    };
+
     const onKeyDown = (event: React.KeyboardEvent) => {
         if (!currentValue && selectedEntries.length && event.key === 'Backspace') {
             event.preventDefault();
@@ -191,7 +216,13 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                         </Typography>
                     }>
                     <div ref={(ref) => (container.current = ref)} className={classes.inputRoot} onClick={focusInput}>
-                        {toChips(selectedEntries, onlySelectKeys, onTagClicked)}
+                        {toChips(
+                            selectedEntries,
+                            onlySelectKeys,
+                            onTagClicked,
+                            editInPlaceEnabled ? openValueEditor : undefined,
+                            editInPlaceEnabled
+                        )}
                         <Input
                             margin="none"
                             value={currentValue}
@@ -221,6 +252,15 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                             />
                         ))}
                     </Paper>
+                ) : null}
+                {editing && editInPlaceEnabled && selectedEntries[editing.index] ? (
+                    <TagValueEditor
+                        key={editing.index}
+                        anchorEl={editing.anchor}
+                        entry={selectedEntries[editing.index]}
+                        onSave={saveEntryValue}
+                        onClose={closeValueEditor}
+                    />
                 ) : null}
                 {addDialogOpen && (
                     <AddTagDialog
@@ -267,14 +307,24 @@ const Item: React.FC<ItemProps> = ({entry, selected, onlySelectKeys, onClick}) =
 const toChips = (
     entries: TagSelectorEntry[],
     onlySelectKeys: boolean,
-    onClick: (entry: TagSelectorEntry, edit: boolean) => void
+    onClick: (entry: TagSelectorEntry, edit: boolean) => void,
+    onEdit: ((index: number, anchor: HTMLElement) => void) | undefined,
+    focusable: boolean
 ) => {
-    return entries.map((entry) => (
+    return entries.map((entry, index) => (
         <TagChip
             key={itemLabel(entry, onlySelectKeys)}
             label={itemLabel(entry, onlySelectKeys)}
             color={entry.tag.color}
-            onClick={(e) => onClick(entry, !e.ctrlKey)}
+            focusable={focusable}
+            onClick={(e) => {
+                if (onEdit && !e.ctrlKey) {
+                    e.stopPropagation();
+                    onEdit(index, e.currentTarget);
+                } else {
+                    onClick(entry, !e.ctrlKey);
+                }
+            }}
         />
     ));
 };

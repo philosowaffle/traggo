@@ -1,0 +1,170 @@
+import * as React from 'react';
+import {createRoot} from 'react-dom/client';
+import {act} from 'react-dom/test-utils';
+import {ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable} from '@apollo/client';
+import {createTheme, StyledEngineProvider, ThemeProvider} from '@mui/material/styles';
+import {TagSelector} from './TagSelector';
+import {TagSelectorEntry, toTagSelectorEntry} from './tagSelectorEntry';
+
+(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
+
+const tags: TagSelectorEntry['tag'][] = [
+    {__typename: 'TagDefinition', key: 'a', color: 'red'},
+    {__typename: 'TagDefinition', key: 'b', color: 'green'},
+    {__typename: 'TagDefinition', key: 'c', color: 'blue'},
+];
+
+const entries = (): TagSelectorEntry[] =>
+    toTagSelectorEntry(tags, [
+        {key: 'a', value: '1'},
+        {key: 'b', value: '2'},
+        {key: 'c', value: '3'},
+    ]);
+
+const flush = async () => {
+    await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+};
+
+const setInputValue = (input: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) {
+        throw new Error('no native input value setter');
+    }
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+};
+
+const mount = () => {
+    const client = new ApolloClient({
+        cache: new InMemoryCache(),
+        link: new ApolloLink(
+            (operation) =>
+                new Observable((observer) => {
+                    if (operation.operationName === 'Tags') {
+                        observer.next({data: {tags}});
+                        observer.complete();
+                        return;
+                    }
+                    if (operation.operationName === 'SuggestTagValue') {
+                        observer.next({data: {values: []}});
+                        observer.complete();
+                        return;
+                    }
+                    observer.next({data: {}});
+                    observer.complete();
+                })
+        ),
+    });
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    const onSelectedEntriesChanged = vi.fn();
+    const onEntryValueEdited = vi.fn().mockResolvedValue(undefined);
+    act(() => {
+        root.render(
+            <StyledEngineProvider injectFirst>
+                <ThemeProvider theme={createTheme()}>
+                    <ApolloProvider client={client}>
+                        <TagSelector
+                            selectedEntries={entries()}
+                            onSelectedEntriesChanged={onSelectedEntriesChanged}
+                            editInPlace={true}
+                            onEntryValueEdited={onEntryValueEdited}
+                        />
+                    </ApolloProvider>
+                </ThemeProvider>
+            </StyledEngineProvider>
+        );
+    });
+    const unmount = () => {
+        act(() => {
+            root.unmount();
+        });
+        container.remove();
+    };
+    return {container, onSelectedEntriesChanged, onEntryValueEdited, unmount};
+};
+
+const chip = (label: string): HTMLElement => {
+    const element = document.body.querySelector<HTMLElement>(`[aria-label="edit ${label}"]`);
+    if (!element) {
+        throw new Error(`chip ${label} not found`);
+    }
+    return element;
+};
+
+const editorInput = (): HTMLInputElement => {
+    const input = document.body.querySelector<HTMLInputElement>('input[aria-label="Tag value"]');
+    if (!input) {
+        throw new Error('editor input not found');
+    }
+    return input;
+};
+
+it('saves only the edited value in place without calling onSelectedEntriesChanged', async () => {
+    const {onEntryValueEdited, onSelectedEntriesChanged, unmount} = mount();
+    try {
+        await flush();
+        await act(async () => {
+            chip('a:1').click();
+        });
+        const input = editorInput();
+        expect(input.value).toBe('1');
+        await act(async () => {
+            setInputValue(input, '9');
+            input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true}));
+        });
+        await flush();
+        expect(onSelectedEntriesChanged).not.toHaveBeenCalled();
+        expect(onEntryValueEdited).toHaveBeenCalledTimes(1);
+        const saved = onEntryValueEdited.mock.calls[0][0] as TagSelectorEntry[];
+        expect(saved.map((e) => `${e.tag.key}:${e.value}`)).toEqual(['a:9', 'b:2', 'c:3']);
+    } finally {
+        unmount();
+    }
+});
+
+it('keeps ctrl+click deletion working', async () => {
+    const {onEntryValueEdited, onSelectedEntriesChanged, unmount} = mount();
+    try {
+        await flush();
+        await act(async () => {
+            chip('b:2').dispatchEvent(new MouseEvent('click', {bubbles: true, ctrlKey: true}));
+        });
+        await flush();
+        expect(onEntryValueEdited).not.toHaveBeenCalled();
+        expect(onSelectedEntriesChanged).toHaveBeenCalledTimes(1);
+        const remaining = onSelectedEntriesChanged.mock.calls[0][0] as TagSelectorEntry[];
+        expect(remaining.map((e) => `${e.tag.key}:${e.value}`)).toEqual(['a:1', 'c:3']);
+    } finally {
+        unmount();
+    }
+});
+
+it('preserves typed draft text when opening and cancelling the editor', async () => {
+    const {unmount} = mount();
+    try {
+        await flush();
+        const draftInput = document.body.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!draftInput) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            setInputValue(draftInput, 'draft');
+        });
+        await act(async () => {
+            chip('a:1').click();
+        });
+        expect(draftInput.value).toBe('draft');
+        const input = editorInput();
+        await act(async () => {
+            input.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+        });
+        await flush();
+        expect(draftInput.value).toBe('draft');
+    } finally {
+        unmount();
+    }
+});

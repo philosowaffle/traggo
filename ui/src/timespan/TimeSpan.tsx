@@ -30,6 +30,8 @@ import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
 import {isSameDate} from '../utils/time';
 import {addTimeSpanToCache, removeFromTrackersCache} from '../gql/utils';
 import {RelativeTime, RelativeToNow} from '../common/RelativeTime';
+import {useSnackbar} from 'notistack';
+import {handleError} from '../utils/errors';
 
 interface Range {
     from: moment.Moment;
@@ -115,6 +117,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
         addTagsToTracker,
     }) => {
         const styles = useStyles();
+        const {enqueueSnackbar} = useSnackbar();
         const [showNotes, toggleShowingNotes] = React.useState(initialNote !== '');
         const note = React.useRef<{value: string; handle?: number}>({value: initialNote});
 
@@ -232,6 +235,23 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                         <TagSelector
                             dialogOpen={dateSelectorOpen}
                             selectedEntries={selectedEntries}
+                            editInPlace={true}
+                            onEntryValueEdited={(entries) =>
+                                noteAwareUpdateTimeSpan({
+                                    variables: {
+                                        oldStart: oldFrom,
+                                        id,
+                                        start: inUserTz(from).format(),
+                                        end: to && inUserTz(to).format(),
+                                        tags: toInputTags(entries),
+                                    },
+                                })
+                                    .then(() => setSelectedEntries(entries))
+                                    .catch((e) => {
+                                        handleError('Edit tag', enqueueSnackbar)(e);
+                                        throw e;
+                                    })
+                            }
                             onSelectedEntriesChanged={(entries) => {
                                 setSelectedEntries(entries);
                                 noteAwareUpdateTimeSpan({
