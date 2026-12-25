@@ -62,6 +62,16 @@ export const TimeSpans = gql`
     }
 `;
 
+export const TimeSpanTotals = gql`
+    query TimeSpanTotals($ranges: [Range!]!) {
+        timeSpanTotals(ranges: $ranges) {
+            start
+            end
+            timeSpendInSeconds
+        }
+    }
+`;
+
 export const StartTimer = gql`
     mutation StartTimer($start: Time!, $tags: [InputTimeSpanTag!], $note: String!) {
         createTimeSpan(start: $start, tags: $tags, note: $note) {

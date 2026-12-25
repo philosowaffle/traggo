@@ -135,6 +135,12 @@ type RangedStatisticsEntries struct {
 	Entries []*StatisticsEntry `json:"entries,omitempty"`
 }
 
+type RangedTotal struct {
+	Start              model.Time `json:"start"`
+	End                model.Time `json:"end"`
+	TimeSpendInSeconds int        `json:"timeSpendInSeconds"`
+}
+
 type RelativeOrStaticRange struct {
 	From string `json:"from"`
 	To   string `json:"to"`

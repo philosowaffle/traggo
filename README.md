@@ -60,6 +60,8 @@ Settings are configured through environment variables; see the [configuration do
 
 [Install](docs/install.md) ᛫
 [Configuration](docs/configuration.md) ᛫
+[OIDC / SSO](docs/oidc.md) ᛫
+[GraphQL API](docs/api.md) ᛫
 [Setup Dev Environment](docs/dev-setup.md) ᛫
 [All docs](docs/README.md)
 

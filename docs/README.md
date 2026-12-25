@@ -5,6 +5,8 @@
 - [Install](./install.md) — run Traggo with Docker or a binary and log in for the first time.
 - [Configuration](./configuration.md) — environment variables, configuration files, and database settings.
 - [Terminology](./terminology.md) — time spans, tags, dashboards, date ranges, devices, users, and settings.
+- [OIDC / SSO](./oidc.md) — optional OpenID Connect single sign-on: configuration, flow, and security notes.
+- [GraphQL API](./api.md) — endpoint, authentication, and scripting examples.
 
 ## Contributing
 

@@ -102,6 +102,12 @@ type ComplexityRoot struct {
 		Start   func(childComplexity int) int
 	}
 
+	RangedTotal struct {
+		End                func(childComplexity int) int
+		Start              func(childComplexity int) int
+		TimeSpendInSeconds func(childComplexity int) int
+	}
+
 	RelativeOrStaticRange struct {
 		From func(childComplexity int) int
 		To   func(childComplexity int) int
@@ -153,6 +159,7 @@ type ComplexityRoot struct {
 		SuggestTag      func(childComplexity int, query string) int
 		SuggestTagValue func(childComplexity int, key string, query string) int
 		Tags            func(childComplexity int) int
+		TimeSpanTotals  func(childComplexity int, ranges []*gqlmodel.Range) int
 		TimeSpans       func(childComplexity int, fromInclusive *model.Time, toInclusive *model.Time, cursor *gqlmodel.InputCursor) int
 		Timers          func(childComplexity int) int
 		UserSettings    func(childComplexity int) int
@@ -261,6 +268,7 @@ type RootQueryResolver interface {
 	Devices(ctx context.Context) ([]*gqlmodel.Device, error)
 	TimeSpans(ctx context.Context, fromInclusive *model.Time, toInclusive *model.Time, cursor *gqlmodel.InputCursor) (*gqlmodel.PagedTimeSpans, error)
 	Timers(ctx context.Context) ([]*gqlmodel.TimeSpan, error)
+	TimeSpanTotals(ctx context.Context, ranges []*gqlmodel.Range) ([]*gqlmodel.RangedTotal, error)
 	Stats(ctx context.Context, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) ([]*gqlmodel.RangedStatisticsEntries, error)
 	Stats2(ctx context.Context, now model.Time, stats gqlmodel.InputStatsSelection) ([]*gqlmodel.RangedStatisticsEntries, error)
 	Version(ctx context.Context) (*gqlmodel.Version, error)
@@ -516,6 +524,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RangedStatisticsEntries.Start(childComplexity), true
+
+	case "RangedTotal.end":
+		if e.ComplexityRoot.RangedTotal.End == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RangedTotal.End(childComplexity), true
+	case "RangedTotal.start":
+		if e.ComplexityRoot.RangedTotal.Start == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RangedTotal.Start(childComplexity), true
+	case "RangedTotal.timeSpendInSeconds":
+		if e.ComplexityRoot.RangedTotal.TimeSpendInSeconds == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RangedTotal.TimeSpendInSeconds(childComplexity), true
 
 	case "RelativeOrStaticRange.from":
 		if e.ComplexityRoot.RelativeOrStaticRange.From == nil {
@@ -917,6 +944,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootQuery.Tags(childComplexity), true
+	case "RootQuery.timeSpanTotals":
+		if e.ComplexityRoot.RootQuery.TimeSpanTotals == nil {
+			break
+		}
+
+		args, err := ec.field_RootQuery_timeSpanTotals_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootQuery.TimeSpanTotals(childComplexity, args["ranges"].([]*gqlmodel.Range)), true
 	case "RootQuery.timeSpans":
 		if e.ComplexityRoot.RootQuery.TimeSpans == nil {
 			break
@@ -1309,6 +1347,10 @@ type RootQuery {
     devices: [Device!] @hasRole(role: USER)
     timeSpans(fromInclusive: Time, toInclusive: Time, cursor: InputCursor): PagedTimeSpans! @hasRole(role: USER)
     timers: [TimeSpan!] @hasRole(role: USER)
+    """
+    Total seconds of ended time spans overlapping each range, clipped to it. Ranges are half-open [start, end). Running timers are excluded. Result order matches input order.
+    """
+    timeSpanTotals(ranges: [Range!]!): [RangedTotal!]! @hasRole(role: USER)
     stats(ranges: [Range!], tags: [String!], excludeTags: [InputTimeSpanTag!], requireTags: [InputTimeSpanTag!]): [RangedStatisticsEntries!] @hasRole(role: USER)
     stats2(now: Time!, stats: InputStatsSelection!): [RangedStatisticsEntries!] @hasRole(role: USER)
     version: Version!
@@ -1458,6 +1500,12 @@ type RangedStatisticsEntries {
     start: Time!
     end: Time!
     entries: [StatisticsEntry!]
+}
+
+type RangedTotal {
+    start: Time!
+    end: Time!
+    timeSpendInSeconds: Int!
 }
 
 type Dashboard {
@@ -1689,6 +1737,18 @@ func (ec *executionContext) childFields_RangedStatisticsEntries(ctx context.Cont
 		return ec.fieldContext_RangedStatisticsEntries_entries(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type RangedStatisticsEntries", field.Name)
+}
+
+func (ec *executionContext) childFields_RangedTotal(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "start":
+		return ec.fieldContext_RangedTotal_start(ctx, field)
+	case "end":
+		return ec.fieldContext_RangedTotal_end(ctx, field)
+	case "timeSpendInSeconds":
+		return ec.fieldContext_RangedTotal_timeSpendInSeconds(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type RangedTotal", field.Name)
 }
 
 func (ec *executionContext) childFields_RelativeOrStaticRange(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -2755,6 +2815,20 @@ func (ec *executionContext) field_RootQuery_suggestTag_args(ctx context.Context,
 	return args, nil
 }
 
+func (ec *executionContext) field_RootQuery_timeSpanTotals_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "ranges",
+		func(ctx context.Context, v any) ([]*gqlmodel.Range, error) {
+			return ec.unmarshalNRange2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangeᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["ranges"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_RootQuery_timeSpans_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -3798,6 +3872,75 @@ func (ec *executionContext) fieldContext_RangedStatisticsEntries_entries(_ conte
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _RangedTotal_start(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.RangedTotal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RangedTotal_start(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Start, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Time) graphql.Marshaler {
+			return ec.marshalNTime2githubᚗcomᚋphilosowaffleᚋtraggoᚋmodelᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RangedTotal_start(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RangedTotal", field, false, false, "Time")
+}
+
+func (ec *executionContext) _RangedTotal_end(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.RangedTotal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RangedTotal_end(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.End, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v model.Time) graphql.Marshaler {
+			return ec.marshalNTime2githubᚗcomᚋphilosowaffleᚋtraggoᚋmodelᚐTime(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RangedTotal_end(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RangedTotal", field, false, false, "Time")
+}
+
+func (ec *executionContext) _RangedTotal_timeSpendInSeconds(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.RangedTotal) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RangedTotal_timeSpendInSeconds(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TimeSpendInSeconds, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RangedTotal_timeSpendInSeconds(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("RangedTotal", field, false, false, "Int")
 }
 
 func (ec *executionContext) _RelativeOrStaticRange_from(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.RelativeOrStaticRange) (ret graphql.Marshaler) {
@@ -6023,6 +6166,68 @@ func (ec *executionContext) fieldContext_RootQuery_timers(_ context.Context, fie
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_TimeSpan(ctx, field)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootQuery_timeSpanTotals(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootQuery_timeSpanTotals(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootQuery().TimeSpanTotals(ctx, fc.Args["ranges"].([]*gqlmodel.Range))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal []*gqlmodel.RangedTotal
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal []*gqlmodel.RangedTotal
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.RangedTotal) graphql.Marshaler {
+			return ec.marshalNRangedTotal2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangedTotalᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootQuery_timeSpanTotals(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_RangedTotal(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootQuery_timeSpanTotals_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -9256,6 +9461,49 @@ func (ec *executionContext) _RangedStatisticsEntries(ctx context.Context, sel as
 	return out
 }
 
+var rangedTotalImplementors = []string{"RangedTotal"}
+
+func (ec *executionContext) _RangedTotal(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.RangedTotal) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, rangedTotalImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("RangedTotal")
+		case "start":
+			out.Values[i] = ec._RangedTotal_start(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "end":
+			out.Values[i] = ec._RangedTotal_end(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeSpendInSeconds":
+			out.Values[i] = ec._RangedTotal_timeSpendInSeconds(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var relativeOrStaticRangeImplementors = []string{"RelativeOrStaticRange"}
 
 func (ec *executionContext) _RelativeOrStaticRange(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.RelativeOrStaticRange) graphql.Marshaler {
@@ -9636,6 +9884,12 @@ func (ec *executionContext) _RootQuery(ctx context.Context, sel ast.SelectionSet
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._RootQuery_timers(ctx, field)
+				})
+		case "timeSpanTotals":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._RootQuery_timeSpanTotals(ctx, field)
 				})
 		case "stats":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -10669,6 +10923,20 @@ func (ec *executionContext) marshalNPagedTimeSpans2ᚖgithubᚗcomᚋphilosowaff
 	return ec._PagedTimeSpans(ctx, sel, v)
 }
 
+func (ec *executionContext) unmarshalNRange2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangeᚄ(ctx context.Context, v any) ([]*gqlmodel.Range, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*gqlmodel.Range, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNRange2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRange(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
 func (ec *executionContext) unmarshalNRange2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRange(ctx context.Context, v any) (*gqlmodel.Range, error) {
 	res, err := ec.unmarshalInputRange(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -10680,6 +10948,30 @@ func (ec *executionContext) marshalNRangedStatisticsEntries2ᚖgithubᚗcomᚋph
 		return graphql.Null
 	}
 	return ec._RangedStatisticsEntries(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNRangedTotal2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangedTotalᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.RangedTotal) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNRangedTotal2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangedTotal(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNRangedTotal2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangedTotal(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.RangedTotal) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "RangedTotal!")
+		return graphql.Null
+	}
+	return ec._RangedTotal(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNRelativeOrStaticRange2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRelativeOrStaticRange(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.RelativeOrStaticRange) graphql.Marshaler {

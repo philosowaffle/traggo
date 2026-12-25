@@ -12,6 +12,7 @@ export default defineConfig({
     server: {
         proxy: {
             '/graphql': 'http://localhost:3030',
+            '/auth': 'http://localhost:3030',
         },
     },
     build: {

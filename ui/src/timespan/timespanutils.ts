@@ -37,7 +37,7 @@ const group =
         return a;
     };
 
-export type GroupedTimeSpanProps = Array<{key: string; timeSpans: TimeSpanProps[]}>;
+export type GroupedTimeSpanProps = Array<{key: string; day: moment.Moment; timeSpans: TimeSpanProps[]}>;
 
 export type TimeSpanCursor = {
     startId: number;
@@ -70,8 +70,10 @@ export const toGroupedTimeSpanProps = (timeSpans: TimeSpanItem[], tags: Tag[], n
     );
     return Object.keys(datesWithTimeSpans).map((key) => {
         const groupedTimeSpans = datesWithTimeSpans[key];
+        const groupingTime = moment(groupedTimeSpans[0].oldStart || groupedTimeSpans[0].start);
         return {
             key,
+            day: groupingTime.startOf('day'),
             timeSpans: toTimeSpanProps(groupedTimeSpans, tags),
         };
     });

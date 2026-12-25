@@ -6,4 +6,6 @@ import "github.com/jinzhu/gorm"
 type ResolverForDevice struct {
 	DB           *gorm.DB
 	LoginLimiter *LoginLimiter
+	// PasswordLoginDisabled rejects the username/password login.
+	PasswordLoginDisabled bool
 }

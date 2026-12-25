@@ -2,6 +2,8 @@ module github.com/philosowaffle/traggo
 
 require (
 	github.com/99designs/gqlgen v0.17.98
+	github.com/coreos/go-oidc/v3 v3.22.0
+	github.com/go-jose/go-jose/v4 v4.1.9
 	github.com/gorilla/mux v1.8.1
 	github.com/jinzhu/copier v0.4.0
 	github.com/jinzhu/gorm v1.9.2
@@ -14,6 +16,7 @@ require (
 	github.com/stretchr/testify v1.12.1
 	github.com/vektah/gqlparser/v2 v2.5.67
 	golang.org/x/crypto v0.62.0
+	golang.org/x/oauth2 v0.38.0
 )
 
 require (

@@ -3,13 +3,17 @@ import {useQuery} from '@apollo/client';
 import * as gqlTimeSpan from '../gql/timeSpan';
 import * as gqlTag from '../gql/tags';
 import {TimeSpan, TimeSpanProps} from './TimeSpan';
-import {TagsQuery, TimeSpansQuery, TimeSpansQueryVariables} from '../gql/__generated__';
+import {DurationFormat, TagsQuery, TimeSpansQuery, TimeSpansQueryVariables, TrackersQuery} from '../gql/__generated__';
 import {useInterval} from '../utils/hooks';
 import moment from 'moment';
 import {Typography} from '@mui/material';
 import {GroupedTimeSpanProps, nextPageCursorKey, toGroupedTimeSpanProps} from './timespanutils';
 import {TagSelectorEntry} from '../tag/tagSelectorEntry';
 import {isSameDate} from '../utils/time';
+import {useSettings} from '../gql/settings';
+import {formatDuration} from '../utils/duration';
+import {dayRange, MAX_TOTALS_RANGES} from './totals';
+import {useTimeSpanTotals} from './useTimeSpanTotals';
 
 interface DoneTrackersProps {
     addTagsToTracker?: (entries: TagSelectorEntry[]) => void;
@@ -22,12 +26,20 @@ export const DoneTrackers: React.FC<DoneTrackersProps> = ({addTagsToTracker}) =>
     const loading = React.useRef(false);
     const emptyPageKey = React.useRef<string | null>(null);
     const tagsResult = useQuery<TagsQuery>(gqlTag.Tags);
+    const timersResult = useQuery<TrackersQuery>(gqlTimeSpan.Trackers);
+    const hasRunningTimer = (timersResult.data?.timers?.length ?? 0) > 0;
+    const {durationFormat} = useSettings();
     const [currentDate, setCurrentDate] = React.useState(moment());
+    const [now, setNow] = React.useState(moment());
     const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
     useInterval(
         () => {
-            if (!isSameDate(currentDate, moment())) {
-                setCurrentDate(moment());
+            const next = moment();
+            if (!isSameDate(currentDate, next)) {
+                setCurrentDate(next);
+            }
+            if (hasRunningTimer || !isSameDate(now, next)) {
+                setNow(next);
             }
         },
         1000,
@@ -114,10 +126,20 @@ export const DoneTrackers: React.FC<DoneTrackersProps> = ({addTagsToTracker}) =>
         return toGroupedTimeSpanProps(trackersResult.data.timeSpans.timeSpans, tagsResult.data.tags, currentDate);
     }, [trackersResult, tagsResult, currentDate]);
 
+    const ranges = React.useMemo(() => values.slice(0, MAX_TOTALS_RANGES).map((value) => dayRange(value.day)), [values]);
+    const totals = useTimeSpanTotals(ranges, now);
+
     return (
         <div style={{marginTop: 10}}>
-            {values.map(({key, timeSpans}) => (
-                <DatedTimeSpans key={key} name={key} timeSpans={timeSpans} addTagsToTracker={addTagsToTracker} />
+            {values.map(({key, timeSpans}, index) => (
+                <DatedTimeSpans
+                    key={key}
+                    name={key}
+                    timeSpans={timeSpans}
+                    total={totals[index] ?? null}
+                    durationFormat={durationFormat}
+                    addTagsToTracker={addTagsToTracker}
+                />
             ))}
             <div ref={loadMoreRef} />
         </div>
@@ -128,13 +150,20 @@ const DatedTimeSpans: React.FC<
     {
         name: string;
         timeSpans: TimeSpanProps[];
+        total: number | null;
+        durationFormat: DurationFormat;
     } & DoneTrackersProps
-> = ({name, timeSpans, addTagsToTracker}) => {
+> = ({name, timeSpans, total, durationFormat, addTagsToTracker}) => {
     return (
         <div key={name}>
             <Typography key={name} align="center" variant={'h5'}>
                 {name}
             </Typography>
+            {total !== null ? (
+                <Typography align="center" variant="subtitle2" color="text.secondary">
+                    Total: {formatDuration(total, durationFormat)}
+                </Typography>
+            ) : null}
             {timeSpans.map((timeSpanProps) => (
                 <TimeSpan key={timeSpanProps.id} {...timeSpanProps} addTagsToTracker={addTagsToTracker} />
             ))}

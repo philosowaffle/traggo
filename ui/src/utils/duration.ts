@@ -1,5 +1,5 @@
 import prettyMs from 'pretty-ms';
-import {DurationFormat} from '../../gql/__generated__';
+import {DurationFormat} from '../gql/__generated__';
 
 export const formatDuration = (seconds: number, format: DurationFormat): string => {
     if (format === DurationFormat.Hours) {
