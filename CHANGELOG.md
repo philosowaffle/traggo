@@ -1,4 +1,10 @@
 # Changelog
+## [0.12.0] - 2026-12-25
+
+### Features
+- add dashboard duration format setting (Hours/Days) (#44)
+
+
 ## [0.11.2] - 2026-12-25
 
 ### Bug Fixes
