@@ -19,7 +19,7 @@ const ResetSessionContext = React.createContext<() => void>(() => undefined);
 /** Discard all client-side data for the current session and remount the app with a fresh client. */
 export const useResetSession = () => React.useContext(ResetSessionContext);
 
-export const ApolloProvider: React.FC<{createClient?: () => ApolloClient<NormalizedCacheObject>}> = ({
+export const ApolloProvider: React.FC<React.PropsWithChildren<{createClient?: () => ApolloClient<NormalizedCacheObject>}>> = ({
     children,
     createClient = createApolloClient,
 }) => {

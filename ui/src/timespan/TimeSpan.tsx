@@ -2,18 +2,19 @@ import * as React from 'react';
 import {TagSelectorEntry, toInputTags} from '../tag/tagSelectorEntry';
 import {TagSelector} from '../tag/TagSelector';
 import moment from 'moment';
-import Paper from '@material-ui/core/Paper';
+import Paper from '@mui/material/Paper';
 import {DateTimeSelector} from '../common/DateTimeSelector';
-import {Button, TextField, Typography, makeStyles} from '@material-ui/core';
+import {Button, TextField, Typography} from '@mui/material';
+import makeStyles from '@mui/styles/makeStyles';
 import {inUserTz} from './timeutils';
 import {useMutation} from '@apollo/client';
 import {StopTimerMutation, StopTimerMutationVariables} from '../gql/__generated__';
 import * as gqlTimeSpan from '../gql/timeSpan';
 import {UpdateTimeSpanMutation, UpdateTimeSpanMutationVariables} from '../gql/__generated__';
-import IconButton from '@material-ui/core/IconButton';
-import {MoreVert} from '@material-ui/icons';
-import Menu from '@material-ui/core/Menu';
-import MenuItem from '@material-ui/core/MenuItem';
+import IconButton from '@mui/material/IconButton';
+import {MoreVert} from '@mui/icons-material';
+import Menu from '@mui/material/Menu';
+import MenuItem from '@mui/material/MenuItem';
 import {RemoveTimeSpanMutation, RemoveTimeSpanMutationVariables} from '../gql/__generated__';
 import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
 import {TimeSpansQuery} from '../gql/__generated__';
@@ -65,6 +66,11 @@ const useStyles = makeStyles(() => ({
     },
     timeSelection: {
         display: 'inline-flex',
+        // flex-end (not center): the start/end pickers have a floating label above their value,
+        // making them taller than the plain duration text - centering both as whole boxes leaves
+        // the duration vertically centered in the row while the picker's actual value text (below
+        // its label) sits lower, looking misaligned. Aligning bottoms lines up the value baselines.
+        alignItems: 'flex-end',
         '@media (max-width: 750px)': {
             justifyContent: 'space-evenly',
             width: '100%',
@@ -295,7 +301,11 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                         <div style={{alignItems: 'center', display: 'flex'}}>
                             <Typography
                                 variant="subtitle1"
-                                style={{minWidth: '70px'}}
+                                // Matches the start/end pickers' MUI standard-variant input, which has
+                                // padding: 4px 0 5px below its own text - without this, aligning by
+                                // flex-end lines up the two elements' boxes but not their actual text,
+                                // since this Typography has no padding of its own to account for.
+                                style={{minWidth: '70px', paddingBottom: '5px'}}
                                 title="The amount of time between from and to">
                                 {to ? <RelativeTime from={from} to={to} /> : <RelativeToNow from={from} />}
                             </Typography>
@@ -304,7 +314,8 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
 
                     <IconButton
                         className={styles.showMoreButton}
-                        onClick={(e: React.MouseEvent<HTMLElement>) => setOpenMenu(e.currentTarget)}>
+                        onClick={(e: React.MouseEvent<HTMLElement>) => setOpenMenu(e.currentTarget)}
+                        size="large">
                         <MoreVert />
                     </IconButton>
 
