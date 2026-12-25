@@ -4,7 +4,7 @@ import * as React from 'react';
 import {Colors} from './colors';
 import {ofSeconds} from './unit';
 import {ofInterval} from './dateformat';
-import {StatsInterval} from '../../gql/__generated__';
+import {DurationFormat, StatsInterval} from '../../gql/__generated__';
 import moment from 'moment';
 import {TagTooltip} from './TagTooltip';
 
@@ -12,6 +12,7 @@ interface DashboardPieChartProps {
     entries: StatsRangeEntries[];
     interval: StatsInterval;
     total: boolean;
+    durationFormat: DurationFormat;
 }
 
 interface Indexed {
@@ -20,7 +21,7 @@ interface Indexed {
     data: Record<string, number>;
 }
 
-export const DashboardLineChart: React.FC<DashboardPieChartProps> = ({entries, interval, total}) => {
+export const DashboardLineChart: React.FC<DashboardPieChartProps> = ({entries, interval, total, durationFormat}) => {
     const indexedEntries: Indexed[] = entries
         .map((entry) => {
             return {
@@ -39,14 +40,14 @@ export const DashboardLineChart: React.FC<DashboardPieChartProps> = ({entries, i
             0
         );
     }, 0);
-    const unit = ofSeconds(dataMax);
+    const unit = ofSeconds(dataMax, durationFormat);
     const dateFormat = ofInterval(interval);
     return (
         <ResponsiveContainer>
             <LineChart data={indexedEntries}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <YAxis type="number" unit={unit.short} />
-                <Tooltip content={<TagTooltip dateFormat={dateFormat} total={total} />} />
+                <Tooltip content={<TagTooltip dateFormat={dateFormat} total={total} durationFormat={durationFormat} />} />
                 <Legend />
                 <XAxis dataKey={(entry) => dateFormat(moment(entry.start))} interval={'preserveStartEnd'} />
 

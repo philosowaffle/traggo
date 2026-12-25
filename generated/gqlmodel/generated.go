@@ -103,6 +103,7 @@ type InputUserSettings struct {
 	DateLocale         DateLocale         `json:"dateLocale"`
 	FirstDayOfTheWeek  WeekDay            `json:"firstDayOfTheWeek"`
 	DateTimeInputStyle DateTimeInputStyle `json:"dateTimeInputStyle"`
+	DurationFormat     DurationFormat     `json:"durationFormat"`
 }
 
 type Login struct {
@@ -203,6 +204,7 @@ type UserSettings struct {
 	DateLocale         DateLocale         `json:"dateLocale"`
 	FirstDayOfTheWeek  WeekDay            `json:"firstDayOfTheWeek"`
 	DateTimeInputStyle DateTimeInputStyle `json:"dateTimeInputStyle"`
+	DurationFormat     DurationFormat     `json:"durationFormat"`
 }
 
 type Version struct {
@@ -436,6 +438,61 @@ func (e *DeviceType) UnmarshalJSON(b []byte) error {
 }
 
 func (e DeviceType) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
+}
+
+type DurationFormat string
+
+const (
+	DurationFormatDays  DurationFormat = "Days"
+	DurationFormatHours DurationFormat = "Hours"
+)
+
+var AllDurationFormat = []DurationFormat{
+	DurationFormatDays,
+	DurationFormatHours,
+}
+
+func (e DurationFormat) IsValid() bool {
+	switch e {
+	case DurationFormatDays, DurationFormatHours:
+		return true
+	}
+	return false
+}
+
+func (e DurationFormat) String() string {
+	return string(e)
+}
+
+func (e *DurationFormat) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = DurationFormat(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid DurationFormat", str)
+	}
+	return nil
+}
+
+func (e DurationFormat) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *DurationFormat) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e DurationFormat) MarshalJSON() ([]byte, error) {
 	var buf bytes.Buffer
 	e.MarshalGQL(&buf)
 	return buf.Bytes(), nil

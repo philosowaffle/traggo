@@ -205,6 +205,7 @@ type ComplexityRoot struct {
 	UserSettings struct {
 		DateLocale         func(childComplexity int) int
 		DateTimeInputStyle func(childComplexity int) int
+		DurationFormat     func(childComplexity int) int
 		FirstDayOfTheWeek  func(childComplexity int) int
 		Theme              func(childComplexity int) int
 	}
@@ -1114,6 +1115,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.UserSettings.DateTimeInputStyle(childComplexity), true
+	case "UserSettings.durationFormat":
+		if e.ComplexityRoot.UserSettings.DurationFormat == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UserSettings.DurationFormat(childComplexity), true
 	case "UserSettings.firstDayOfTheWeek":
 		if e.ComplexityRoot.UserSettings.FirstDayOfTheWeek == nil {
 			break
@@ -1314,6 +1321,7 @@ input InputUserSettings {
     dateLocale: DateLocale!
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
+    durationFormat: DurationFormat!
 }
 
 type UserSettings {
@@ -1321,6 +1329,7 @@ type UserSettings {
     dateLocale: DateLocale!
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
+    durationFormat: DurationFormat!
 }
 
 enum WeekDay {
@@ -1337,6 +1346,10 @@ enum DateLocale {
 
 enum DateTimeInputStyle {
     Fancy, Native
+}
+
+enum DurationFormat {
+    Days, Hours
 }
 
 input InputReplaceOptions {
@@ -1792,6 +1805,8 @@ func (ec *executionContext) childFields_UserSettings(ctx context.Context, field 
 		return ec.fieldContext_UserSettings_firstDayOfTheWeek(ctx, field)
 	case "dateTimeInputStyle":
 		return ec.fieldContext_UserSettings_dateTimeInputStyle(ctx, field)
+	case "durationFormat":
+		return ec.fieldContext_UserSettings_durationFormat(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type UserSettings", field.Name)
 }
@@ -7015,6 +7030,29 @@ func (ec *executionContext) fieldContext_UserSettings_dateTimeInputStyle(_ conte
 	return graphql.NewScalarFieldContext("UserSettings", field, false, false, "DateTimeInputStyle")
 }
 
+func (ec *executionContext) _UserSettings_durationFormat(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.UserSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UserSettings_durationFormat(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DurationFormat, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v gqlmodel.DurationFormat) graphql.Marshaler {
+			return ec.marshalNDurationFormat2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐDurationFormat(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UserSettings_durationFormat(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UserSettings", field, false, false, "DurationFormat")
+}
+
 func (ec *executionContext) _Version_name(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Version) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -8609,7 +8647,7 @@ func (ec *executionContext) unmarshalInputInputUserSettings(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"theme", "dateLocale", "firstDayOfTheWeek", "dateTimeInputStyle"}
+	fieldsInOrder := [...]string{"theme", "dateLocale", "firstDayOfTheWeek", "dateTimeInputStyle", "durationFormat"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -8644,6 +8682,13 @@ func (ec *executionContext) unmarshalInputInputUserSettings(ctx context.Context,
 				return it, err
 			}
 			it.DateTimeInputStyle = data
+		case "durationFormat":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("durationFormat"))
+			data, err := ec.unmarshalNDurationFormat2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐDurationFormat(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.DurationFormat = data
 		}
 	}
 	return it, nil
@@ -9972,6 +10017,11 @@ func (ec *executionContext) _UserSettings(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "durationFormat":
+			out.Values[i] = ec._UserSettings_durationFormat(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -10491,6 +10541,16 @@ func (ec *executionContext) unmarshalNDeviceType2githubᚗcomᚋphilosowaffleᚋ
 }
 
 func (ec *executionContext) marshalNDeviceType2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐDeviceType(ctx context.Context, sel ast.SelectionSet, v gqlmodel.DeviceType) graphql.Marshaler {
+	return v
+}
+
+func (ec *executionContext) unmarshalNDurationFormat2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐDurationFormat(ctx context.Context, v any) (gqlmodel.DurationFormat, error) {
+	var res gqlmodel.DurationFormat
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNDurationFormat2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐDurationFormat(ctx context.Context, sel ast.SelectionSet, v gqlmodel.DurationFormat) graphql.Marshaler {
 	return v
 }
 

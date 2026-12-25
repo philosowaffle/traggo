@@ -10,6 +10,7 @@ import {
     Theme,
     WeekDay,
     DateTimeInputStyle,
+    DurationFormat,
 } from '../gql/__generated__';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
@@ -155,6 +156,37 @@ export const SettingsPage: React.FC = () => {
                     {[DateTimeInputStyle.Fancy, DateTimeInputStyle.Native].map((type) => (
                         <option key={type} value={type}>
                             {type}
+                        </option>
+                    ))}
+                </Select>
+            </FormControl>
+            <FormControl margin={'normal'} fullWidth>
+                <InputLabel>Dashboard duration format</InputLabel>
+                <Select
+                    fullWidth
+                    value={settings.durationFormat}
+                    onChange={(e) => {
+                        setSettings({
+                            variables: {
+                                settings: {
+                                    ...settings,
+                                    durationFormat: e.target.value as DurationFormat,
+                                },
+                            },
+                        })
+                            .then(() =>
+                                enqueueSnackbar('duration format changed', {
+                                    variant: 'success',
+                                })
+                            )
+                            .catch(handleError('set duration format', enqueueSnackbar));
+                    }}>
+                    {[
+                        {value: DurationFormat.Days, label: 'Days (3d 19h 18m)'},
+                        {value: DurationFormat.Hours, label: 'Hours (91h 18m)'},
+                    ].map(({value, label}) => (
+                        <option key={value} value={value}>
+                            {label}
                         </option>
                     ))}
                 </Select>

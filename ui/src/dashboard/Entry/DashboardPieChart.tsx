@@ -3,14 +3,16 @@ import {Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, TooltipProps}
 import * as React from 'react';
 import {Colors} from './colors';
 import {Typography} from '@mui/material';
-import prettyMs from 'pretty-ms';
+import {DurationFormat} from '../../gql/__generated__';
+import {formatDuration} from './duration';
 import Paper from '@mui/material/Paper';
 
 interface DashboardPieChartProps {
     entries: StatEntry[];
+    durationFormat: DurationFormat;
 }
 
-export const DashboardPieChart: React.FC<DashboardPieChartProps> = ({entries}) => {
+export const DashboardPieChart: React.FC<DashboardPieChartProps> = ({entries, durationFormat}) => {
     const total = entries.map((e) => e.timeSpendInSeconds).reduce((x, y) => x + y, 0);
     return (
         <ResponsiveContainer>
@@ -32,7 +34,7 @@ export const DashboardPieChart: React.FC<DashboardPieChartProps> = ({entries}) =
                         <Cell key={index} fill={Colors[index % Colors.length]} />
                     ))}
                 </Pie>
-                <Tooltip content={<CustomTooltip total={total} />} />
+                <Tooltip content={<CustomTooltip total={total} durationFormat={durationFormat} />} />
                 <Legend />
             </PieChart>
         </ResponsiveContainer>
@@ -41,16 +43,17 @@ export const DashboardPieChart: React.FC<DashboardPieChartProps> = ({entries}) =
 
 interface CustomTooltipProps extends TooltipProps {
     total: number;
+    durationFormat: DurationFormat;
 }
 
-const CustomTooltip = ({active, payload, total}: CustomTooltipProps) => {
+const CustomTooltip = ({active, payload, total, durationFormat}: CustomTooltipProps) => {
     if (active && payload) {
         const first = payload[0];
         return (
             <Paper style={{padding: 10}} elevation={4}>
                 <Typography>
-                    {first.payload.key}:{first.payload.value}: {prettyMs(first.payload.timeSpendInSeconds * 1000)} (
-                    {total > 0 ? ((first.payload.timeSpendInSeconds / total) * 100).toFixed(2) : '0.00'}%)
+                    {first.payload.key}:{first.payload.value}: {formatDuration(first.payload.timeSpendInSeconds, durationFormat)}{' '}
+                    ({total > 0 ? ((first.payload.timeSpendInSeconds / total) * 100).toFixed(2) : '0.00'}%)
                 </Typography>
             </Paper>
         );

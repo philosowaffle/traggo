@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
@@ -26,12 +27,14 @@ func TestSettingsResolver(t *testing.T) {
 	settings, err := resolver.UserSettings(fake.User(1))
 	require.NoError(t, err)
 	require.Equal(t, gqlmodel.ThemeGruvboxDark, settings.Theme)
+	require.Equal(t, gqlmodel.DurationFormatDays, settings.DurationFormat)
 
 	_, err = resolver.SetUserSettings(fake.User(1), gqlmodel.InputUserSettings{
 		Theme:              gqlmodel.ThemeGruvboxLight,
 		DateLocale:         gqlmodel.DateLocaleGerman,
 		FirstDayOfTheWeek:  gqlmodel.WeekDayWednesday,
 		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
+		DurationFormat:     gqlmodel.DurationFormatHours,
 	})
 	require.NoError(t, err)
 
@@ -42,6 +45,7 @@ func TestSettingsResolver(t *testing.T) {
 		DateLocale:         gqlmodel.DateLocaleGerman,
 		FirstDayOfTheWeek:  gqlmodel.WeekDayWednesday,
 		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
+		DurationFormat:     gqlmodel.DurationFormatHours,
 	}, settings)
 }
 
@@ -64,5 +68,9 @@ func TestShouldHandleInvalidInputs(t *testing.T) {
 	toInternalDateLocale("aoeu")
 	toExternalDateTimeInputStyle("aoeu")
 	toInternalDateTimeInputStyle("aoeu")
+	toExternalDurationFormat("aoeu")
+	toInternalDurationFormat("aoeu")
 
+	require.Equal(t, gqlmodel.DurationFormatDays, toExternalDurationFormat(""))
+	require.Equal(t, model.DurationFormatDays, toInternalDurationFormat(""))
 }

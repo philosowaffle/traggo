@@ -15,6 +15,7 @@ import {Center} from '../../common/Center';
 import {findRange, Range} from '../../utils/range';
 import {localizeTime} from '../../utils/time';
 import {DashboardTable} from './DashboardTable';
+import {useSettings} from '../../gql/settings';
 
 interface DashboardEntryProps {
     entry: DashboardItem;
@@ -43,6 +44,7 @@ export const DashboardEntry = React.forwardRef<HTMLDivElement, DashboardEntryPro
 
 // tslint:disable-next-line:cyclomatic-complexity mccabe-complexity
 const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range}> = ({entry, range}) => {
+    const {durationFormat} = useSettings();
     const interval = entry.statsSelection.interval;
     const stats = useQuery<Stats2Query, Stats2QueryVariables>(gqlStats.Stats2, {
         variables: {
@@ -81,17 +83,51 @@ const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range}> = (
     const entries = (stats.data && stats.data.stats) || [];
     switch (entry.entryType) {
         case EntryType.PieChart:
-            return <DashboardPieChart entries={firstEntries} />;
+            return <DashboardPieChart entries={firstEntries} durationFormat={durationFormat} />;
         case EntryType.BarChart:
-            return <DashboardBarChart entries={entries} interval={interval} type="normal" total={entry.total} />;
+            return (
+                <DashboardBarChart
+                    entries={entries}
+                    interval={interval}
+                    type="normal"
+                    total={entry.total}
+                    durationFormat={durationFormat}
+                />
+            );
         case EntryType.StackedBarChart:
-            return <DashboardBarChart entries={entries} interval={interval} type="stacked" total={entry.total} />;
+            return (
+                <DashboardBarChart
+                    entries={entries}
+                    interval={interval}
+                    type="stacked"
+                    total={entry.total}
+                    durationFormat={durationFormat}
+                />
+            );
         case EntryType.LineChart:
-            return <DashboardLineChart entries={entries} interval={interval} total={entry.total} />;
+            return (
+                <DashboardLineChart entries={entries} interval={interval} total={entry.total} durationFormat={durationFormat} />
+            );
         case EntryType.VerticalTable:
-            return <DashboardTable mode="vertical" entries={entries} interval={interval} total={entry.total} />;
+            return (
+                <DashboardTable
+                    mode="vertical"
+                    entries={entries}
+                    interval={interval}
+                    total={entry.total}
+                    durationFormat={durationFormat}
+                />
+            );
         case EntryType.HorizontalTable:
-            return <DashboardTable mode="horizontal" entries={entries} interval={interval} total={entry.total} />;
+            return (
+                <DashboardTable
+                    mode="horizontal"
+                    entries={entries}
+                    interval={interval}
+                    total={entry.total}
+                    durationFormat={durationFormat}
+                />
+            );
         default:
             return expectNever(entry.entryType);
     }

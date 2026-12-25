@@ -4,7 +4,7 @@ import * as React from 'react';
 import {Colors} from './colors';
 import {ofSeconds} from './unit';
 import {ofInterval} from './dateformat';
-import {StatsInterval} from '../../gql/__generated__';
+import {DurationFormat, StatsInterval} from '../../gql/__generated__';
 import moment from 'moment';
 import {TagTooltip} from './TagTooltip';
 
@@ -13,6 +13,7 @@ interface DashboardPieChartProps {
     interval: StatsInterval;
     type: 'stacked' | 'normal';
     total: boolean;
+    durationFormat: DurationFormat;
 }
 
 interface Indexed {
@@ -21,7 +22,7 @@ interface Indexed {
     data: Record<string, number>;
 }
 
-export const DashboardBarChart: React.FC<DashboardPieChartProps> = ({entries, interval, type, total}) => {
+export const DashboardBarChart: React.FC<DashboardPieChartProps> = ({entries, interval, type, total, durationFormat}) => {
     const indexedEntries: Indexed[] = entries
         .map((entry) => {
             return {
@@ -40,7 +41,7 @@ export const DashboardBarChart: React.FC<DashboardPieChartProps> = ({entries, in
             0
         );
     }, 0);
-    const unit = ofSeconds(dataMax);
+    const unit = ofSeconds(dataMax, durationFormat);
     const dateFormat = ofInterval(interval);
     const indexedKeys = indexedEntries[0] ? Object.keys(indexedEntries[0].data) : null;
     if (indexedKeys) {
@@ -52,7 +53,7 @@ export const DashboardBarChart: React.FC<DashboardPieChartProps> = ({entries, in
             <BarChart data={indexedEntries}>
                 <CartesianGrid strokeDasharray="3 3" />
                 <YAxis type="number" unit={unit.short} />
-                <Tooltip content={<TagTooltip dateFormat={dateFormat} total={total} />} />
+                <Tooltip content={<TagTooltip dateFormat={dateFormat} total={total} durationFormat={durationFormat} />} />
                 <Legend />
                 <XAxis dataKey={(entry) => dateFormat(moment(entry.start))} interval={'preserveStartEnd'} />
 
