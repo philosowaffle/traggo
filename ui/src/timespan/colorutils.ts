@@ -1,10 +1,11 @@
 import colorHash from 'color-hash';
 
-const dark = new colorHash({saturation: 0.35, lightness: 0.35});
-const darkNone = new colorHash({saturation: 0.35, lightness: 0.5});
+// Keep the pre-v2 `bkdr` hash so generated calendar colours stay the same.
+const dark = new colorHash({saturation: 0.35, lightness: 0.35, hash: 'bkdr'});
+const darkNone = new colorHash({saturation: 0.35, lightness: 0.5, hash: 'bkdr'});
 
-const light = new colorHash({saturation: 0.5, lightness: 0.6});
-const lightNone = new colorHash({saturation: 0.5, lightness: 0.4});
+const light = new colorHash({saturation: 0.5, lightness: 0.6, hash: 'bkdr'});
+const lightNone = new colorHash({saturation: 0.5, lightness: 0.4, hash: 'bkdr'});
 
 export enum ColorMode {
     Bold,
