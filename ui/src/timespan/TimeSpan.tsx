@@ -22,9 +22,10 @@ import {
 } from '../gql/__generated__';
 import * as gqlTimeSpan from '../gql/timeSpan';
 import IconButton from '@mui/material/IconButton';
-import {MoreVert} from '@mui/icons-material';
+import {MoreVert, PlayArrow} from '@mui/icons-material';
 import Menu from '@mui/material/Menu';
 import MenuItem from '@mui/material/MenuItem';
+import Tooltip from '@mui/material/Tooltip';
 import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
 import {isSameDate} from '../utils/time';
 import {addTimeSpanToCache, removeFromTrackersCache} from '../gql/utils';
@@ -83,13 +84,18 @@ const useStyles = makeStyles(() => ({
             flexWrap: 'wrap',
         },
     },
-    showMoreButton: {
+    actions: {
         display: 'flex',
         alignItems: 'center',
         '@media (max-width: 750px)': {
             position: 'absolute',
             top: '0',
             right: '0',
+        },
+    },
+    continueButton: {
+        '@media (max-width: 750px)': {
+            display: 'none',
         },
     },
 }));
@@ -125,14 +131,25 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                 addTimeSpanToCache(cache, data.stopTimeSpan);
             },
         });
-        const [startTimer] = useMutation<StartTimerMutation, StartTimerMutationVariables>(gqlTimeSpan.StartTimer, {
-            refetchQueries: [{query: gqlTimeSpan.Trackers}],
-        });
+        const [startTimer, {loading: starting}] = useMutation<StartTimerMutation, StartTimerMutationVariables>(
+            gqlTimeSpan.StartTimer,
+            {
+                refetchQueries: [{query: gqlTimeSpan.Trackers}],
+            }
+        );
         const [updateTimeSpan] = useMutation<UpdateTimeSpanMutation, UpdateTimeSpanMutationVariables>(gqlTimeSpan.UpdateTimeSpan);
         const noteAwareUpdateTimeSpan = ({variables}: {variables: Omit<UpdateTimeSpanMutationVariables, 'note'>}) => {
             clearTimeout(note.current.handle);
             return updateTimeSpan({variables: {...variables, note: note.current.value}});
         };
+        const continueTimer = () =>
+            startTimer({
+                variables: {
+                    start: inUserTz(moment()).format(),
+                    tags: toInputTags(selectedEntries),
+                    note: note.current.value,
+                },
+            }).then(() => continued());
         const [removeTimeSpan] = useMutation<RemoveTimeSpanMutation, RemoveTimeSpanMutationVariables>(
             gqlTimeSpan.RemoveTimeSpan,
             {
@@ -318,25 +335,30 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                         </div>
                     </div>
 
-                    <IconButton
-                        className={styles.showMoreButton}
-                        onClick={(e: React.MouseEvent<HTMLElement>) => setOpenMenu(e.currentTarget)}
-                        size="large">
-                        <MoreVert />
-                    </IconButton>
+                    <div className={styles.actions}>
+                        {to ? (
+                            <Tooltip title="Continue">
+                                <span className={styles.continueButton}>
+                                    <IconButton aria-label="Continue" disabled={starting} onClick={continueTimer} size="large">
+                                        <PlayArrow />
+                                    </IconButton>
+                                </span>
+                            </Tooltip>
+                        ) : null}
+                        <IconButton
+                            aria-label="More actions"
+                            onClick={(e: React.MouseEvent<HTMLElement>) => setOpenMenu(e.currentTarget)}
+                            size="large">
+                            <MoreVert />
+                        </IconButton>
+                    </div>
 
                     <Menu aria-haspopup="true" anchorEl={openMenu} open={openMenu !== null} onClose={() => setOpenMenu(null)}>
                         {to ? (
                             <MenuItem
                                 onClick={() => {
                                     setOpenMenu(null);
-                                    startTimer({
-                                        variables: {
-                                            start: inUserTz(moment()).format(),
-                                            tags: toInputTags(selectedEntries),
-                                            note: note.current.value,
-                                        },
-                                    }).then(() => continued());
+                                    continueTimer();
                                 }}>
                                 Continue
                             </MenuItem>
