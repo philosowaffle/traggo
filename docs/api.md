@@ -38,7 +38,7 @@ Authorization: traggo <token>
 
 > `Authorization: Bearer <token>` does not work. Use `Authorization: traggo <token>`.
 
-With `cookie: true`, `login` (and `createDevice`) also sets an `HttpOnly` `traggo` cookie. That cookie is meant for browsers and is sent automatically by the UI. The `token` query or form parameter is also accepted, but is discouraged because URLs end up in proxy and browser logs.
+With `cookie: true`, `login` also sets an `HttpOnly` `traggo` cookie. That cookie is meant for browsers and is sent automatically by the UI. The `token` query parameter is also accepted, but is discouraged because URLs end up in proxy and browser logs.
 
 ### Device types and expiry
 
@@ -201,7 +201,7 @@ curl -s "$TRAGGO_URL/graphql" \
 ## Things to know
 
 - Time values are RFC3339 timestamps with an offset, for example `2026-12-25T09:00:00Z`.
-- `note` is required on mutations; pass `""` when you don't want one.
+- `note` is required on `createTimeSpan` and `updateTimeSpan`; pass `""` when you don't want one.
 - Tags must exist before you can attach them to a time span. Keys are lowercase and cannot contain spaces; creating a duplicate key errors, and a span cannot repeat the same tag key.
 - `timers` returns running spans, and `timeSpans` returns only ended spans.
 - A range is inclusive, returns spans that overlap it, and compares wall-clock time (the offset in the query arguments is ignored). Results come back newest first, and each span keeps its original offset.
