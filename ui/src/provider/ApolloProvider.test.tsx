@@ -1,10 +1,12 @@
 import * as React from 'react';
-import * as ReactDOM from 'react-dom';
+import {createRoot} from 'react-dom/client';
 import {act} from 'react-dom/test-utils';
 import {ApolloClient, ApolloLink, NormalizedCacheObject, Observable, useQuery} from '@apollo/client';
 import {ApolloProvider, createApolloClient, useResetSession} from './ApolloProvider';
 import {shouldResetSession} from './session';
 import {Dashboards} from '../gql/dashboard';
+
+(globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 describe('shouldResetSession', () => {
     it.each([
@@ -82,13 +84,13 @@ it('TestResetSession_NewUserNeverSeesPreviousData', async () => {
 
     const container = document.createElement('div');
     document.body.appendChild(container);
+    const root = createRoot(container);
     try {
         act(() => {
-            ReactDOM.render(
+            root.render(
                 <ApolloProvider createClient={createClient}>
                     <Probe />
-                </ApolloProvider>,
-                container
+                </ApolloProvider>
             );
         });
 
@@ -109,7 +111,7 @@ it('TestResetSession_NewUserNeverSeesPreviousData', async () => {
         expect(container.textContent).not.toContain('A dashboard');
     } finally {
         act(() => {
-            ReactDOM.unmountComponentAtNode(container);
+            root.unmount();
         });
         container.remove();
     }

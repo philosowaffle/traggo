@@ -21,11 +21,18 @@ import {CalendarPage} from './timespan/calendar/CalendarPage';
 import {useResetSession} from './provider/ApolloProvider';
 import {shouldResetSession, SessionUserId} from './provider/session';
 
+// undefined = unknown (loading/error); null = anonymous; number = signed in
+const sessionUserId = (loading: boolean, error: unknown, data?: CurrentUserQuery): SessionUserId => {
+    if (loading || error || !data) {
+        return undefined;
+    }
+    return data.user ? data.user.id : null;
+};
+
 export const Router = () => {
     const {loading, error, data, refetch} = useQuery<CurrentUserQuery>(gqlUser.CurrentUser);
     const resetSession = useResetSession();
-    // undefined = unknown (loading/error); null = anonymous; number = signed in
-    const userId: SessionUserId = loading || error || !data ? undefined : data.user ? data.user.id : null;
+    const userId = sessionUserId(loading, error, data);
     const prevUserId = React.useRef<SessionUserId>(undefined);
     React.useEffect(() => {
         if (userId === undefined) {
