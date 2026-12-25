@@ -16,7 +16,7 @@ import {AddPopup} from './Entry/AddPopup';
 import {Paper} from '@material-ui/core';
 import {Center} from '../common/Center';
 import {RemoveDashboardEntry, RemoveDashboardEntryVariables} from '../gql/__generated__/RemoveDashboardEntry';
-import {useNavigate, useParams} from 'react-router-dom';
+import {Navigate, useParams} from 'react-router-dom';
 import {useSnackbar} from 'notistack';
 import {DateRanges} from './DateRanges';
 import {Range} from '../utils/range';
@@ -80,7 +80,6 @@ const newEntry = (): Dashboards_dashboards_items => {
 
 export const DashboardPage: React.FC = () => {
     const {id} = useParams<{id: string}>();
-    const navigate = useNavigate();
     const [addRef, setAddRef] = React.useState<null | HTMLElement>(null);
     const endRef = React.useRef<null | HTMLDivElement>(null);
     const [changeMode, setChangeMode] = React.useState(false);
@@ -112,14 +111,12 @@ export const DashboardPage: React.FC = () => {
 
     if (!id) {
         enqueueSnackbar('id parameter is missing in url', {variant: 'warning'});
-        navigate('/dashboards');
-        return <></>;
+        return <Navigate to="/dashboards" replace />;
     }
     const dashboard = dashboards.find((db) => '' + db.id === id);
     if (!dashboard) {
         enqueueSnackbar('dashboard does not exist', {variant: 'warning'});
-        navigate('/dashboards');
-        return <></>;
+        return <Navigate to="/dashboards" replace />;
     }
 
     const dashboardEntries = dashboard.items;

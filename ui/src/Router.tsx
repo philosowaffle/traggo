@@ -33,7 +33,7 @@ export const Router = () => {
 
     return (
         <Routes>
-            <Route path="/user/login" element={loggedIn ? <Navigate to="/" /> : <LoginPage />} />
+            <Route path="/user/login" element={loggedIn ? <Navigate to="/" replace /> : <LoginPage />} />
             <Route
                 path="/*"
                 element={
@@ -52,7 +52,7 @@ export const Router = () => {
                             </Routes>
                         </Page>
                     ) : (
-                        <Navigate to="/user/login" />
+                        <Navigate to="/user/login" replace />
                     )
                 }
             />
