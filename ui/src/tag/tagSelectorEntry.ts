@@ -29,6 +29,24 @@ export const toInputTags = (entries: TagSelectorEntry[]): InputTag[] => {
     return entries.map((entry) => ({key: entry.tag.key, value: entry.value}));
 };
 
+export const validateTagValue = (raw: string): {value: string} | {error: string} => {
+    const value = raw.trim();
+    if (!value) {
+        return {error: 'enter a value'};
+    }
+    if (/\s/.test(value)) {
+        return {error: 'values cannot contain spaces'};
+    }
+    if (value.indexOf(':') !== -1) {
+        return {error: "values cannot contain ':'"};
+    }
+    return {value};
+};
+
+export const replaceEntryValue = (entries: TagSelectorEntry[], index: number, value: string): TagSelectorEntry[] => {
+    return entries.map((entry, i) => (i === index ? {...entry, value} : entry));
+};
+
 export const toTagSelectorEntry = (tags: Array<TagSelectorEntry['tag']>, entries: InputTag[]): TagSelectorEntry[] => {
     return entries.map((timerTag): TagSelectorEntry => {
         const definition = tags.find((tag) => tag.key === timerTag.key) || specialTag(timerTag.key, 'new');

@@ -20,15 +20,17 @@ const useStyles = makeStyles((theme: Theme) => ({
 interface TagChipProps {
     label: string;
     color: string;
-    onClick?: (e: React.MouseEvent) => void;
+    focusable?: boolean;
+    onClick?: (e: React.MouseEvent<HTMLElement>) => void;
 }
 
-export const TagChip: React.FC<TagChipProps> = ({color, label, onClick}) => {
+export const TagChip: React.FC<TagChipProps> = ({color, label, onClick, focusable = false}) => {
     const classes = useStyles();
     const textColor = bestContrast(color, ['#fff', '#000']);
     return (
         <Chip
-            tabIndex={-1}
+            tabIndex={focusable ? 0 : -1}
+            aria-label={focusable ? `edit ${label}` : undefined}
             variant="outlined"
             className={classes.chip}
             style={{background: color, color: textColor}}
