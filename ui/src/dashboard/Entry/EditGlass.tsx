@@ -48,7 +48,7 @@ export const EditGlass: React.FC<EditGlassProps> = ({doEdit, doDelete}) => {
                             </Center>
                         </div>
                     </div>
-                    <div style={{height: '70%', cursor: 'grab'}}>
+                    <div className="dashboard-drag-handle" style={{height: '70%', cursor: 'grab'}}>
                         <Center>
                             <div style={{background: 'rgba(120,120,120, .8)', padding: 10}}>
                                 <Typography variant={'h5'} style={{textAlign: 'center', width: '100%'}}>

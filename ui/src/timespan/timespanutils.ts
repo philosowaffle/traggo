@@ -39,6 +39,26 @@ const group =
 
 export type GroupedTimeSpanProps = Array<{key: string; timeSpans: TimeSpanProps[]}>;
 
+export type TimeSpanCursor = {
+    startId: number;
+    offset: number;
+    pageSize: number;
+};
+
+// Determines the key to use for fetching the next page of finished time spans.
+// Returns null once the list is exhausted: a partial page means there are no more
+// spans, and we remember any cursor key that came back empty so we don't refetch it.
+export const nextPageCursorKey = (cursor: TimeSpanCursor, emptyKey: string | null): string | null => {
+    if (cursor.offset % cursor.pageSize !== 0) {
+        return null;
+    }
+    const key = `${cursor.startId}:${cursor.offset}`;
+    if (key === emptyKey) {
+        return null;
+    }
+    return key;
+};
+
 export const toGroupedTimeSpanProps = (timeSpans: TimeSpanItem[], tags: Tag[], now: moment.Moment): GroupedTimeSpanProps => {
     const datesWithTimeSpans: GroupedByIndex = timeSpans.reduce(
         group(
