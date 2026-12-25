@@ -29,3 +29,5 @@ Represent every login as a `Device` row with a unique 20-character random token 
 ## Amendments
 
 **Amended (2026-12-24):** Auth hardening (FOUND-118, PR #26) changed token storage from plaintext to SHA-256 hashes, added per-request expiry rejection, failed-login throttling, `TRAGGO_COOKIE_FORCE_SECURE`, and the `logout` mutation, and added startup invalidation of legacy plaintext tokens. See Decision and Consequences above.
+
+**Amended (2026-12-25):** Optional OIDC login (FOUND-97) adds an external identity provider as another way to obtain a regular `LongExpiry` device token; see [ADR 009](./009-oidc-login.md).

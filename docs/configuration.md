@@ -21,6 +21,18 @@
 | `TRAGGO_WRITE_TIMEOUT` | `60s` | HTTP server response write timeout; must be greater than `0` or startup fails |
 | `TRAGGO_IDLE_TIMEOUT` | `120s` | HTTP keep-alive idle timeout; must be greater than `0` or startup fails |
 | `TRAGGO_SHUTDOWN_TIMEOUT` | `5s` | Graceful shutdown drain timeout on SIGINT/SIGTERM; must be greater than `0` and stay below the container stop grace period (`docker stop` defaults to 10s) |
+| `TRAGGO_OIDC_ISSUER` | _(empty, disabled)_ | Optional OIDC single sign-on; enables it when set. Issuer URL, `<issuer>/.well-known/openid-configuration` is discovered lazily (Traggo still starts if the provider is down). See [OIDC / SSO](./oidc.md) |
+| `TRAGGO_OIDC_CLIENT_ID` | _(empty)_ | OIDC client id; required when `TRAGGO_OIDC_ISSUER` is set, otherwise startup fails |
+| `TRAGGO_OIDC_CLIENT_SECRET` | _(empty)_ | OIDC client secret (confidential client); masked as `***` in debug config logs |
+| `TRAGGO_OIDC_REDIRECT_URL` | _(empty)_ | Public callback URL, for example `https://traggo.example.com/auth/oidc/callback`; required when the issuer is set and must be an absolute http(s) URL. Its path is registered as the callback route |
+| `TRAGGO_OIDC_SCOPES` | `openid,profile,email` | Comma separated OIDC scopes; must contain `openid` |
+| `TRAGGO_OIDC_USERNAME_CLAIM` | `preferred_username` | ID token claim matched against the Traggo user name |
+| `TRAGGO_OIDC_ADMIN_CLAIM` | _(empty)_ | Optional admin claim; set together with `TRAGGO_OIDC_ADMIN_VALUE` or leave both empty |
+| `TRAGGO_OIDC_ADMIN_VALUE` | _(empty)_ | Value for `TRAGGO_OIDC_ADMIN_CLAIM` (a claim equal to it or a list containing it makes the user admin, synchronised on each OIDC login) |
+| `TRAGGO_OIDC_AUTO_REGISTER` | `false` | Create missing users on first OIDC login; they get a random password and can only use SSO until an admin sets one |
+| `TRAGGO_OIDC_DISABLE_PASSWORD_LOGIN` | `false` | Reject the username/password login and hide the form in the UI; requires `TRAGGO_OIDC_ISSUER` |
+
+OIDC single sign-on is configured through `TRAGGO_OIDC_*`; see [OIDC / SSO](./oidc.md).
 
 ## Configuration files
 
