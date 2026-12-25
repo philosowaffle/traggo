@@ -9,7 +9,7 @@ import {SnackbarProvider} from './provider/SnackbarProvider';
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterMoment} from '@mui/x-date-pickers/AdapterMoment';
 import {Router} from './Router';
-import {HashRouter} from 'react-router-dom';
+import {HashRouter} from 'react-router';
 import {BootUserSettings} from './provider/UserSettingsProvider';
 
 export const Root = () => {

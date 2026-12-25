@@ -21,7 +21,7 @@ import {CenteredSpinner} from '../common/CenteredSpinner';
 import {AddPopup} from './Entry/AddPopup';
 import {Paper} from '@mui/material';
 import {Center} from '../common/Center';
-import {Navigate, useParams} from 'react-router-dom';
+import {Navigate, useParams} from 'react-router';
 import {useSnackbar} from 'notistack';
 import {DateRanges} from './DateRanges';
 import {Range} from '../utils/range';

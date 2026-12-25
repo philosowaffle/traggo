@@ -4,7 +4,7 @@ import {act} from 'react-dom/test-utils';
 import {ApolloClient, ApolloLink, NormalizedCacheObject, Observable, gql, useQuery} from '@apollo/client';
 import type {GraphQLFormattedError} from 'graphql';
 import moment from 'moment';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter} from 'react-router';
 import {ApolloProvider, createApolloClient, useResetSession, useSessionExpired} from './ApolloProvider';
 import {isUnauthenticated, shouldResetSession} from './session';
 import {Dashboards} from '../gql/dashboard';
