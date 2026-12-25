@@ -48,7 +48,7 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
         refetchQueries: [{query: gqlTimeSpan.Trackers}, 'TimeSpanTotals'],
     });
     const [addTimeSpan] = useMutation<AddTimeSpanMutation, AddTimeSpanMutationVariables>(gqlTimeSpan.AddTimeSpan, {
-        refetchQueries: ['TimeSpanTotals'],
+        refetchQueries: ['TimeSpanTotals', 'RecentTimeSpans'],
         update: (cache, {data}) => {
             if (!data || !data.createTimeSpan) {
                 return;

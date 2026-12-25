@@ -62,6 +62,29 @@ export const TimeSpans = gql`
     }
 `;
 
+export const RecentTimeSpans = gql`
+    query RecentTimeSpans($cursor: InputCursor) {
+        timeSpans(cursor: $cursor) {
+            timeSpans {
+                id
+                start
+                end
+                tags {
+                    key
+                    value
+                }
+                oldStart
+                note
+            }
+            cursor {
+                startId
+                offset
+                pageSize
+            }
+        }
+    }
+`;
+
 export const TimeSpanTotals = gql`
     query TimeSpanTotals($ranges: [Range!]!) {
         timeSpanTotals(ranges: $ranges) {
