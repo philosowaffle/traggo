@@ -51,12 +51,12 @@ follow but traggo has not adopted yet are marked **(target)**.
 - Go packages live at the repo root: `auth` (+ `auth/rand`, `auth/token`), `config` (+
   `config/mode`), `dashboard` (+ `dashboard/convert`, `dashboard/entry`,
   `dashboard/dbrange`, `dashboard/util`), `database`, `device`, `graphql`, `health`,
-  `logger`, `model`, `server`, `setting`, `statistics`, `tag`, `time`, `timespan`,
+  `logger`, `model`, `oidc`, `server`, `setting`, `statistics`, `tag`, `time`, `timespan`,
   `user` (+ `user/password`), `test` (+ `test/fake`, `test/integration`) and
   `hack/datagen`; `main.go` wires them together. `health/` serves `/healthz` and backs
   the `healthcheck` subcommand; `server/` handles HTTP timeouts and SIGINT/SIGTERM
   graceful shutdown. See `docs/architecture.md` for the full package map.
-- `ui/` holds the React SPA: `ui/src/{common,dashboard,devices,gql,login,provider,setting,tag,timespan,user,utils}`; `ui/index.html` is the Vite entry, `ui/vite.config.ts` configures the Vite build (output `ui/build`), the dev-server proxy for `/graphql` and Vitest; `ui/serve.go` serves the embedded SPA (`ui/embed_ui.go` with `-tags ui`, `ui/embed_placeholder.go` otherwise).
+- `ui/` holds the React SPA: `ui/src/{common,dashboard,devices,gql,login,provider,setting,tag,timespan,user,utils}`; `ui/index.html` is the Vite entry, `ui/vite.config.ts` configures the Vite build (output `ui/build`), the dev-server proxy for `/graphql` and `/auth` and Vitest; `ui/serve.go` serves the embedded SPA (`ui/embed_ui.go` with `-tags ui`, `ui/embed_placeholder.go` otherwise).
 - `generated/` (gqlgen) is committed and checked by `make verify-generated`; never
   hand-edit it (regenerate with `make generate-go` and commit). `ui/src/gql/__generated__/`
   (Apollo CLI) is gitignored; never hand-edit it (regenerate with `make generate-js`).

@@ -73,7 +73,7 @@ Start the UI development server in another terminal:
 cd ui && yarn start
 ```
 
-It serves on port **5173** and proxies `/graphql` to `http://localhost:3030`
+It serves on port **5173** and proxies `/graphql` and `/auth` to `http://localhost:3030`
 (`ui/vite.config.ts`). `NODE_OPTIONS=--openssl-legacy-provider` is not needed with
 Vite. Generated GraphQL types must exist before `yarn start`, `yarn build`, or
 type-checking: run `make generate-js` (after `make install`).
