@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {useQuery} from '@apollo/client';
+import {useApolloClient, useQuery} from '@apollo/client';
 import {TimeSpansQuery, TimeSpansQueryVariables} from '../gql/__generated__';
 import * as gqlTimeSpan from '../gql/timeSpan';
 import {useSnackbar} from 'notistack';
@@ -12,6 +12,7 @@ export const RefreshTimeSpans: React.FC = () => {
     const {refetch, data} = useQuery<TimeSpansQuery, TimeSpansQueryVariables>(gqlTimeSpan.TimeSpans, {
         variables: {cursor: {pageSize: 30}},
     });
+    const client = useApolloClient();
     const {enqueueSnackbar, closeSnackbar} = useSnackbar();
     const hasMovedEntries =
         data &&
@@ -48,9 +49,11 @@ export const RefreshTimeSpans: React.FC = () => {
             <Fab
                 aria-label={'refresh'}
                 onClick={() => {
-                    refetch({cursor: {pageSize: 30}}).then(() => {
-                        enqueueSnackbar('Refreshed messages', {variant: 'success'});
-                    });
+                    refetch({cursor: {pageSize: 30}})
+                        .then(() => client.refetchQueries({include: ['TimeSpanTotals']}))
+                        .then(() => {
+                            enqueueSnackbar('Refreshed messages', {variant: 'success'});
+                        });
                 }}
                 style={{position: 'fixed', bottom: '30px', right: '30px', zIndex: 100000}}
                 color="primary">

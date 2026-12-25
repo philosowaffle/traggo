@@ -4,7 +4,7 @@ import * as React from 'react';
 import {Colors} from './colors';
 import {Typography} from '@mui/material';
 import {DurationFormat} from '../../gql/__generated__';
-import {formatDuration} from './duration';
+import {formatDuration} from '../../utils/duration';
 import Paper from '@mui/material/Paper';
 
 interface DashboardPieChartProps {

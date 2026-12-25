@@ -4,7 +4,7 @@ import Paper from '@mui/material/Paper';
 import {Typography} from '@mui/material';
 import moment from 'moment-timezone';
 import {DurationFormat} from '../../gql/__generated__';
-import {formatDuration} from './duration';
+import {formatDuration} from '../../utils/duration';
 import * as React from 'react';
 
 export const TagTooltip = ({

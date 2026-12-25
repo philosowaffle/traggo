@@ -45,9 +45,10 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
     const [to, setTo] = React.useState<moment.Moment>(moment());
     const [showDate, setShowDate] = React.useState(false);
     const [startTimer] = useMutation<StartTimerMutation, StartTimerMutationVariables>(gqlTimeSpan.StartTimer, {
-        refetchQueries: [{query: gqlTimeSpan.Trackers}],
+        refetchQueries: [{query: gqlTimeSpan.Trackers}, 'TimeSpanTotals'],
     });
     const [addTimeSpan] = useMutation<AddTimeSpanMutation, AddTimeSpanMutationVariables>(gqlTimeSpan.AddTimeSpan, {
+        refetchQueries: ['TimeSpanTotals'],
         update: (cache, {data}) => {
             if (!data || !data.createTimeSpan) {
                 return;

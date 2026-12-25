@@ -382,3 +382,60 @@ func fakeToken(token ...string) func() {
 		randToken = old
 	}
 }
+
+func TestGQL_Login_fails_passwordLoginDisabled(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.Create(&model.User{Name: "jmattheis", ID: 1, Pass: existingPassword})
+	pwDispose := fakePassword()
+	defer pwDispose()
+
+	resolver := ResolverForDevice{DB: db.DB, PasswordLoginDisabled: true}
+	login, err := resolver.Login(context.Background(), "jmattheis", "123", "test", gqlmodel.DeviceTypeLongExpiry, false)
+
+	assert.Nil(t, login)
+	assert.Equal(t, errPasswordLoginDisabled, err)
+	assertDeviceCount(t, db, 0)
+}
+
+func TestGQL_Login_passwordLoginDisabledDoesNotUseLimiter(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.Create(&model.User{Name: "jmattheis", ID: 1, Pass: existingPassword})
+	pwDispose := fakePassword()
+	defer pwDispose()
+
+	limiter := NewLoginLimiter(1, 15*time.Minute)
+	resolver := ResolverForDevice{DB: db.DB, LoginLimiter: limiter, PasswordLoginDisabled: true}
+	for i := 0; i < 2; i++ {
+		login, err := resolver.Login(context.Background(), "jmattheis", "unicorn", "test", gqlmodel.DeviceTypeLongExpiry, false)
+		assert.Nil(t, login)
+		assert.Equal(t, errPasswordLoginDisabled, err)
+	}
+	assertDeviceCount(t, db, 0)
+}
+
+func TestCreate_returnsRawTokenAndStoresHash(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := &model.User{Name: "jmattheis", ID: 1, Pass: existingPassword}
+	db.Create(user)
+
+	tokenDispose := fakeToken("rawToken")
+	defer tokenDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	created, rawToken, err := Create(db.DB, user, "test", model.TypeLongExpiry)
+	require.NoError(t, err)
+	assert.Equal(t, "rawToken", rawToken)
+	assert.Equal(t, token.Hash(rawToken), created.Token)
+	assert.NotEqual(t, rawToken, created.Token)
+	var stored model.Device
+	require.Nil(t, db.First(&stored).Error)
+	assert.Equal(t, token.Hash(rawToken), stored.Token)
+	assert.Equal(t, now.UTC(), stored.CreatedAt)
+	assert.Equal(t, now.UTC(), stored.ActiveAt)
+}
