@@ -58,6 +58,10 @@ type RootQuery {
     devices: [Device!] @hasRole(role: USER)
     timeSpans(fromInclusive: Time, toInclusive: Time, cursor: InputCursor): PagedTimeSpans! @hasRole(role: USER)
     timers: [TimeSpan!] @hasRole(role: USER)
+    """
+    Total seconds of ended time spans overlapping each range, clipped to it. Ranges are half-open [start, end). Running timers are excluded. Result order matches input order.
+    """
+    timeSpanTotals(ranges: [Range!]!): [RangedTotal!]! @hasRole(role: USER)
     stats(ranges: [Range!], tags: [String!], excludeTags: [InputTimeSpanTag!], requireTags: [InputTimeSpanTag!]): [RangedStatisticsEntries!] @hasRole(role: USER)
     stats2(now: Time!, stats: InputStatsSelection!): [RangedStatisticsEntries!] @hasRole(role: USER)
     version: Version!
@@ -207,6 +211,12 @@ type RangedStatisticsEntries {
     start: Time!
     end: Time!
     entries: [StatisticsEntry!]
+}
+
+type RangedTotal {
+    start: Time!
+    end: Time!
+    timeSpendInSeconds: Int!
 }
 
 type Dashboard {

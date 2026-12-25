@@ -123,6 +123,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
             dateSelectorOpen(!!o)
         );
         const [stopTimer] = useMutation<StopTimerMutation, StopTimerMutationVariables>(gqlTimeSpan.StopTimer, {
+            refetchQueries: ['TimeSpanTotals'],
             update: (cache, {data}) => {
                 if (!data || !data.stopTimeSpan) {
                     return;
@@ -134,10 +135,15 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
         const [startTimer, {loading: starting}] = useMutation<StartTimerMutation, StartTimerMutationVariables>(
             gqlTimeSpan.StartTimer,
             {
-                refetchQueries: [{query: gqlTimeSpan.Trackers}],
+                refetchQueries: [{query: gqlTimeSpan.Trackers}, 'TimeSpanTotals'],
             }
         );
-        const [updateTimeSpan] = useMutation<UpdateTimeSpanMutation, UpdateTimeSpanMutationVariables>(gqlTimeSpan.UpdateTimeSpan);
+        const [updateTimeSpan] = useMutation<UpdateTimeSpanMutation, UpdateTimeSpanMutationVariables>(
+            gqlTimeSpan.UpdateTimeSpan,
+            {
+                refetchQueries: ['TimeSpanTotals'],
+            }
+        );
         const noteAwareUpdateTimeSpan = ({variables}: {variables: Omit<UpdateTimeSpanMutationVariables, 'note'>}) => {
             clearTimeout(note.current.handle);
             return updateTimeSpan({variables: {...variables, note: note.current.value}});
@@ -153,6 +159,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
         const [removeTimeSpan] = useMutation<RemoveTimeSpanMutation, RemoveTimeSpanMutationVariables>(
             gqlTimeSpan.RemoveTimeSpan,
             {
+                refetchQueries: ['TimeSpanTotals'],
                 update: (cache, {data}) => {
                     let oldData: TimeSpansQuery | null = null;
                     try {
