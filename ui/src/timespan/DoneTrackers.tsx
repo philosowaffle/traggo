@@ -7,7 +7,7 @@ import {TagsQuery, TimeSpansQuery, TimeSpansQueryVariables} from '../gql/__gener
 import {useInterval} from '../utils/hooks';
 import moment from 'moment';
 import {Typography} from '@mui/material';
-import {GroupedTimeSpanProps, toGroupedTimeSpanProps} from './timespanutils';
+import {GroupedTimeSpanProps, nextPageCursorKey, toGroupedTimeSpanProps} from './timespanutils';
 import {TagSelectorEntry} from '../tag/tagSelectorEntry';
 import {isSameDate} from '../utils/time';
 
@@ -20,6 +20,7 @@ export const DoneTrackers: React.FC<DoneTrackersProps> = ({addTagsToTracker}) =>
         variables: {cursor: {pageSize: 30}},
     });
     const loading = React.useRef(false);
+    const emptyPageKey = React.useRef<string | null>(null);
     const tagsResult = useQuery<TagsQuery>(gqlTag.Tags);
     const [currentDate, setCurrentDate] = React.useState(moment());
     const loadMoreRef = React.useRef<HTMLDivElement | null>(null);
@@ -37,8 +38,12 @@ export const DoneTrackers: React.FC<DoneTrackersProps> = ({addTagsToTracker}) =>
         if (!trackersResult || !trackersResult.data || trackersResult.loading || loading.current) {
             return;
         }
-        loading.current = true;
         const {offset, pageSize, startId} = trackersResult.data.timeSpans.cursor;
+        const key = nextPageCursorKey({startId, offset, pageSize}, emptyPageKey.current);
+        if (key === null) {
+            return;
+        }
+        loading.current = true;
         trackersResult
             .fetchMore({
                 variables: {
@@ -62,6 +67,12 @@ export const DoneTrackers: React.FC<DoneTrackersProps> = ({addTagsToTracker}) =>
                     };
                 },
             })
+            .then((r) => {
+                if (r.data && r.data.timeSpans && r.data.timeSpans.timeSpans.length === 0) {
+                    emptyPageKey.current = key;
+                }
+            })
+            .catch(() => {})
             .finally(() => {
                 loading.current = false;
             });
