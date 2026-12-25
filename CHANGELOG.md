@@ -1,4 +1,19 @@
 # Changelog
+## [0.11.2] - 2026-12-25
+
+### Bug Fixes
+- **ui:** clear client data on logout so users can't see another user's data (#41)
+
+
+### Documentation
+- fix stale module-path references in architecture.md (#33)
+- refresh architecture and ADRs to current master (#34)
+
+
+### Build
+- **deps:** bump the npm_and_yarn group across 1 directory with 3 updates (#36)
+
+
 ## [0.11.1] - 2026-12-24
 
 ### Bug Fixes
