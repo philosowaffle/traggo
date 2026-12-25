@@ -1,4 +1,10 @@
 # Changelog
+## [0.13.0] - 2026-12-25
+
+### Features
+- **ui:** one-click Continue on timesheet entries (#45)
+
+
 ## [0.12.0] - 2026-12-25
 
 ### Features
