@@ -1,7 +1,7 @@
 import prettyMs from 'pretty-ms';
-import {DurationFormat} from '../../gql/__generated__';
+import {DurationFormat} from '../gql/__generated__';
 import {formatDuration} from './duration';
-import {ofSeconds} from './unit';
+import {ofSeconds} from '../dashboard/Entry/unit';
 
 describe('formatDuration', () => {
     it('keeps the days format unchanged by default', () => {

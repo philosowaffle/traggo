@@ -5,7 +5,7 @@ import moment from 'moment';
 import {Table, TableBody, TableCell, TableRow} from '@mui/material';
 import TableHead from '@mui/material/TableHead';
 import {ofInterval} from './dateformat';
-import {formatDuration} from './duration';
+import {formatDuration} from '../../utils/duration';
 
 interface DashboardTableProps {
     entries: StatsRangeEntries[];
