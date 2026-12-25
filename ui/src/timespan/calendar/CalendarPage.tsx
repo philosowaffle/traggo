@@ -92,7 +92,7 @@ export const CalendarPage: React.FC = () => {
     React.useEffect(() => {
         window.__TRAGGO_CALENDAR = {};
         return () => (window.__TRAGGO_CALENDAR = undefined);
-    });
+    }, []);
     const [ignore, setIgnore] = React.useState<boolean>(false);
     const [selected, setSelected] = React.useState<{selected: HTMLElement | null; data: TimeSpanItem | null}>({
         selected: null,
