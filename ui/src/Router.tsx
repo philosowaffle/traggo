@@ -1,12 +1,11 @@
 import * as React from 'react';
-import {useQuery} from '@apollo/client';
+import {useQuery, ApolloError} from '@apollo/client';
 import {CurrentUserQuery} from './gql/__generated__';
 import * as gqlUser from './gql/user';
 import {CenteredSpinner} from './common/CenteredSpinner';
 import {LoginPage} from './login/LoginPage';
 import {Typography} from '@mui/material';
 import Button from '@mui/material/Button';
-import {ApolloError} from '@apollo/client';
 import Grid from '@mui/material/Grid';
 import {DefaultPaper} from './common/DefaultPaper';
 import {Page} from './common/Page';
@@ -22,11 +21,18 @@ import {CalendarPage} from './timespan/calendar/CalendarPage';
 import {useResetSession} from './provider/ApolloProvider';
 import {shouldResetSession, SessionUserId} from './provider/session';
 
+// undefined = unknown (loading/error); null = anonymous; number = signed in
+const sessionUserId = (loading: boolean, error: unknown, data?: CurrentUserQuery): SessionUserId => {
+    if (loading || error || !data) {
+        return undefined;
+    }
+    return data.user ? data.user.id : null;
+};
+
 export const Router = () => {
     const {loading, error, data, refetch} = useQuery<CurrentUserQuery>(gqlUser.CurrentUser);
     const resetSession = useResetSession();
-    // undefined = unknown (loading/error); null = anonymous; number = signed in
-    const userId: SessionUserId = loading || error || !data ? undefined : data.user ? data.user.id : null;
+    const userId = sessionUserId(loading, error, data);
     const prevUserId = React.useRef<SessionUserId>(undefined);
     React.useEffect(() => {
         if (userId === undefined) {
@@ -42,7 +48,7 @@ export const Router = () => {
         return <CenteredSpinner />;
     }
     if (error) {
-        return <Error refetch={refetch} error={error} />;
+        return <ErrorDisplay refetch={refetch} error={error} />;
     }
     const loggedIn = data && data.user;
     const admin = data && data.user && data.user.admin;
@@ -76,7 +82,7 @@ export const Router = () => {
     );
 };
 
-const Error: React.FC<{error: ApolloError; refetch: () => void}> = ({error, refetch}) => {
+const ErrorDisplay: React.FC<{error: ApolloError; refetch: () => void}> = ({error, refetch}) => {
     return (
         <Grid container direction="row" alignItems="center" justifyContent="center" style={{height: '100%'}}>
             <Grid item>
