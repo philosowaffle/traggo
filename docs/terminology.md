@@ -32,7 +32,7 @@ Examples: `now-1d`, `now/w`, `now-1M/M`, and `now-1w/w+5d`.
 
 A login creates a device. Devices can be set to expire after one hour of inactivity (`ShortExpiry`), 30 days of inactivity (`LongExpiry`), or never (`NoExpiry`; its browser session cookie lasts one year and its token remains valid until the device is removed).
 
-Manage devices at `/user/devices`, where you can create a device and copy its authentication token. API clients send the token as `Authorization: traggo <token>`.
+Manage devices at `/user/devices`, where you can create a device and copy its authentication token. API clients send the token as `Authorization: traggo <token>`; see [GraphQL API](./api.md#authentication) for authentication details.
 
 ## Users
 
