@@ -44,19 +44,20 @@ flowchart LR
 | --- | --- | --- |
 | `main.go` (package `main`) | Wiring: dispatch `traggo healthcheck` before startup, otherwise load config, init logger, open DB, ensure default admin via `database.EnsureDefaultUser`, start device cleanup goroutine, build router (`/graphql` + OIDC routes + embedded UI) wrapped with `health.Wrap`, start server with configured timeouts. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `device`, `graphql`, `health`, `logger`, `model`, `oidc`, `server`, `ui` |
 | `config`, `config/mode` | Loads config from `TRAGGO_*` env vars and layered `.env` / `.ini` files via `envconfig` + `godotenv`; decodes the zerolog level; validates numeric bounds and timeouts; holds dev/prod build mode. | `config/mode` |
-| `model` | GORM entities (`User`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`, `QuickAddTagSet`, `QuickAddTagSetTag`), the GraphQL `Time` scalar, `Version`, device expiry helpers, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
-| `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)` (returning errors), invalidates legacy plaintext device tokens (`migrateDeviceTokens`), ensures the default admin user, and provides dialect-aware identifier quoting (`QuoteIdent`). | `logger`, `model`, `user/password` |
-| `auth`, `auth/rand`, `auth/token` | HTTP middleware that hashes tokens for lookup, rejects and deletes expired devices at auth time, sets user/device context values and session callbacks, implements the `@hasRole` directive, runs the expired-device cleanup goroutine, generates crypto-random tokens, and hashes device tokens with SHA-256. | `model`, `generated/gqlmodel` |
+| `model` | GORM entities (`User`, `Profile`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`, `QuickAddTagSet`, `QuickAddTagSetTag`), the GraphQL `Time` scalar, `Version`, device expiry helpers, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
+| `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)` (returning errors), invalidates legacy plaintext device tokens (`migrateDeviceTokens`), backfills profiles in one transactional startup step (`migrateProfiles`) and exposes `EnsureDefaultProfile`, ensures the default admin user, and provides dialect-aware identifier quoting (`QuoteIdent`). | `logger`, `model`, `user/password` |
+| `auth`, `auth/rand`, `auth/token` | HTTP middleware that hashes tokens for lookup, rejects and deletes expired devices at auth time, sets user/device/profile-header context values and session callbacks, implements the `@hasRole` directive, runs the expired-device cleanup goroutine, generates crypto-random tokens, and hashes device tokens with SHA-256. | `model`, `generated/gqlmodel` |
+| `profile` | Resolves `X-Traggo-Profile` into a single owned profile or all profiles (`Scope`/`Resolve`/`RequireSingle`), profile CRUD, delete/move-entry rules and `setLastProfile`; validates profile names. | `auth`, `database`, `model`, `generated/gqlmodel` |
 | `oidc` | Optional OpenID Connect login: authorization-code flow with PKCE, HMAC-signed flow cookie, lazy provider discovery, ID-token verification, claim-based user mapping with optional auto-register and admin-claim sync, and `GET /auth/oidc/info`, `/auth/oidc/login` plus the callback route. | `auth`, `config`, `device`, `model`, `user/password` |
 | `graphql` | Builds the gqlgen handler and Playground handler, embeds all per-domain resolver structs into one resolver root plus `version`, registers the `hasRole` directive, enforces body-size and complexity limits. | all domain packages, `auth`, `logger`, `generated/*` |
-| `user`, `user/password` | Admin user CRUD, `currentUser`, bcrypt password hashing/comparison. | `auth`, `model`, `generated/gqlmodel` |
+| `user`, `user/password` | Admin user CRUD, `currentUser`, bcrypt password hashing/comparison. | `auth`, `database`, `model`, `generated/gqlmodel` |
 | `device` | Login (with per-username failed-login throttling), `logout`, device CRUD, `currentDevice`, session cookie creation callback, token generation/hashing. | `auth`, `auth/rand`, `auth/token`, `model`, `user/password`, `generated/gqlmodel` |
-| `tag` | Per-user tag definitions CRUD and suggestions; rename/remove cascades through time spans and dashboard entry keys in transactions; dashboard-reference checks. | `auth`, `database`, `model`, `generated/gqlmodel` |
-| `timespan` | Time span CRUD, running timers, stop/copy, tag replacement, tag suggestions, UTC/user-wall-time conversion, tag existence checks. | `auth`, `database`, `model`, `generated/gqlmodel` |
-| `statistics` | `stats` / `stats2` aggregation; SQL group-by tag over ranges (SQLite-specific SQL). | `auth`, `model`, `setting`, `time`, `generated/gqlmodel` |
+| `tag` | Profile-scoped tag definitions CRUD and suggestions; rename/remove cascades through that profile's time spans, quick-add items and dashboard entry keys in transactions; profile-scoped dashboard-reference checks. | `auth`, `database`, `model`, `profile`, `generated/gqlmodel` |
+| `timespan` | Profile-scoped time span CRUD, running timers (returned across profiles), stop/copy in the span's profile, tag replacement, tag suggestions, UTC/user-wall-time conversion, profile-scoped tag existence checks. | `auth`, `database`, `model`, `profile`, `generated/gqlmodel` |
+| `statistics` | `stats` / `stats2` aggregation scoped to the active profile(s); SQL group-by tag over ranges (SQLite-specific SQL). | `auth`, `model`, `profile`, `setting`, `time`, `generated/gqlmodel` |
 | `setting` | Per-user UI settings with defaults. | `auth`, `model`, `generated/gqlmodel` |
-| `quickadd` | Per-user custom quick-add items (friendly name + ordered tags) CRUD; validates names and tag values, reuses `timespan.TagsExist` for tag-key checks. | `auth`, `model`, `timespan`, `generated/gqlmodel` |
-| `dashboard`, `dashboard/convert`, `dashboard/dbrange`, `dashboard/entry`, `dashboard/util` | Dashboard, entry and named-range CRUD; model <-> GraphQL conversion (enums, intervals, tag filters, positions). | `auth`, `model`, `time`, `generated/gqlmodel`, internal subpackages |
+| `quickadd` | Profile-scoped custom quick-add items (friendly name + ordered tags) CRUD; validates per-profile names and tag values, reuses `timespan.TagsExist` for tag-key checks. | `auth`, `model`, `profile`, `timespan`, `generated/gqlmodel` |
+| `dashboard`, `dashboard/convert`, `dashboard/dbrange`, `dashboard/entry`, `dashboard/util` | Profile-scoped dashboard, entry and named-range CRUD; model <-> GraphQL conversion (enums, intervals, tag filters, positions). | `auth`, `model`, `profile`, `time`, `generated/gqlmodel`, internal subpackages |
 | `time` | Parses relative/static date ranges via `go-timemath` and buckets ranges by interval. | `model`, `generated/gqlmodel` |
 | `logger` | Zerolog setup, GORM SQL logger (redacts binary values), GraphQL query logger (redacts passwords, truncates long queries). | `gqlgen`, `zerolog` |
 | `health` | Unauthenticated `/healthz` handler (`GET`/`HEAD` -> `200 ok\n`), `Wrap` to serve it in front of the auth router, and `Check` used by the `traggo healthcheck` CLI check. Leaf package (stdlib only). | stdlib only |
@@ -92,7 +93,7 @@ There is no `/service-worker.js`, `/asset-manifest.json`, `/static/...` route, c
 ### Startup
 
 1. `main` sets `mode.Set(BuildMode)`. If the first argument is `healthcheck`, it runs `runHealthcheck` instead of starting the server: it loads `config.Get()` and calls `health.Check` against `http://127.0.0.1:<port>/healthz` with a 3-second timeout, exiting 0 on `200` and 1 with a stderr message otherwise. Normal startup continues with `config.Get()`. Config errors are collected as `FutureLog` entries (`config/error.go`), logged after `logger.Init`, and fatal/panic-level errors exit with code 1.
-2. `initDatabase` calls `database.New(conf.DatabaseDialect, conf.DatabaseConnection)`. A missing SQLite directory is created; `AutoMigrate` runs on every startup and a migration error stops startup. `migrateDeviceTokens` deletes any `devices` row whose token length is not 64 and logs a warning (legacy plaintext tokens). `database.EnsureDefaultUser` creates a default admin from `TRAGGO_DEFAULT_USER_NAME` / `TRAGGO_DEFAULT_USER_PASS` with bcrypt cost `TRAGGO_PASS_STRENGTH` when the users table is empty; an error stops startup.
+2. `initDatabase` calls `database.New(conf.DatabaseDialect, conf.DatabaseConnection)`. A missing SQLite directory is created; `AutoMigrate` runs on every startup and a migration error stops startup. `migrateDeviceTokens` deletes any `devices` row whose token length is not 64 and logs a warning (legacy plaintext tokens). `migrateProfiles` runs in one transaction, creates a `Default` profile for every user without one and assigns NULL/0 `profile_id` rows to that user's oldest profile; its error stops startup. `database.EnsureDefaultUser` creates a default admin from `TRAGGO_DEFAULT_USER_NAME` / `TRAGGO_DEFAULT_USER_PASS` with bcrypt cost `TRAGGO_PASS_STRENGTH` when the users table is empty; an error stops startup.
 3. `initCleanUp` starts `auth.CleanUp` in a goroutine; every 10 minutes it deletes expired `ShortExpiry` and `LongExpiry` devices.
 4. `initRouter` builds the `/graphql` handler (including `device.NewLoginLimiter(conf.LoginMaxAttempts, conf.LoginAttemptWindow)` and `WithPasswordLoginDisabled()` when `conf.OIDC.DisablePasswordLogin` is set), calls `oidc.Register(router, db, conf.OIDC, conf.PassStrength)` (always serves `/auth/oidc/info`; adds login/callback when OIDC is enabled; its error stops startup), registers UI routes, applies `auth.Middleware(db, auth.Options{ForceSecureCookie: conf.CookieForceSecure})` to those routes, and wraps the router with `health.Wrap` so `/healthz` is served unauthenticated before auth middleware.
 5. `server.Start` listens on `:TRAGGO_PORT` with the configured `ReadHeaderTimeout`, `ReadTimeout`, `WriteTimeout` and `IdleTimeout` values. SIGINT and SIGTERM both trigger a graceful shutdown with a bounded `TRAGGO_SHUTDOWN_TIMEOUT` (5s default): in-flight requests drain, remaining connections are force-closed on timeout, and the process exits 0.
@@ -123,7 +124,7 @@ The browser loads static assets from `ui.Register`. Routing is client-side throu
 - **Schema**: `schema.graphql` at the repository root defines `RootQuery`, `RootMutation`, a custom `Time` scalar, `Role` enum, `@hasRole(role: Role!)` directive, and all input/output types. `login`, `logout`, `currentUser`, `currentDevice`, `version`, and `userSettings` have no role directive; all other fields carry `@hasRole`.
 - **gqlgen config (`gqlgen.yml`)**: input `schema.graphql`; executable schema to `generated/gqlschema/generated.go` (package `gqlschema`); models to `generated/gqlmodel/generated.go` (package `gqlmodel`); `Time` mapped to `github.com/philosowaffle/traggo/model.Time`; JSON struct tags. Both generated Go files are committed. `ui/src/gql/__generated__/` is gitignored (`__generated__` in `.gitignore`).
 - **Resolver layout**:
-  - `graphql/resolver.go` (`NewResolver`) embeds `user.ResolverForUser`, `tag.ResolverForTag`, `device.ResolverForDevice`, `timespan.ResolverForTimeSpan`, `statistics.ResolverForStatistics`, `setting.ResolverForSettings`, `dashboard.ResolverForDashboard`, `quickadd.ResolverForQuickAdd`, and `version`.
+  - `graphql/resolver.go` (`NewResolver`) embeds `user.ResolverForUser`, `profile.ResolverForProfile`, `tag.ResolverForTag`, `device.ResolverForDevice`, `timespan.ResolverForTimeSpan`, `statistics.ResolverForStatistics`, `setting.ResolverForSettings`, `dashboard.ResolverForDashboard`, `quickadd.ResolverForQuickAdd`, and `version`.
   - Resolver structs live beside their domain package (for example `device/deviceresolver.go`, `tag/tagresolver.go`, `timespan/timespanresolver.go`, `setting/settingresolver.go`). Methods are named after schema fields; method arguments follow schema arguments (GraphQL scalar/enum inputs arrive as `model.Time`, `gqlmodel.DeviceType`, and similar generated types).
   - `graphql/directive.go` (`NewDirective`) wires `HasRole: auth.HasRole()`. `graphql/handler.go` builds the HTTP handler and Playground.
 - **Codegen commands**:
@@ -156,10 +157,11 @@ The example below adds a `note: String` field to `Device` (schema -> model -> re
 ```mermaid
 erDiagram
     USER ||--o{ DEVICE : owns
-    USER ||--o{ TAG_DEFINITION : defines
-    USER ||--o{ TIME_SPAN : tracks
-    USER ||--o{ DASHBOARD : owns
-    USER ||--o{ QUICK_ADD_TAG_SET : owns
+    USER ||--o{ PROFILE : has
+    PROFILE ||--o{ TAG_DEFINITION : defines
+    PROFILE ||--o{ TIME_SPAN : tracks
+    PROFILE ||--o{ DASHBOARD : owns
+    PROFILE ||--o{ QUICK_ADD_TAG_SET : owns
     USER ||--o| USER_SETTING : configures
     QUICK_ADD_TAG_SET ||--o{ QUICK_ADD_TAG_SET_TAG : has
     TIME_SPAN ||--o{ TIME_SPAN_TAG : has
@@ -174,6 +176,12 @@ erDiagram
         string Name UK
         bytes Pass
         bool Admin
+        int LastProfileID
+    }
+    PROFILE {
+        int ID PK
+        int UserID FK
+        string Name
     }
     DEVICE {
         int ID PK
@@ -187,6 +195,7 @@ erDiagram
     TAG_DEFINITION {
         string Key
         int UserID FK
+        int ProfileID FK
         string Color
     }
     TIME_SPAN {
@@ -197,6 +206,7 @@ erDiagram
         time EndUserTime
         int OffsetUTC
         int UserID FK
+        int ProfileID FK
         string Note
     }
     TIME_SPAN_TAG {
@@ -214,6 +224,7 @@ erDiagram
     DASHBOARD {
         int ID PK
         int UserID FK
+        int ProfileID FK
         string Name
     }
     DASHBOARD_RANGE {
@@ -247,6 +258,7 @@ erDiagram
     QUICK_ADD_TAG_SET {
         int ID PK
         int UserID FK
+        int ProfileID FK
         string Name
     }
     QUICK_ADD_TAG_SET_TAG {
@@ -257,11 +269,11 @@ erDiagram
     }
 ```
 
-- Entities are defined in `model/user.go`, `model/device.go`, `model/tagdefinition.go`, `model/timespan.go`, `model/setting.go`, `model/dashboard.go`, and `model/quickadd.go`; `model.All()` is the AutoMigrate list.
-- User-owned rows carry `UserID` with `REFERENCES users(id) ON DELETE CASCADE`; resolvers scope queries by `auth.GetUser(ctx).ID`. SQLite also enforces foreign keys via `PRAGMA foreign_keys = ON` (`database/database.go`).
+- Entities are defined in `model/profile.go`, `model/user.go`, `model/device.go`, `model/tagdefinition.go`, `model/timespan.go`, `model/setting.go`, `model/dashboard.go`, and `model/quickadd.go`; `model.All()` is the AutoMigrate list.
+- User-owned rows carry `UserID` with `REFERENCES users(id) ON DELETE CASCADE`; profile-owned rows additionally carry `ProfileID` (`REFERENCES profiles(id) ON DELETE CASCADE`). Resolvers resolve a profile scope (`profile.Resolve` from `X-Traggo-Profile`, defaulting to the oldest profile) and filter with explicit `profile_id IN (?)` conditions; writes that need one profile use `RequireSingle()`. SQLite also enforces foreign keys via `PRAGMA foreign_keys = ON` (`database/database.go`).
 - `TimeSpanTag` has no primary key and no foreign key to `TagDefinition`; tags are key/value strings bound by `Key`. `TagsExist` (`timespan/tagcheck.go`) rejects unknown tag keys and duplicate keys in application code. `TagDefinition.Usages` is computed (`gorm:"-"`), not a database column.
 - Time spans store both UTC instants and user wall-clock values plus `OffsetUTC` so local-day boundaries and the original zone can be reconstructed (`timespan/convert.go`). Running timers are rows with `EndUTC` / `EndUserTime` NULL. `oldStart` on the GraphQL type is computed for updates, not stored.
-- Custom quick-add items: `QuickAddTagSet` belongs to one user (`QuickAddTagSetTag` cascades from it) and stores ordered `key`/`value` rows in `QuickAddTagSetTag` with no FK on `Key`. A renamed tag updates the stored key in `tag/update.go`; deleting a tag leaves the rows in place so the item becomes stale and is hidden on the Daily page and flagged on `/user/quick-add`.
+- Custom quick-add items: `QuickAddTagSet` belongs to one user and one profile (`QuickAddTagSetTag` cascades from it) and stores ordered `key`/`value` rows in `QuickAddTagSetTag` with no FK on `Key`. A renamed tag updates the stored key in `tag/update.go`; deleting a tag leaves the rows in place so the item becomes stale and is hidden on the Daily page and flagged on `/user/quick-add`.
 - Dashboards denormalize entry configuration: `Keys` is a comma-separated tag-key list, `RangeID` references `DashboardRange` or is `-1` (`model.NoRangeIDDefined`) with `RangeFrom` / `RangeTo` strings, positions are JSON strings (`dashboard/convert/position.go`), and tag filters are include/exclude rows (`DashboardTagFilter.Include`). Tag rename cascades through `tag/update.go`; tag and range removal are blocked when referenced by dashboard entries (`tag/remove.go`, `dashboard/dbrange/remove.go`).
 - User setting defaults when no row exists (`setting/get.go`): theme `GruvboxDark`, locale `American`, first day `Monday`, datetime input `Fancy`. Allowed values are schema enums in `schema.graphql` and constants in `model/setting.go`.
 - `Device.Token` stores the 64-character lowercase hex SHA-256 hash of the raw token (`auth/token`); the raw token is only returned at login or device creation. Devices have `Type` `ShortExpiry` (1 hour of inactivity), `LongExpiry` (30 days of inactivity), or `NoExpiry` (never expires; its browser cookie lasts one year).
@@ -276,7 +288,7 @@ erDiagram
   - If MySQL is used, the driver (`go-sql-driver/mysql v1.11+`) requires MySQL ≥ 8.0 or MariaDB ≥ 10.11. Oracle MySQL 8 may still hit error 1093 in `replaceTimeSpanTags`; CI targets MariaDB 11.4.
   - `database.QuoteIdent` quotes reserved `key`/`keys` identifiers in raw SQL for the active dialect (`database/quote.go`).
 - **Connection handling**: max 10 open connections globally; SQLite is forced to 1 to avoid concurrent-write errors. Missing SQLite data directories are created with mode `0777`.
-- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup and returns the error; `model.All()` is dependency-ordered so referenced tables exist first (for example `User` before `TagDefinition`). GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading. `migrateDeviceTokens` also runs at startup and deletes any device row whose token is not 64 characters (legacy plaintext tokens), logging a warning; affected users must log in again.
+- **Migrations**: there are no versioned migration files. `database.New` calls `db.AutoMigrate(model.All()...)` on every startup and returns the error; `model.All()` is dependency-ordered so referenced tables exist first (for example `User` before `TagDefinition`). GORM v1 AutoMigrate adds missing tables/columns/indexes; it does not provide rollback or version tracking, so back up the SQLite file before upgrading. `migrateDeviceTokens` also runs at startup and deletes any device row whose token is not 64 characters (legacy plaintext tokens), logging a warning; affected users must log in again. `migrateProfiles` runs in one startup transaction: it creates a `Default` profile for each user without one and assigns NULL/0 `profile_id` rows to that user's oldest profile; a failure stops startup (ADR 010).
 - **Seeding and sample data**: `database.EnsureDefaultUser` (called from `main.go`) creates the configured admin user only when the users table is empty. `go run ./hack/datagen` writes a standalone SQLite `data.db` in the current directory with an admin user, tag definitions, and random time spans (`-from`, `-to` flags default to `now/y`, `now`); `*.db` is gitignored.
 - **Logging**: `db.LogMode(true)` is always set. Queries go to `logger.DatabaseLogger` at debug level; database errors are logged at error level; `[]byte` values are redacted as `<binary>` (`logger/database.go`).
 
@@ -286,6 +298,7 @@ erDiagram
 - **Tokens accepted** (`auth/middleware.go`, `getToken`), in order: `Authorization: traggo <token>` header, `traggo` cookie, then `token` query/form value. The middleware runs on every request (`router.Use(auth.Middleware(...))`), except `/healthz` which is wrapped in front of the router. Tokens are looked up by `token.Hash(rawToken)`; expired devices are deleted and their matching cookie cleared during authentication. The `createDevice` mutation creates a device for the logged-in user and returns its raw token without setting a cookie.
 - **Session cookie** (`sessionCookie`): `Path=/`, `HttpOnly`, `SameSite=Lax`, and `Secure` when `TRAGGO_COOKIE_FORCE_SECURE=true`, the request is TLS, or it has `X-Forwarded-Proto: https`. The expiry callback calls `http.SetCookie` with `MaxAge` from the device type; the destroy callback sets the cookie with `MaxAge: -1`. `Middleware` refreshes `ActiveAt` and re-sets the cookie when a device has been inactive for 5 minutes.
 - **Admin impersonation**: admin devices may send `X-Traggo-Impersonate: <userID>`; the middleware swaps the context user for that user while keeping the admin device.
+- **Profiles**: `auth.Middleware` copies the raw `X-Traggo-Profile` header into the context; `profile.Resolve` maps it to a single owned profile id, `all`, or the user's oldest profile when the header is missing, and returns `profile not found` for ids not owned by the (impersonated) user. `setLastProfile` persists the UI's remembered concrete profile in `users.last_profile_id`; All profiles is not remembered.
 - **Authorization**: there is no roles table; `model.User.Admin` is the only role flag. `@hasRole(role: USER)` requires a logged-in user, and `@hasRole(role: ADMIN)` additionally requires `user.Admin` (`auth/hasrole.go`). `currentUser` / `currentDevice` return null anonymously; `version`, `userSettings`, `login`, and `logout` need no login. Admin user CRUD is admin-only.
 - **Device expiry**: enforced per request by `Device.Expired` in the auth middleware (expired non-`NoExpiry` devices are deleted and the matching cookie cleared) and by the background `auth.CleanUp` goroutine (`auth/cleanup.go`), which runs every 10 minutes and deletes `ShortExpiry` / `LongExpiry` devices whose `active_at` is older than their expiry; `NoExpiry` devices are never deleted.
 - **Logout**: the public `logout: Boolean!` mutation (`device/logout.go`) deletes the current device when authenticated and always calls the destroy-session callback to clear the cookie with `MaxAge: -1`. The UI's `Logout` operation calls it (`ui/src/gql/user.ts`, `ui/src/common/Page.tsx`). The `removeCurrentDevice` mutation still exists and deletes the current device row without clearing the cookie server-side.
@@ -302,12 +315,13 @@ erDiagram
 | `/timesheet/list` | `timespan/DailyPage.tsx`, `timespan/Tracker.tsx`, `timespan/ActiveTrackers.tsx`, `timespan/DoneTrackers.tsx`, `timespan/TimeSpan.tsx`, `timespan/RefreshTimespans.tsx` | `gql/timeSpan.ts`, `gql/tags.ts` | Active timers, paged time spans, create/stop/update/remove |
 | `/timesheet/calendar` | `timespan/calendar/CalendarPage.tsx`, `timespan/calendar/FullCalendarStyling.tsx` | `gql/timeSpan.ts`, `gql/tags.ts` | Range query `timeSpans(fromInclusive, toInclusive)` and create/edit/delete/start/stop; exposes `window.__TRAGGO_CALENDAR` debug handle |
 | `/dashboards`, `/dashboard/:id` | `dashboard/DashboardsPage.tsx`, `dashboard/DashboardPage.tsx`, `dashboard/DateRanges.tsx`, `dashboard/AddDashboardDialog.tsx`, `dashboard/Entry/*` | `gql/dashboard.ts`, `gql/statistics.ts`, `gql/tags.ts` | Dashboards, named ranges, entries, `stats`/`stats2`, layout updates |
+| `/user/profiles` | `profile/ProfilesPage.tsx` | `gql/profile.ts` | Profile list/counts, create, rename, delete (move or delete entries) |
 | `/user/tags` | `tag/TagPage.tsx`, `tag/AddTagDialog.tsx`, `tag/TagSelector.tsx`, `tag/FormTagSelector.tsx`, `tag/suggest.ts` | `gql/tags.ts`, `gql/dashboard.ts` | Tag CRUD, tag suggestions; dashboard refetch after tag changes |
 | `/user/quick-add` | `quickadd/QuickAddSettingsPage.tsx`, `quickadd/QuickAddItemDialog.tsx`, `tag/FormTagSelector.tsx` | `gql/quickAdd.ts`, `gql/tags.ts` | Custom quick-add item CRUD, stale-tag flagging |
 | `/user/devices` | `devices/DevicesPage.tsx`, `devices/AddDeviceDialog.tsx`, `devices/typeutils.ts` | `gql/device.ts`, `gql/user.ts` | Device list/current device, create (returns token), update, remove |
 | `/user/settings` | `setting/SettingsPage.tsx`, `provider/ThemeProvider.tsx`, `provider/UserSettingsProvider.tsx` | `gql/settings.ts` | User settings: theme, date locale, first day of week, datetime input style |
 | `/admin/users` (admin only) | `user/UsersPage.tsx`, `user/AddUserDialog.tsx` | `gql/user.ts` | Admin user CRUD |
-| all pages | `common/Page.tsx` | `gql/user.ts`, `gql/dashboard.ts`, `gql/version.ts` | App shell/nav, dashboard list, logout, version display |
+| all pages | `common/Page.tsx`, `provider/profile.tsx`, `provider/profileHeader.ts` | `gql/user.ts`, `gql/dashboard.ts`, `gql/version.ts`, `gql/profile.ts` | App shell/nav, profile switcher (2+ profiles), dashboard list, logout, version display; `X-Traggo-Profile` link |
 
 - **Shared code**: `common/` has the page shell and reusable MUI controls (`Page`, `DateTimeSelector`, `RelativeDateTimeSelector`, `TagChip`, `ConfirmDialog`, and others); `provider/` holds Apollo, MUI theme, notistack snackbar, and boot-time user settings; `utils/` holds time/range helpers and `utils/strip.ts` (removes Apollo `__typename` before mutation inputs). `gql/` contains all GraphQL operations as `gql` template literals; there are no `.graphql` operation files. The Apollo client uses `uri: './graphql'` (`provider/ApolloProvider.tsx`).
 - **Apollo cache**: the client is default normalized cache with manual patching through `cache.readQuery` / `cache.writeQuery` (`ui/src/gql/utils.ts`, `ui/src/timespan/TimeSpan.tsx`, `ui/src/login/LoginForm.tsx`, `ui/src/provider/ApolloProvider.tsx`). `TimeSpans` uses `@connection(key: "AllTimeSpans")` (`ui/src/gql/timeSpan.ts`). Keep these patches in sync when query shapes change. The client is session-scoped: `Router` calls `useResetSession()` when the signed-in user changes, so code that ends a session should drive `CurrentUser` to `null` and must not clear the cache itself. An Apollo error link treats `UNAUTHENTICATED` GraphQL errors (or the legacy `you need to login` message) as session expiry: it writes `CurrentUser` to `null` (triggering the reset) and `LoginPage` shows a session-expired notice.
@@ -356,7 +370,7 @@ Loading order (`config/config.go`): `godotenv` loads, in order, `.env.developmen
 
 - **Logging**: `logger.Init` configures a global zerolog `ConsoleWriter` to stdout with RFC3339 timestamps and the configured level. SQL logging is always enabled through `logger.DatabaseLogger` (debug queries, error rows, binary redaction). GraphQL requests go through `logger.GQLLog()` (debug for successful queries, error for errors, one line, `pass` redacted, 2048-byte truncation). Startup logs version, commit, build date, and mode.
 - **Error handling**: resolvers return `(value, error)` with plain `errors.New` / `fmt.Errorf` messages; gqlgen maps them to GraphQL errors. The one error code is `extensions.code = "UNAUTHENTICATED"` on `auth.HasRole`'s `you need to login` error (`auth/hasrole.go`; message unchanged), and the UI matches that code with a fallback to the legacy `you need to login` message (`ui/src/provider/session.ts`). `permission denied` carries no code. Validation happens inside resolver functions (for example start-before-end checks in `timespan/convert.go`, tag key checks in `tag/create.go`). New code should check every returned `.Error`; some existing writes ignore errors (`timespan/create.go`, `timespan/update.go`, `timespan/stop.go`; see [Known gaps](#known-gaps)).
-- **Multi-tenancy**: almost every query and mutation scopes records by `auth.GetUser(ctx).ID`; dashboard and tag operations also verify ownership. There is no central tenant-enforcement layer, so a new resolver must copy the `auth.GetUser(ctx).ID` scoping pattern.
+- **Multi-tenancy**: almost every query and mutation scopes records by `auth.GetUser(ctx).ID`; profile-scoped data also filters by `profile.Resolve(ctx, db)` and `profile_id IN (scope.IDs)`. Dashboard and tag operations also verify ownership. There is no central tenant-enforcement layer, so a new resolver must follow the same user + profile scoping pattern.
 - **Transactions**: multi-step writes use explicit `Begin` / `Commit` / `Rollback` (for example `tag/update.go`, `tag/remove.go`, `timespan/replace_tags.go`, `dashboard/entry/update.go`).
 - **Time handling**: time spans persist both UTC and user-local wall time plus offset (`model/timespan.go`, `timespan/convert.go`); the GraphQL `Time` scalar serializes RFC3339 and parses RFC3339 (`model/time.go`). Range bucketing and relative date parsing live in `time/parse.go` and `time/range.go`.
 - **Build metadata**: `main.go` defines `BuildMode`, `BuildCommit`, `BuildVersion`, and `BuildDate`, populated by Makefile `LD_FLAGS`; they are exposed through the `version` query (`graphql/resolver.go`).

@@ -3,7 +3,6 @@ package user
 import (
 	"context"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 )
@@ -14,7 +13,5 @@ func (r *ResolverForUser) CurrentUser(ctx context.Context) (*gqlmodel.User, erro
 	if user == nil {
 		return nil, nil
 	}
-	var result gqlmodel.User
-	copier.Copy(&result, user)
-	return &result, nil
+	return ToExternal(r.DB, user)
 }

@@ -28,20 +28,22 @@ func TestDashboard(t *testing.T) {
 	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard")
 	require.NoError(t, err)
 	expectAdded := &gqlmodel.Dashboard{
-		ID:     1,
-		Name:   "cool dashboard",
-		Ranges: []*gqlmodel.NamedDateRange{},
-		Items:  []*gqlmodel.DashboardEntry{},
+		ID:        1,
+		Name:      "cool dashboard",
+		ProfileID: 1,
+		Ranges:    []*gqlmodel.NamedDateRange{},
+		Items:     []*gqlmodel.DashboardEntry{},
 	}
 	require.Equal(t, expectAdded, dashboard)
 	dashboards, err = resolver.Dashboards(user1)
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{
 		{
-			ID:     1,
-			Name:   "cool dashboard",
-			Ranges: []*gqlmodel.NamedDateRange{},
-			Items:  []*gqlmodel.DashboardEntry{},
+			ID:        1,
+			Name:      "cool dashboard",
+			ProfileID: 1,
+			Ranges:    []*gqlmodel.NamedDateRange{},
+			Items:     []*gqlmodel.DashboardEntry{},
 		},
 	}, dashboards)
 	dashboards, err = resolver.Dashboards(user2)
@@ -63,10 +65,11 @@ func TestDashboard(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{
 		{
-			ID:     1,
-			Name:   "kek",
-			Ranges: []*gqlmodel.NamedDateRange{},
-			Items:  []*gqlmodel.DashboardEntry{},
+			ID:        1,
+			Name:      "kek",
+			ProfileID: 1,
+			Ranges:    []*gqlmodel.NamedDateRange{},
+			Items:     []*gqlmodel.DashboardEntry{},
 		},
 	}, dashboards)
 

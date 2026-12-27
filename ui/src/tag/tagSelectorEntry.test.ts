@@ -5,6 +5,7 @@ const tag = (key: string): TagSelectorEntry['tag'] => ({
     key,
     color: 'red',
     description: '',
+    profileId: 1,
 });
 
 const entries = (): TagSelectorEntry[] => [

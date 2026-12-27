@@ -1,5 +1,5 @@
 import * as React from 'react';
-import {Paper, useTheme} from '@mui/material';
+import {Paper, Typography, useTheme} from '@mui/material';
 import moment from 'moment';
 import {useApolloClient, useMutation, useQuery} from '@apollo/client';
 import {TimeSpanItem} from '../../gql/types';
@@ -40,6 +40,7 @@ import {
 } from '../../gql/utils';
 import {timeRunningCalendar} from '../timeutils';
 import {stripTypename} from '../../utils/strip';
+import {useProfile} from '../../provider/profile';
 
 const toMoment = (date: Date): moment.Moment => {
     return moment(date).tz('utc');
@@ -56,6 +57,7 @@ const StartTimerId = '-1';
 
 export const CalendarPage: React.FC = () => {
     const apollo = useApolloClient();
+    const {active, profiles} = useProfile();
     const theme = useTheme();
     const timeSpansResult = useQuery<TimeSpansInRangeQuery, TimeSpansInRangeQueryVariables>(gqlTimeSpan.TimeSpansInRange, {
         variables: {
@@ -135,6 +137,8 @@ export const CalendarPage: React.FC = () => {
                     .join(' ');
                 const color = calculateColor(colorKey, ColorMode.Bold, theme.palette.mode);
                 const borderColor = calculateColor(colorKey, ColorMode.None, theme.palette.mode);
+                const profile = profiles.find((p) => p.id === ts.profileId);
+                const profileName = active === 'all' ? profile?.name || `Profile ${ts.profileId}` : undefined;
                 return {
                     start: moment(ts.start).toDate(),
                     end: moment(ts.end || currentDate).toDate(),
@@ -145,7 +149,7 @@ export const CalendarPage: React.FC = () => {
                     id: '' + ts.id,
                     tags: ts.tags!.map(({value, key}) => ({key, value})),
                     title: ts.tags!.map((t) => t.key + ':' + t.value).join(' '),
-                    extendedProps: {ts},
+                    extendedProps: {ts, profileName},
                     textColor: theme.palette.getContrastText(color),
                     borderColor,
                 };
@@ -165,6 +169,9 @@ export const CalendarPage: React.FC = () => {
         });
     };
     const onSelect: CalendarOptions['select'] = (data) => {
+        if (active === 'all') {
+            return;
+        }
         addTimeSpan({
             variables: {
                 start: moment(data.start).format(),
@@ -177,6 +184,9 @@ export const CalendarPage: React.FC = () => {
     const onClick: CalendarOptions['eventClick'] = (data) => {
         data.jsEvent.preventDefault();
         if (data.event.id === StartTimerId) {
+            if (active === 'all') {
+                return;
+            }
             startTimer({variables: {start: moment().format(), tags: [], note: ''}}).then(() => {
                 setCurrentDate(moment());
             });
@@ -185,7 +195,7 @@ export const CalendarPage: React.FC = () => {
 
         setSelected({data: data.event.extendedProps.ts, selected: data.jsEvent.target as HTMLElement});
     };
-    if (trackersResult.data && !(trackersResult.data.timers || []).length) {
+    if (active !== 'all' && trackersResult.data && !(trackersResult.data.timers || []).length) {
         const startTimerEvent: EventInput = {
             start: currentDate.toDate(),
             end: moment(currentDate).add(15, 'minute').toDate(),
@@ -198,6 +208,11 @@ export const CalendarPage: React.FC = () => {
 
     return (
         <Paper style={{padding: 10, bottom: 10, top: 80, position: 'absolute'}} color="red">
+            {active === 'all' ? (
+                <Typography align="center" variant="body2" color="text.secondary" style={{marginBottom: 8}}>
+                    Choose a profile to add time
+                </Typography>
+            ) : null}
             <FullCalendarStyling>
                 <FullCalendar
                     initialView="timeGridWeek"
@@ -224,7 +239,7 @@ export const CalendarPage: React.FC = () => {
                     editable={true}
                     events={values}
                     allDaySlot={false}
-                    selectable={true}
+                    selectable={active !== 'all'}
                     selectMirror={true}
                     handleWindowResize={true}
                     height={'parent'}
@@ -289,9 +304,11 @@ export const CalendarPage: React.FC = () => {
                                     from: moment(selected.data!.start),
                                     to: selected.data!.end ? moment(selected.data!.end) : undefined,
                                 }}
+                                profileId={selected.data!.profileId}
                                 initialTags={toTagSelectorEntry(
                                     tagsResult.data!.tags!,
-                                    selected.data!.tags!.map((tag) => ({key: tag.key, value: tag.value}))
+                                    selected.data!.tags!.map((tag) => ({key: tag.key, value: tag.value})),
+                                    selected.data!.profileId
                                 )}
                                 note={selected.data!.note}
                                 dateSelectorOpen={setIgnore}
@@ -310,7 +327,19 @@ export const CalendarPage: React.FC = () => {
     );
 };
 
-const getElementContent = (event: EventApi, stop: () => void): string => {
+const escapeHtml = (value: string): string =>
+    value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+const profileBadge = (name?: string): string => {
+    if (!name) {
+        return '';
+    }
+    return `<span class="traggo-profile-chip" style="display:inline-block;font-size:10px;line-height:1.3;padding:0 4px;margin-right:4px;border-radius:3px;background:rgba(255,255,255,0.25);">${escapeHtml(
+        name
+    )}</span>`;
+};
+
+export const getElementContent = (event: EventApi, stop: () => void): string => {
     if (!event.start || !event.end) {
         return '';
     }
@@ -348,18 +377,19 @@ const getElementContent = (event: EventApi, stop: () => void): string => {
 
     const running = hasEnd ? `<span style="float: right">${timeRunningCalendar(start, end)}</span>` : '';
     const date = `${start.format('LT')} - ${hasEnd ? end.format('LT') : 'now'} ${running}`;
+    const badge = profileBadge(event.extendedProps.profileName);
     if (lines < 2) {
         return event.title
-            ? `<span class="ellipsis-single" title="${event.title}">${event.title}</span>${stopButton}`
-            : `${date}${stopButton}`;
+            ? `${badge}<span class="ellipsis-single" title="${event.title}">${event.title}</span>${stopButton}`
+            : `${badge}${date}${stopButton}`;
     }
     if (lines === 2) {
         if (hasEnd) {
-            return `${date}<span class="ellipsis-single" title="${event.title}">${event.title}</span>${stopButton}`;
+            return `${badge}${date}<span class="ellipsis-single" title="${event.title}">${event.title}</span>${stopButton}`;
         } else {
-            return `${clamp(2)}${stopButton}`;
+            return `${badge}${clamp(2)}${stopButton}`;
         }
     }
 
-    return `${date}<br/>${clamp(lines - 1)}${stopButton}`;
+    return `${badge}${date}<br/>${clamp(lines - 1)}${stopButton}`;
 };

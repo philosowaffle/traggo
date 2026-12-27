@@ -15,11 +15,21 @@ func EnsureDefaultUser(db *gorm.DB, name, pass string, strength int) (bool, erro
 	if *count > 0 {
 		return false, nil
 	}
-	if err := db.Create(&model.User{
+	user := &model.User{
 		Name:  name,
 		Pass:  password.CreatePassword(pass, strength),
 		Admin: true,
-	}).Error; err != nil {
+	}
+	tx := db.Begin()
+	if err := tx.Create(user).Error; err != nil {
+		tx.Rollback()
+		return false, err
+	}
+	if _, err := EnsureDefaultProfile(tx, user.ID); err != nil {
+		tx.Rollback()
+		return false, err
+	}
+	if err := tx.Commit().Error; err != nil {
 		return false, err
 	}
 	return true, nil

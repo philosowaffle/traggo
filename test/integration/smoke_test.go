@@ -75,6 +75,10 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	_, err = deviceResolver.Login(context.Background(), "admin", "wrong", "smoke", gqlmodel.DeviceTypeShortExpiry, false)
 	require.Error(t, err)
 
+	var defaultProfile model.Profile
+	require.NoError(t, db.Where("user_id = ?", login.User.ID).Order("id asc").First(&defaultProfile).Error)
+	require.Equal(t, "Default", defaultProfile.Name)
+
 	ctx := fake.User(login.User.ID)
 
 	tagResolver := tag.ResolverForTag{DB: db}
@@ -137,7 +141,7 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.NoError(t, err)
 	require.Empty(t, quickAddSets)
 
-	dashboard := model.Dashboard{UserID: login.User.ID, Name: "smoke dashboard"}
+	dashboard := model.Dashboard{UserID: login.User.ID, ProfileID: defaultProfile.ID, Name: "smoke dashboard"}
 	require.NoError(t, db.Create(&dashboard).Error)
 	entry := model.DashboardEntry{DashboardID: dashboard.ID, Title: "smoke entry", Keys: "project"}
 	require.NoError(t, db.Create(&entry).Error)
@@ -188,4 +192,19 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 
 	_, err = timespanResolver.RemoveTimeSpan(ctx, span.ID)
 	require.NoError(t, err)
+
+	// Migration backfill on a row whose profile_id is NULL (upgrade path).
+	backfillStart := model.Time(time.Date(2024, 2, 2, 10, 0, 0, 0, time.UTC))
+	backfillEnd := model.Time(time.Date(2024, 2, 2, 11, 0, 0, 0, time.UTC))
+	backfillSpan, err := timespanResolver.CreateTimeSpan(ctx, backfillStart, &backfillEnd, nil, "backfill")
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("UPDATE time_spans SET profile_id = NULL WHERE id = ?", backfillSpan.ID).Error)
+	require.NoError(t, db.Close())
+
+	reopened, err := database.New(dialect, dsn)
+	require.NoError(t, err)
+	defer reopened.Close()
+	var reloaded model.TimeSpan
+	require.NoError(t, reopened.First(&reloaded, backfillSpan.ID).Error)
+	assert.Equal(t, defaultProfile.ID, reloaded.ProfileID)
 }

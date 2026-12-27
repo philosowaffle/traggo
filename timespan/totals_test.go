@@ -15,6 +15,7 @@ func totalsSpan(id, userID int, start, end string, tags ...model.TimeSpanTag) *m
 	return &model.TimeSpan{
 		ID:            id,
 		UserID:        userID,
+		ProfileID:     1,
 		StartUserTime: test.Time(start),
 		EndUserTime:   test.TimeP(end),
 		StartUTC:      test.Time(start),
@@ -27,6 +28,7 @@ func totalsRunningSpan(id, userID int, start string) *model.TimeSpan {
 	return &model.TimeSpan{
 		ID:            id,
 		UserID:        userID,
+		ProfileID:     1,
 		StartUserTime: test.Time(start),
 		StartUTC:      test.Time(start),
 	}

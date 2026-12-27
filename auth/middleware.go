@@ -23,6 +23,7 @@ var (
 	destroySessionKey key = "destroySession"
 	userKey           key = "user"
 	deviceKey         key = "device"
+	profileHeaderKey  key = "profileHeader"
 )
 
 // Options configures the auth middleware.
@@ -34,6 +35,7 @@ type Options struct {
 func Middleware(db *gorm.DB, opts Options) mux.MiddlewareFunc {
 	return func(handler http.Handler) http.Handler {
 		return http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			request = request.WithContext(WithProfileHeader(request.Context(), request.Header.Get("X-Traggo-Profile")))
 			handler.ServeHTTP(writer, sessionCallbacks(reqisterUser(request, writer, db, opts), writer, opts))
 		})
 	}
@@ -169,6 +171,19 @@ func WithCreateSession(ctx context.Context, f func(token string, age int)) conte
 // WithDestroySession adds the destroy session method
 func WithDestroySession(ctx context.Context, f func()) context.Context {
 	return context.WithValue(ctx, destroySessionKey, f)
+}
+
+// WithProfileHeader adds the raw X-Traggo-Profile header value to the context.
+func WithProfileHeader(ctx context.Context, header string) context.Context {
+	return context.WithValue(ctx, profileHeaderKey, header)
+}
+
+// GetProfileHeader returns the raw X-Traggo-Profile header value, or "" when absent.
+func GetProfileHeader(ctx context.Context) string {
+	if header, ok := ctx.Value(profileHeaderKey).(string); ok {
+		return header
+	}
+	return ""
 }
 
 // GetUser returns the authenticated user or panics.

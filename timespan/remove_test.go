@@ -28,6 +28,7 @@ func TestRemoveTimeSpan_succeeds_removesTimeSpan(t *testing.T) {
 		Tags: []*gqlmodel.TimeSpanTag{
 			{Key: "hello", Value: "world"},
 		},
+		ProfileID: user.Profile.ID,
 	}
 	require.Equal(t, expected, actual)
 	assertTimeSpanCount(t, db, 0)
@@ -70,6 +71,7 @@ func TestRemoveTimeSpan_fails_noPermission(t *testing.T) {
 		OffsetUTC:     0,
 		ID:            1,
 		UserID:        3,
+		ProfileID:     1,
 	})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}

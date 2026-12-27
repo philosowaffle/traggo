@@ -17,5 +17,15 @@ func (r *ResolverForTimeSpan) CopyTimeSpan(ctx context.Context, id int, start mo
 		return nil, fmt.Errorf("time span with id %d does not exist", id)
 	}
 
-	return r.CreateTimeSpan(ctx, start, end, tagsToInputTag(old.Tags), old.Note)
+	timeSpan, err := timespanToInternal(auth.GetUser(ctx).ID, old.ProfileID, start, end, tagsToInputTag(old.Tags), old.Note)
+	if err != nil {
+		return nil, err
+	}
+	if err := TagsExist(r.DB, old.ProfileID, timeSpan.Tags); err != nil {
+		return nil, err
+	}
+	if err := r.DB.Create(&timeSpan).Error; err != nil {
+		return nil, err
+	}
+	return timeSpanToExternal(timeSpan), nil
 }

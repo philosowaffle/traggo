@@ -17,11 +17,20 @@ type DashboardRange struct {
 
 // Dashboard a dashboard
 type Dashboard struct {
-	ID      int `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
-	UserID  int `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`
-	Name    string
-	Entries []DashboardEntry
-	Ranges  []DashboardRange
+	ID        int `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
+	UserID    int `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`
+	ProfileID int `gorm:"type:int REFERENCES profiles(id) ON DELETE CASCADE"`
+	Name      string
+	Entries   []DashboardEntry
+	Ranges    []DashboardRange
+}
+
+// BeforeCreate rejects dashboards without a profile.
+func (d *Dashboard) BeforeCreate() error {
+	if d.ProfileID == 0 {
+		return errProfileRequired
+	}
+	return nil
 }
 
 // DashboardEntry an entry which represents a diagram in a dashboard.

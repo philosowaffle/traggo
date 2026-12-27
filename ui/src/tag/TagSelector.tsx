@@ -9,6 +9,7 @@ import MenuItem from '@mui/material/MenuItem';
 import {AddTagDialog} from './AddTagDialog';
 import {TagSelectorEntry, itemLabel, label, addValues, replaceEntryValue, removeEntry} from './tagSelectorEntry';
 import {useSuggest} from './suggest';
+import {profileHeaders} from '../provider/profileHeader';
 import {TagValueEditor} from './TagValueEditor';
 import Paper from '@mui/material/Paper';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
@@ -32,6 +33,11 @@ const useStyles = makeStyles((theme: Theme) => ({
     },
 }));
 
+const tagsQueryOptions = (profileId?: number) =>
+    profileId === undefined
+        ? {fetchPolicy: 'cache-first' as const}
+        : {context: {headers: profileHeaders(profileId)}, fetchPolicy: 'no-cache' as const};
+
 export interface TagSelectorProps {
     onSelectedEntriesChanged: (entries: TagSelectorEntry[]) => void;
     selectedEntries: TagSelectorEntry[];
@@ -43,6 +49,7 @@ export interface TagSelectorProps {
     editInPlace?: boolean;
     onEntryValueEdited?: (entries: TagSelectorEntry[]) => Promise<void>;
     onEntryDeleted?: (entries: TagSelectorEntry[]) => Promise<void>;
+    profileId?: number;
 }
 
 export const TagSelector: React.FC<TagSelectorProps> = ({
@@ -56,6 +63,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     editInPlace = false,
     onEntryValueEdited,
     onEntryDeleted,
+    profileId,
 }) => {
     const classes = useStyles();
     const [tooltipErrorActive, tooltipError, showTooltipError] = useError(4000);
@@ -69,9 +77,17 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     const input = React.useRef<null | HTMLDivElement>(null);
     const container = React.useRef<null | HTMLDivElement>(null);
 
-    const tagsResult = useQuery<TagsQuery>(gqlTags.Tags);
+    const tagsResult = useQuery<TagsQuery>(gqlTags.Tags, tagsQueryOptions(profileId));
 
-    const suggestions = useSuggest(tagsResult, currentValue, selectedEntries, onlySelectKeys, allowDuplicateKeys, createTags);
+    const suggestions = useSuggest(
+        tagsResult,
+        currentValue,
+        selectedEntries,
+        onlySelectKeys,
+        allowDuplicateKeys,
+        createTags,
+        profileId
+    );
 
     if (tagsResult.error || tagsResult.loading || !tagsResult.data || !tagsResult.data.tags) {
         return null;
@@ -268,6 +284,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                         key={editing.index}
                         anchorEl={editing.anchor}
                         entry={selectedEntries[editing.index]}
+                        profileId={profileId}
                         onSave={saveEntryValue}
                         onDelete={optionalDelete(onEntryDeleted, deleteEntry)}
                         onClose={closeValueEditor}
@@ -275,7 +292,9 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                 ) : null}
                 {addDialogOpen && (
                     <AddTagDialog
+                        profileId={profileId}
                         onAdded={(tag) => {
+                            tagsResult.refetch().catch(() => undefined);
                             const valuePart = currentValue.split(':')[1] || '';
                             trySubmit({tag, value: valuePart});
                         }}

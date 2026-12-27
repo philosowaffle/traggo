@@ -10,6 +10,17 @@ schema {
 }
 
 type RootMutation {
+    """
+    Profiles partition a user's time spans, tags, dashboards and quick-add sets. The active
+    profile is selected per request with the X-Traggo-Profile header (<id> or "all"); a missing
+    header selects the user's oldest profile.
+    """
+    createProfile(name: String!): Profile! @hasRole(role: USER)
+    updateProfile(id: Int!, name: String!): Profile! @hasRole(role: USER)
+    removeProfile(id: Int!, deleteTimeSpans: Boolean!): Profile! @hasRole(role: USER)
+    moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
+    setLastProfile(id: Int!): Profile! @hasRole(role: USER)
+
     createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
     updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
     removeTag(key: String!): TagDefinition @hasRole(role: USER)
@@ -53,6 +64,7 @@ type RootMutation {
 }
 
 type RootQuery {
+    profiles: [Profile!]! @hasRole(role: USER)
     suggestTag(query: String!): [TagDefinition!] @hasRole(role: USER)
     suggestTagValue(key: String!, query: String!): [String!] @hasRole(role: USER)
     tags: [TagDefinition!] @hasRole(role: USER)
@@ -163,12 +175,20 @@ type TagDefinition {
     key: String!
     user: User!
     usages: Int!
+    profileId: Int!
+}
+
+type Profile {
+    id: Int!
+    name: String!
+    timeSpanCount: Int!
 }
 
 type User {
     admin: Boolean!
     id: Int!
     name: String!
+    lastProfileId: Int
 }
 
 type TimeSpan {
@@ -179,6 +199,7 @@ type TimeSpan {
     tags: [TimeSpanTag!]
     # TODO not nullable ^
     note: String!
+    profileId: Int!
 }
 
 type PagedTimeSpans {
@@ -230,12 +251,14 @@ type Dashboard {
     name: String!,
     items: [DashboardEntry!]!
     ranges: [NamedDateRange!]!
+    profileId: Int!
 }
 
 type QuickAddTagSet {
     id: Int!
     name: String!
     tags: [TimeSpanTag!]!
+    profileId: Int!
 }
 
 type NamedDateRange {

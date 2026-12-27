@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -17,7 +16,8 @@ func (r *ResolverForUser) RemoveUser(ctx context.Context, id int) (*gqlmodel.Use
 	}
 
 	remove := r.DB.Delete(&user)
-	gqlUser := &gqlmodel.User{}
-	copier.Copy(gqlUser, &user)
-	return gqlUser, remove.Error
+	if remove.Error != nil {
+		return nil, remove.Error
+	}
+	return ToExternal(r.DB, &user)
 }

@@ -32,6 +32,9 @@ func TestGQL_CreateUser_succeeds_addsUser(t *testing.T) {
 		Admin: true,
 	})
 	assertUserCount(t, db, 1)
+	var profile model.Profile
+	require.NoError(t, db.Where("user_id = ?", 1).First(&profile).Error)
+	require.Equal(t, "Default", profile.Name)
 }
 
 func TestGQL_CreateUser_fails_userAlreadyExists(t *testing.T) {

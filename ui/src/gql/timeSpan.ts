@@ -12,6 +12,7 @@ export const Trackers = gql`
             }
             oldStart
             note
+            profileId
         }
     }
 `;
@@ -29,6 +30,7 @@ export const TimeSpansInRange = gql`
                 }
                 oldStart
                 note
+                profileId
             }
             cursor {
                 startId
@@ -52,6 +54,7 @@ export const TimeSpans = gql`
                 }
                 oldStart
                 note
+                profileId
             }
             cursor {
                 startId
@@ -75,6 +78,7 @@ export const RecentTimeSpans = gql`
                 }
                 oldStart
                 note
+                profileId
             }
             cursor {
                 startId
@@ -107,6 +111,7 @@ export const StartTimer = gql`
             }
             oldStart
             note
+            profileId
         }
     }
 `;
@@ -123,6 +128,7 @@ export const StopTimer = gql`
             }
             oldStart
             note
+            profileId
         }
     }
 `;
@@ -139,6 +145,7 @@ export const AddTimeSpan = gql`
             }
             oldStart
             note
+            profileId
         }
     }
 `;
@@ -155,6 +162,7 @@ export const UpdateTimeSpan = gql`
             }
             oldStart
             note
+            profileId
         }
     }
 `;

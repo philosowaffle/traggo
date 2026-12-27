@@ -26,6 +26,8 @@ import {
 import {AddDashboardDialog} from './AddDashboardDialog';
 import makeStyles from '@mui/styles/makeStyles';
 import {ConfirmDialog} from '../common/ConfirmDialog';
+import {useProfile} from '../provider/profile';
+import {ChooseProfile} from '../common/ChooseProfile';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -47,6 +49,7 @@ const NoEdit = [-1, ''] as const;
 
 export const DashboardsPage = () => {
     const classes = useStyles();
+    const {active} = useProfile();
     const {loading, data} = useQuery<DashboardsQuery>(gqlDashboard.Dashboards);
     const [addDashboard, setAddDashboard] = React.useState(false);
     const [removeDashboardConfirm, setRemoveDashboardConfirm] = React.useState<false | [number, string]>(false);
@@ -61,6 +64,9 @@ export const DashboardsPage = () => {
         gqlDashboard.UpdateDashboard,
         refetch
     );
+    if (active === 'all') {
+        return <ChooseProfile />;
+    }
     if (loading || !data || !data.dashboards) {
         return <CenteredSpinner />;
     }

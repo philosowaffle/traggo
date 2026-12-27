@@ -4,7 +4,7 @@ import {TagSelector} from '../tag/TagSelector';
 import moment from 'moment';
 import Paper from '@mui/material/Paper';
 import {DateTimeSelector} from '../common/DateTimeSelector';
-import {Button, TextField, Typography} from '@mui/material';
+import {Button, Chip, TextField, Typography} from '@mui/material';
 import makeStyles from '@mui/styles/makeStyles';
 import {inUserTz} from './timeutils';
 import {useMutation} from '@apollo/client';
@@ -32,6 +32,7 @@ import {addTimeSpanToCache, removeFromTrackersCache} from '../gql/utils';
 import {RelativeTime, RelativeToNow} from '../common/RelativeTime';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
+import {ProfileSelection, useProfile} from '../provider/profile';
 
 interface Range {
     from: moment.Moment;
@@ -40,6 +41,7 @@ interface Range {
 
 export interface TimeSpanProps {
     id: number;
+    profileId?: number;
     range: Range & {oldFrom?: moment.Moment};
     initialTags: TagSelectorEntry[];
     note: string;
@@ -102,10 +104,28 @@ const useStyles = makeStyles(() => ({
     },
 }));
 
+const canContinueTimer = (to: moment.Moment | undefined, active: ProfileSelection): boolean => {
+    return to !== undefined && active !== 'all';
+};
+
+const ProfileChip: React.FC<{profileId?: number}> = ({profileId}) => {
+    const {active, profiles} = useProfile();
+    if (profileId === undefined || (active !== 'all' && profileId === active)) {
+        return null;
+    }
+    const profileName = profiles.find((p) => p.id === profileId)?.name || `Profile ${profileId}`;
+    return (
+        <div style={{display: 'flex', justifyContent: 'flex-start', marginBottom: 4}}>
+            <Chip size="small" label={profileName} aria-label={`Profile ${profileName}`} />
+        </div>
+    );
+};
+
 export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
     ({
         range: {from, to, oldFrom},
         id,
+        profileId,
         initialTags,
         note: initialNote,
         dateSelectorOpen = () => {},
@@ -118,6 +138,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
     }) => {
         const styles = useStyles();
         const {enqueueSnackbar} = useSnackbar();
+        const {active} = useProfile();
         const [showNotes, toggleShowingNotes] = React.useState(initialNote !== '');
         const note = React.useRef<{value: string; handle?: number}>({value: initialNote});
 
@@ -175,7 +196,9 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     tags: toInputTags(selectedEntries),
                     note: note.current.value,
                 },
-            }).then(() => continued());
+            })
+                .then(() => continued())
+                .catch(handleError('Continue', enqueueSnackbar));
         const [removeTimeSpan] = useMutation<RemoveTimeSpanMutation, RemoveTimeSpanMutationVariables>(
             gqlTimeSpan.RemoveTimeSpan,
             {
@@ -234,6 +257,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
             note.current = {handle, value: newValue};
         };
 
+        const canContinue = canContinueTimer(to, active);
         const wasMoved = !isSameDate(from, oldFrom);
         const showDate = to !== undefined && (!isSameDate(from, to) || wasMoved);
         return (
@@ -247,11 +271,13 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     opacity: wasMoved ? 0.5 : 1,
                     width: '100%',
                 }}>
+                <ProfileChip profileId={profileId} />
                 <div className={styles.innerTimespan}>
                     <div className={styles.tagInput}>
                         <TagSelector
                             dialogOpen={dateSelectorOpen}
                             selectedEntries={selectedEntries}
+                            profileId={profileId}
                             editInPlace={true}
                             onEntryValueEdited={(entries) => saveTagsConfirmed(entries, 'Edit tag')}
                             onEntryDeleted={(entries) => saveTagsConfirmed(entries, 'Delete tag')}
@@ -366,7 +392,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     </div>
 
                     <div className={styles.actions}>
-                        {to ? (
+                        {canContinue ? (
                             <Tooltip title="Continue">
                                 <span className={styles.continueButton}>
                                     <IconButton aria-label="Continue" disabled={starting} onClick={continueTimer} size="large">
@@ -384,7 +410,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     </div>
 
                     <Menu aria-haspopup="true" anchorEl={openMenu} open={openMenu !== null} onClose={() => setOpenMenu(null)}>
-                        {to ? (
+                        {canContinue ? (
                             <MenuItem
                                 onClick={() => {
                                     setOpenMenu(null);

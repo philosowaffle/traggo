@@ -8,11 +8,16 @@ import (
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/profile"
 )
 
 // Dashboards returns all dashboards.
 func (r *ResolverForDashboard) Dashboards(ctx context.Context) ([]*gqlmodel.Dashboard, error) {
 	userID := auth.GetUser(ctx).ID
+	scope, err := profile.Resolve(ctx, r.DB)
+	if err != nil {
+		return nil, err
+	}
 
 	dashboards := []model.Dashboard{}
 
@@ -21,7 +26,7 @@ func (r *ResolverForDashboard) Dashboards(ctx context.Context) ([]*gqlmodel.Dash
 	q = q.Preload("Entries.TagFilters")
 	q = q.Preload("Ranges")
 
-	find := q.Where(&model.Dashboard{UserID: userID}).Find(&dashboards)
+	find := q.Where("user_id = ?", userID).Where("profile_id IN (?)", scope.IDs).Find(&dashboards)
 
 	if find.Error != nil {
 		return nil, find.Error

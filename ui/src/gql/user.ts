@@ -6,6 +6,7 @@ export const CurrentUser = gql`
             name
             admin
             id
+            lastProfileId
         }
     }
 `;
@@ -17,6 +18,7 @@ export const Login = gql`
                 id
                 name
                 admin
+                lastProfileId
             }
         }
     }

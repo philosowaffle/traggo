@@ -27,6 +27,8 @@ import {ConfirmDialog} from '../common/ConfirmDialog';
 import {toCustomItems} from '../timespan/customQuickAdd';
 import {handleError} from '../utils/errors';
 import {QuickAddItemDialog, QuickAddItemDialogItem} from './QuickAddItemDialog';
+import {useProfile} from '../provider/profile';
+import {ChooseProfile} from '../common/ChooseProfile';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -46,6 +48,7 @@ const useStyles = makeStyles((theme) => ({
 
 export const QuickAddSettingsPage = () => {
     const classes = useStyles();
+    const {active} = useProfile();
     const {enqueueSnackbar} = useSnackbar();
     const quickAddResult = useQuery<QuickAddTagSetsQuery>(gqlQuickAdd.QuickAddTagSets);
     const tagsResult = useQuery<TagsQuery>(gqlTag.Tags);
@@ -57,6 +60,9 @@ export const QuickAddSettingsPage = () => {
         {refetchQueries: [{query: gqlQuickAdd.QuickAddTagSets}]}
     );
 
+    if (active === 'all') {
+        return <ChooseProfile />;
+    }
     if (
         quickAddResult.loading ||
         quickAddResult.error ||

@@ -46,6 +46,10 @@ func New(dialect, connection string) (*gorm.DB, error) {
 		return nil, fmt.Errorf("auto migrate: %w", err)
 	}
 	migrateDeviceTokens(db)
+	if err := migrateProfiles(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate profiles: %w", err)
+	}
 
 	log.Debug().Msg("Database initialized")
 	return db, nil

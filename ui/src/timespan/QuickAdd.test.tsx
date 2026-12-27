@@ -5,6 +5,7 @@ import {ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable} fro
 import {createTheme, StyledEngineProvider, ThemeProvider} from '@mui/material/styles';
 import {SnackbarProvider} from '../provider/SnackbarProvider';
 import {QuickAdd} from './QuickAdd';
+import {ProfileContext} from '../provider/profile';
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -31,7 +32,12 @@ const waitFor = async (assertion: () => void) => {
 type MockTag = {key: string; value: string};
 type MockSet = {id: number; name: string; tags: MockTag[]};
 
-const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: number; start: string; tags: MockTag[]}>}) => {
+const mount = (options: {
+    sets?: MockSet[];
+    tags?: string[];
+    spans?: Array<{id: number; start: string; tags: MockTag[]}>;
+    allMode?: boolean;
+}) => {
     const sets = options.sets || [];
     const tagKeys = options.tags || ['project', 'client'];
     const spans =
@@ -55,6 +61,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: n
                                     tags: span.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
                                     oldStart: null,
                                     note: '',
+                                    profileId: 1,
                                 })),
                                 cursor: {__typename: 'Cursor', startId: 1, offset: 0, pageSize: 100},
                             },
@@ -72,6 +79,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: n
                                 color: '#fff',
                                 description: '',
                                 usages: 0,
+                                profileId: 1,
                             })),
                         },
                     });
@@ -83,6 +91,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: n
                         data: {
                             quickAddTagSets: sets.map((set) => ({
                                 __typename: 'QuickAddTagSet',
+                                profileId: 1,
                                 id: set.id,
                                 name: set.name,
                                 tags: set.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
@@ -105,6 +114,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: n
                                 tags: variables.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
                                 oldStart: null,
                                 note: '',
+                                profileId: 1,
                             },
                         },
                     });
@@ -135,7 +145,14 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]; spans?: Array<{id: n
                 <ThemeProvider theme={createTheme()}>
                     <ApolloProvider client={client}>
                         <SnackbarProvider>
-                            <QuickAdd />
+                            <ProfileContext.Provider
+                                value={{
+                                    active: options.allMode ? 'all' : 1,
+                                    profiles: [{id: 1, name: 'Default', timeSpanCount: 0}],
+                                    switchTo: () => undefined,
+                                }}>
+                                <QuickAdd />
+                            </ProfileContext.Provider>
                         </SnackbarProvider>
                     </ApolloProvider>
                 </ThemeProvider>
@@ -269,6 +286,17 @@ it('starts one timer with exactly the custom tags and an empty note on double cl
             {key: 'project', value: 'traggo'},
         ]);
         expect(started[0].note).toBe('');
+    } finally {
+        unmount();
+    }
+});
+
+it('renders nothing in the All profiles view', async () => {
+    const {container, unmount} = mount({allMode: true});
+    try {
+        await flush();
+        await flush();
+        expect(container.textContent).toBe('');
     } finally {
         unmount();
     }

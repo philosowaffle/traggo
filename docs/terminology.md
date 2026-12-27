@@ -36,7 +36,13 @@ Manage devices at `/user/devices`, where you can create a device and copy its au
 
 ## Users
 
-Each user's time spans, tags, dashboards, settings, and devices are isolated from other users. Admins can create, edit, and delete users at `/admin/users`. On an empty database, the server creates an initial admin from `TRAGGO_DEFAULT_USER_NAME` and `TRAGGO_DEFAULT_USER_PASS`.
+Each user's profiles, time spans, tags, dashboards, quick-add items, settings, and devices are isolated from other users. Admins can create, edit, and delete users at `/admin/users`. On an empty database, the server creates an initial admin from `TRAGGO_DEFAULT_USER_NAME` and `TRAGGO_DEFAULT_USER_PASS`.
+
+## Profile
+
+A profile is a partition of one user's time spans, tag definitions, dashboards and custom quick-add items (for example Work and Personal). Each user has at least one profile; on upgrade or user creation the first profile is named `Default`. A profile can be created, renamed, and deleted; deletion first requires its time entries to be moved to another profile or deleted, and its tags, dashboards and quick-add items are deleted with it. The last profile cannot be deleted.
+
+The UI shows a profile switcher when a user has two or more profiles and remembers the last concrete profile chosen; **All profiles** is a transient view that shows spans, calendar and totals across profiles and does not allow creating time. API clients select a profile per request with the `X-Traggo-Profile` header (`<profile id>` or `all`); when it is absent the user's oldest profile is used.
 
 ## User settings
 

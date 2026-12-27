@@ -32,6 +32,8 @@ import {HexColorPicker} from 'react-colorful';
 import {TagChip} from '../common/TagChip';
 import {handleError} from '../utils/errors';
 import {ConfirmDialog} from '../common/ConfirmDialog';
+import {useProfile} from '../provider/profile';
+import {ChooseProfile} from '../common/ChooseProfile';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -60,6 +62,7 @@ const emptyEdit: EditState = {key: '', newKey: '', color: '', description: ''};
 
 export const TagPage = () => {
     const classes = useStyles();
+    const {active} = useProfile();
     const {data, loading} = useQuery<TagsQuery>(gqlTag.Tags);
     const [removeTagConfirm, setRemoveTagConfirm] = React.useState('');
     const refetch = {
@@ -70,6 +73,9 @@ export const TagPage = () => {
     const [editing, setEditing] = React.useState<EditState>(emptyEdit);
     const [addActive, setAddActive] = React.useState(false);
     const [updateTag] = useMutation<UpdateTagMutation, UpdateTagMutationVariables>(gqlTag.UpdateTag, refetch);
+    if (active === 'all') {
+        return <ChooseProfile />;
+    }
     if (loading || !data || !data.tags) {
         return <CenteredSpinner />;
     }

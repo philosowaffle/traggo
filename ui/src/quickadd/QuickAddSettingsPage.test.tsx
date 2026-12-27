@@ -61,6 +61,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]}) => {
                                 color: '#fff',
                                 description: '',
                                 usages: 0,
+                                profileId: 1,
                             })),
                         },
                     });
@@ -72,6 +73,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]}) => {
                         data: {
                             quickAddTagSets: store.map((set) => ({
                                 __typename: 'QuickAddTagSet',
+                                profileId: 1,
                                 id: set.id,
                                 name: set.name,
                                 tags: set.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
@@ -91,6 +93,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]}) => {
                         data: {
                             createQuickAddTagSet: {
                                 __typename: 'QuickAddTagSet',
+                                profileId: 1,
                                 id: saved.id,
                                 name: saved.name,
                                 tags: saved.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
@@ -132,6 +135,7 @@ const mount = (options: {sets?: MockSet[]; tags?: string[]}) => {
                         data: {
                             removeQuickAddTagSet: {
                                 __typename: 'QuickAddTagSet',
+                                profileId: 1,
                                 id: existing.id,
                                 name: existing.name,
                                 tags: existing.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),

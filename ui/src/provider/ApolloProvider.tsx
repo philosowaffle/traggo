@@ -12,6 +12,20 @@ import {onError} from '@apollo/client/link/error';
 import {CurrentUser} from '../gql/user';
 import {CurrentUserQuery} from '../gql/__generated__';
 import {isUnauthenticated} from './session';
+import {getProfileHeader} from './profileHeader';
+
+const profileHeaderLink = new ApolloLink((operation, forward) => {
+    const context = operation.getContext();
+    const headers = (context.headers || {}) as Record<string, string>;
+    const hasHeader = Object.keys(headers).some((key) => key.toLowerCase() === 'x-traggo-profile');
+    if (!hasHeader) {
+        const header = getProfileHeader();
+        if (header) {
+            operation.setContext({...context, headers: {...headers, 'X-Traggo-Profile': header}});
+        }
+    }
+    return forward(operation);
+});
 
 export const createApolloClient = (
     link: ApolloLink = new HttpLink({uri: './graphql'}),
@@ -24,6 +38,7 @@ export const createApolloClient = (
                     onUnauthenticated();
                 }
             }),
+            profileHeaderLink,
             link,
         ]),
         cache: new InMemoryCache(),

@@ -29,9 +29,10 @@ func ToExternalDashboard(dashboard model.Dashboard) (*gqlmodel.Dashboard, error)
 		return nil, err
 	}
 	return &gqlmodel.Dashboard{
-		ID:     dashboard.ID,
-		Name:   dashboard.Name,
-		Items:  entries,
-		Ranges: ranges,
+		ID:        dashboard.ID,
+		Name:      dashboard.Name,
+		Items:     entries,
+		Ranges:    ranges,
+		ProfileID: dashboard.ProfileID,
 	}, nil
 }

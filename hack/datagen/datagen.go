@@ -34,40 +34,49 @@ func main() {
 		Admin: true,
 	}
 	noErr(db.Create(user).Error)
+	profile, err := database.EnsureDefaultProfile(db, user.ID)
+	noErr(err)
 	log.Info().Msg("... Done")
 	uID := user.ID
+	pID := profile.ID
 
 	log.Info().Msg("Creating Tags ...")
 
 	db.Create(&model.TagDefinition{
-		Key:    "type",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "type",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
-		Key:    "issue",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "issue",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
-		Key:    "meeting",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "meeting",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
-		Key:    "with",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "with",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
-		Key:    "misc",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "misc",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
-		Key:    "proj",
-		UserID: uID,
-		Color:  "#fff",
+		Key:       "proj",
+		UserID:    uID,
+		ProfileID: pID,
+		Color:     "#fff",
 	})
 	log.Info().Msg("... Done")
 
@@ -134,6 +143,7 @@ func main() {
 		db.Create(&model.TimeSpan{
 			Tags:          ts.Tags,
 			UserID:        uID,
+			ProfileID:     pID,
 			StartUserTime: currentNow,
 			StartUTC:      currentNow,
 			EndUserTime:   &end,

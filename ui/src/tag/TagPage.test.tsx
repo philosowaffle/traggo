@@ -5,6 +5,7 @@ import {ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable} fro
 import {createTheme, StyledEngineProvider, ThemeProvider} from '@mui/material/styles';
 import {SnackbarProvider} from '../provider/SnackbarProvider';
 import {TagPage} from './TagPage';
+import {ProfileContext} from '../provider/profile';
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -44,9 +45,9 @@ type UpdateTagVariables = {
     description?: string;
 };
 
-const mount = (description: string) => {
+const mount = (description: string, allMode = false) => {
     const updates: UpdateTagVariables[] = [];
-    const tag = {__typename: 'TagDefinition', key: 'project', color: '#fff', description, usages: 0};
+    const tag = {__typename: 'TagDefinition', key: 'project', color: '#fff', description, usages: 0, profileId: 1};
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
@@ -70,6 +71,7 @@ const mount = (description: string) => {
                                 key: variables.newKey || variables.key,
                                 color: variables.color,
                                 description: variables.description || '',
+                                profileId: 1,
                             },
                         },
                     });
@@ -90,7 +92,14 @@ const mount = (description: string) => {
                 <ThemeProvider theme={createTheme()}>
                     <ApolloProvider client={client}>
                         <SnackbarProvider>
-                            <TagPage />
+                            <ProfileContext.Provider
+                                value={{
+                                    active: allMode ? 'all' : 1,
+                                    profiles: [{id: 1, name: 'Default', timeSpanCount: 0}],
+                                    switchTo: () => undefined,
+                                }}>
+                                <TagPage />
+                            </ProfileContext.Provider>
                         </SnackbarProvider>
                     </ApolloProvider>
                 </ThemeProvider>
@@ -173,6 +182,16 @@ it('saves an empty string when the description is cleared', async () => {
         });
         await waitFor(() => expect(updates).toHaveLength(1));
         expect(updates[0].description).toBe('');
+    } finally {
+        unmount();
+    }
+});
+
+it('shows choose a profile in the All profiles view', async () => {
+    const {container, unmount} = mount('Old description', true);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Choose a profile'));
+        expect(container.textContent).not.toContain('Old description');
     } finally {
         unmount();
     }

@@ -46,10 +46,11 @@ type ComplexityRoot struct {
 	}
 
 	Dashboard struct {
-		ID     func(childComplexity int) int
-		Items  func(childComplexity int) int
-		Name   func(childComplexity int) int
-		Ranges func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Items     func(childComplexity int) int
+		Name      func(childComplexity int) int
+		ProfileID func(childComplexity int) int
+		Ranges    func(childComplexity int) int
 	}
 
 	DashboardEntry struct {
@@ -96,10 +97,17 @@ type ComplexityRoot struct {
 		TimeSpans func(childComplexity int) int
 	}
 
+	Profile struct {
+		ID            func(childComplexity int) int
+		Name          func(childComplexity int) int
+		TimeSpanCount func(childComplexity int) int
+	}
+
 	QuickAddTagSet struct {
-		ID   func(childComplexity int) int
-		Name func(childComplexity int) int
-		Tags func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Name      func(childComplexity int) int
+		ProfileID func(childComplexity int) int
+		Tags      func(childComplexity int) int
 	}
 
 	RangedStatisticsEntries struct {
@@ -130,28 +138,33 @@ type ComplexityRoot struct {
 		CopyTimeSpan         func(childComplexity int, id int, start model.Time, end *model.Time) int
 		CreateDashboard      func(childComplexity int, name string) int
 		CreateDevice         func(childComplexity int, name string, typeArg gqlmodel.DeviceType) int
+		CreateProfile        func(childComplexity int, name string) int
 		CreateQuickAddTagSet func(childComplexity int, name string, tags []*gqlmodel.InputTimeSpanTag) int
 		CreateTag            func(childComplexity int, key string, color string, description *string) int
 		CreateTimeSpan       func(childComplexity int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, note string) int
 		CreateUser           func(childComplexity int, name string, pass string, admin bool) int
 		Login                func(childComplexity int, username string, pass string, deviceName string, typeArg gqlmodel.DeviceType, cookie bool) int
 		Logout               func(childComplexity int) int
+		MoveProfileTimeSpans func(childComplexity int, fromID int, toID int) int
 		RemoveCurrentDevice  func(childComplexity int) int
 		RemoveDashboard      func(childComplexity int, id int) int
 		RemoveDashboardEntry func(childComplexity int, id int) int
 		RemoveDashboardRange func(childComplexity int, rangeID int) int
 		RemoveDevice         func(childComplexity int, id int) int
+		RemoveProfile        func(childComplexity int, id int, deleteTimeSpans bool) int
 		RemoveQuickAddTagSet func(childComplexity int, id int) int
 		RemoveTag            func(childComplexity int, key string) int
 		RemoveTimeSpan       func(childComplexity int, id int) int
 		RemoveUser           func(childComplexity int, id int) int
 		ReplaceTimeSpanTags  func(childComplexity int, from gqlmodel.InputTimeSpanTag, to gqlmodel.InputTimeSpanTag, opt gqlmodel.InputReplaceOptions) int
+		SetLastProfile       func(childComplexity int, id int) int
 		SetUserSettings      func(childComplexity int, settings gqlmodel.InputUserSettings) int
 		StopTimeSpan         func(childComplexity int, id int, end model.Time) int
 		UpdateDashboard      func(childComplexity int, id int, name string) int
 		UpdateDashboardEntry func(childComplexity int, entryID int, entryType *gqlmodel.EntryType, title *string, total *bool, stats *gqlmodel.InputStatsSelection, pos *gqlmodel.InputResponsiveDashboardEntryPos) int
 		UpdateDashboardRange func(childComplexity int, rangeID int, rangeArg gqlmodel.InputNamedDateRange) int
 		UpdateDevice         func(childComplexity int, id int, name string, typeArg gqlmodel.DeviceType) int
+		UpdateProfile        func(childComplexity int, id int, name string) int
 		UpdateQuickAddTagSet func(childComplexity int, id int, name string, tags []*gqlmodel.InputTimeSpanTag) int
 		UpdateTag            func(childComplexity int, key string, newKey *string, color string, description *string) int
 		UpdateTimeSpan       func(childComplexity int, id int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, oldStart *model.Time, note string) int
@@ -163,6 +176,7 @@ type ComplexityRoot struct {
 		CurrentUser     func(childComplexity int) int
 		Dashboards      func(childComplexity int) int
 		Devices         func(childComplexity int) int
+		Profiles        func(childComplexity int) int
 		QuickAddTagSets func(childComplexity int) int
 		Stats           func(childComplexity int, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) int
 		Stats2          func(childComplexity int, now model.Time, stats gqlmodel.InputStatsSelection) int
@@ -196,17 +210,19 @@ type ComplexityRoot struct {
 		Color       func(childComplexity int) int
 		Description func(childComplexity int) int
 		Key         func(childComplexity int) int
+		ProfileID   func(childComplexity int) int
 		Usages      func(childComplexity int) int
 		User        func(childComplexity int) int
 	}
 
 	TimeSpan struct {
-		End      func(childComplexity int) int
-		ID       func(childComplexity int) int
-		Note     func(childComplexity int) int
-		OldStart func(childComplexity int) int
-		Start    func(childComplexity int) int
-		Tags     func(childComplexity int) int
+		End       func(childComplexity int) int
+		ID        func(childComplexity int) int
+		Note      func(childComplexity int) int
+		OldStart  func(childComplexity int) int
+		ProfileID func(childComplexity int) int
+		Start     func(childComplexity int) int
+		Tags      func(childComplexity int) int
 	}
 
 	TimeSpanTag struct {
@@ -215,9 +231,10 @@ type ComplexityRoot struct {
 	}
 
 	User struct {
-		Admin func(childComplexity int) int
-		ID    func(childComplexity int) int
-		Name  func(childComplexity int) int
+		Admin         func(childComplexity int) int
+		ID            func(childComplexity int) int
+		LastProfileID func(childComplexity int) int
+		Name          func(childComplexity int) int
 	}
 
 	UserSettings struct {
@@ -240,6 +257,11 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type RootMutationResolver interface {
+	CreateProfile(ctx context.Context, name string) (*gqlmodel.Profile, error)
+	UpdateProfile(ctx context.Context, id int, name string) (*gqlmodel.Profile, error)
+	RemoveProfile(ctx context.Context, id int, deleteTimeSpans bool) (*gqlmodel.Profile, error)
+	MoveProfileTimeSpans(ctx context.Context, fromID int, toID int) (int, error)
+	SetLastProfile(ctx context.Context, id int) (*gqlmodel.Profile, error)
 	CreateTag(ctx context.Context, key string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	UpdateTag(ctx context.Context, key string, newKey *string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	RemoveTag(ctx context.Context, key string) (*gqlmodel.TagDefinition, error)
@@ -273,6 +295,7 @@ type RootMutationResolver interface {
 	SetUserSettings(ctx context.Context, settings gqlmodel.InputUserSettings) (*gqlmodel.UserSettings, error)
 }
 type RootQueryResolver interface {
+	Profiles(ctx context.Context) ([]*gqlmodel.Profile, error)
 	SuggestTag(ctx context.Context, query string) ([]*gqlmodel.TagDefinition, error)
 	SuggestTagValue(ctx context.Context, key string, query string) ([]string, error)
 	Tags(ctx context.Context) ([]*gqlmodel.TagDefinition, error)
@@ -352,6 +375,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Dashboard.Name(childComplexity), true
+	case "Dashboard.profileId":
+		if e.ComplexityRoot.Dashboard.ProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Dashboard.ProfileID(childComplexity), true
 	case "Dashboard.ranges":
 		if e.ComplexityRoot.Dashboard.Ranges == nil {
 			break
@@ -521,6 +550,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.PagedTimeSpans.TimeSpans(childComplexity), true
 
+	case "Profile.id":
+		if e.ComplexityRoot.Profile.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Profile.ID(childComplexity), true
+	case "Profile.name":
+		if e.ComplexityRoot.Profile.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Profile.Name(childComplexity), true
+	case "Profile.timeSpanCount":
+		if e.ComplexityRoot.Profile.TimeSpanCount == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Profile.TimeSpanCount(childComplexity), true
+
 	case "QuickAddTagSet.id":
 		if e.ComplexityRoot.QuickAddTagSet.ID == nil {
 			break
@@ -533,6 +581,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.QuickAddTagSet.Name(childComplexity), true
+	case "QuickAddTagSet.profileId":
+		if e.ComplexityRoot.QuickAddTagSet.ProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.QuickAddTagSet.ProfileID(childComplexity), true
 	case "QuickAddTagSet.tags":
 		if e.ComplexityRoot.QuickAddTagSet.Tags == nil {
 			break
@@ -659,6 +713,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.CreateDevice(childComplexity, args["name"].(string), args["type"].(gqlmodel.DeviceType)), true
+	case "RootMutation.createProfile":
+		if e.ComplexityRoot.RootMutation.CreateProfile == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_createProfile_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.CreateProfile(childComplexity, args["name"].(string)), true
 	case "RootMutation.createQuickAddTagSet":
 		if e.ComplexityRoot.RootMutation.CreateQuickAddTagSet == nil {
 			break
@@ -720,6 +785,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.Logout(childComplexity), true
+	case "RootMutation.moveProfileTimeSpans":
+		if e.ComplexityRoot.RootMutation.MoveProfileTimeSpans == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_moveProfileTimeSpans_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.MoveProfileTimeSpans(childComplexity, args["fromId"].(int), args["toId"].(int)), true
 	case "RootMutation.removeCurrentDevice":
 		if e.ComplexityRoot.RootMutation.RemoveCurrentDevice == nil {
 			break
@@ -770,6 +846,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.RemoveDevice(childComplexity, args["id"].(int)), true
+	case "RootMutation.removeProfile":
+		if e.ComplexityRoot.RootMutation.RemoveProfile == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_removeProfile_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.RemoveProfile(childComplexity, args["id"].(int), args["deleteTimeSpans"].(bool)), true
 	case "RootMutation.removeQuickAddTagSet":
 		if e.ComplexityRoot.RootMutation.RemoveQuickAddTagSet == nil {
 			break
@@ -825,6 +912,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.ReplaceTimeSpanTags(childComplexity, args["from"].(gqlmodel.InputTimeSpanTag), args["to"].(gqlmodel.InputTimeSpanTag), args["opt"].(gqlmodel.InputReplaceOptions)), true
+	case "RootMutation.setLastProfile":
+		if e.ComplexityRoot.RootMutation.SetLastProfile == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_setLastProfile_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.SetLastProfile(childComplexity, args["id"].(int)), true
 	case "RootMutation.setUserSettings":
 		if e.ComplexityRoot.RootMutation.SetUserSettings == nil {
 			break
@@ -891,6 +989,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.UpdateDevice(childComplexity, args["id"].(int), args["name"].(string), args["type"].(gqlmodel.DeviceType)), true
+	case "RootMutation.updateProfile":
+		if e.ComplexityRoot.RootMutation.UpdateProfile == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_updateProfile_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.UpdateProfile(childComplexity, args["id"].(int), args["name"].(string)), true
 	case "RootMutation.updateQuickAddTagSet":
 		if e.ComplexityRoot.RootMutation.UpdateQuickAddTagSet == nil {
 			break
@@ -961,6 +1070,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.RootQuery.Devices(childComplexity), true
 
+	case "RootQuery.profiles":
+		if e.ComplexityRoot.RootQuery.Profiles == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RootQuery.Profiles(childComplexity), true
 	case "RootQuery.quickAddTagSets":
 		if e.ComplexityRoot.RootQuery.QuickAddTagSets == nil {
 			break
@@ -1138,6 +1253,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TagDefinition.Key(childComplexity), true
+	case "TagDefinition.profileId":
+		if e.ComplexityRoot.TagDefinition.ProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagDefinition.ProfileID(childComplexity), true
 	case "TagDefinition.usages":
 		if e.ComplexityRoot.TagDefinition.Usages == nil {
 			break
@@ -1175,6 +1296,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TimeSpan.OldStart(childComplexity), true
+	case "TimeSpan.profileId":
+		if e.ComplexityRoot.TimeSpan.ProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TimeSpan.ProfileID(childComplexity), true
 	case "TimeSpan.start":
 		if e.ComplexityRoot.TimeSpan.Start == nil {
 			break
@@ -1213,6 +1340,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.User.ID(childComplexity), true
+	case "User.lastProfileId":
+		if e.ComplexityRoot.User.LastProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.User.LastProfileID(childComplexity), true
 	case "User.name":
 		if e.ComplexityRoot.User.Name == nil {
 			break
@@ -1378,6 +1511,17 @@ schema {
 }
 
 type RootMutation {
+    """
+    Profiles partition a user's time spans, tags, dashboards and quick-add sets. The active
+    profile is selected per request with the X-Traggo-Profile header (<id> or "all"); a missing
+    header selects the user's oldest profile.
+    """
+    createProfile(name: String!): Profile! @hasRole(role: USER)
+    updateProfile(id: Int!, name: String!): Profile! @hasRole(role: USER)
+    removeProfile(id: Int!, deleteTimeSpans: Boolean!): Profile! @hasRole(role: USER)
+    moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
+    setLastProfile(id: Int!): Profile! @hasRole(role: USER)
+
     createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
     updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
     removeTag(key: String!): TagDefinition @hasRole(role: USER)
@@ -1421,6 +1565,7 @@ type RootMutation {
 }
 
 type RootQuery {
+    profiles: [Profile!]! @hasRole(role: USER)
     suggestTag(query: String!): [TagDefinition!] @hasRole(role: USER)
     suggestTagValue(key: String!, query: String!): [String!] @hasRole(role: USER)
     tags: [TagDefinition!] @hasRole(role: USER)
@@ -1531,12 +1676,20 @@ type TagDefinition {
     key: String!
     user: User!
     usages: Int!
+    profileId: Int!
+}
+
+type Profile {
+    id: Int!
+    name: String!
+    timeSpanCount: Int!
 }
 
 type User {
     admin: Boolean!
     id: Int!
     name: String!
+    lastProfileId: Int
 }
 
 type TimeSpan {
@@ -1547,6 +1700,7 @@ type TimeSpan {
     tags: [TimeSpanTag!]
     # TODO not nullable ^
     note: String!
+    profileId: Int!
 }
 
 type PagedTimeSpans {
@@ -1598,12 +1752,14 @@ type Dashboard {
     name: String!,
     items: [DashboardEntry!]!
     ranges: [NamedDateRange!]!
+    profileId: Int!
 }
 
 type QuickAddTagSet {
     id: Int!
     name: String!
     tags: [TimeSpanTag!]!
+    profileId: Int!
 }
 
 type NamedDateRange {
@@ -1726,6 +1882,8 @@ func (ec *executionContext) childFields_Dashboard(ctx context.Context, field gra
 		return ec.fieldContext_Dashboard_items(ctx, field)
 	case "ranges":
 		return ec.fieldContext_Dashboard_ranges(ctx, field)
+	case "profileId":
+		return ec.fieldContext_Dashboard_profileId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Dashboard", field.Name)
 }
@@ -1818,6 +1976,18 @@ func (ec *executionContext) childFields_PagedTimeSpans(ctx context.Context, fiel
 	return nil, fmt.Errorf("no field named %q was found under type PagedTimeSpans", field.Name)
 }
 
+func (ec *executionContext) childFields_Profile(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_Profile_id(ctx, field)
+	case "name":
+		return ec.fieldContext_Profile_name(ctx, field)
+	case "timeSpanCount":
+		return ec.fieldContext_Profile_timeSpanCount(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type Profile", field.Name)
+}
+
 func (ec *executionContext) childFields_QuickAddTagSet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1826,6 +1996,8 @@ func (ec *executionContext) childFields_QuickAddTagSet(ctx context.Context, fiel
 		return ec.fieldContext_QuickAddTagSet_name(ctx, field)
 	case "tags":
 		return ec.fieldContext_QuickAddTagSet_tags(ctx, field)
+	case "profileId":
+		return ec.fieldContext_QuickAddTagSet_profileId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type QuickAddTagSet", field.Name)
 }
@@ -1916,6 +2088,8 @@ func (ec *executionContext) childFields_TagDefinition(ctx context.Context, field
 		return ec.fieldContext_TagDefinition_user(ctx, field)
 	case "usages":
 		return ec.fieldContext_TagDefinition_usages(ctx, field)
+	case "profileId":
+		return ec.fieldContext_TagDefinition_profileId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TagDefinition", field.Name)
 }
@@ -1934,6 +2108,8 @@ func (ec *executionContext) childFields_TimeSpan(ctx context.Context, field grap
 		return ec.fieldContext_TimeSpan_tags(ctx, field)
 	case "note":
 		return ec.fieldContext_TimeSpan_note(ctx, field)
+	case "profileId":
+		return ec.fieldContext_TimeSpan_profileId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type TimeSpan", field.Name)
 }
@@ -1956,6 +2132,8 @@ func (ec *executionContext) childFields_User(ctx context.Context, field graphql.
 		return ec.fieldContext_User_id(ctx, field)
 	case "name":
 		return ec.fieldContext_User_name(ctx, field)
+	case "lastProfileId":
+		return ec.fieldContext_User_lastProfileId(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type User", field.Name)
 }
@@ -2260,6 +2438,20 @@ func (ec *executionContext) field_RootMutation_createDevice_args(ctx context.Con
 	return args, nil
 }
 
+func (ec *executionContext) field_RootMutation_createProfile_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg0
+	return args, nil
+}
+
 func (ec *executionContext) field_RootMutation_createQuickAddTagSet_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -2426,6 +2618,28 @@ func (ec *executionContext) field_RootMutation_login_args(ctx context.Context, r
 	return args, nil
 }
 
+func (ec *executionContext) field_RootMutation_moveProfileTimeSpans_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "fromId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["fromId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "toId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["toId"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_RootMutation_removeDashboardEntry_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -2479,6 +2693,28 @@ func (ec *executionContext) field_RootMutation_removeDevice_args(ctx context.Con
 		return nil, err
 	}
 	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_removeProfile_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "deleteTimeSpans",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["deleteTimeSpans"] = arg1
 	return args, nil
 }
 
@@ -2565,6 +2801,20 @@ func (ec *executionContext) field_RootMutation_replaceTimeSpanTags_args(ctx cont
 		return nil, err
 	}
 	args["opt"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_setLastProfile_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
 	return args, nil
 }
 
@@ -2729,6 +2979,28 @@ func (ec *executionContext) field_RootMutation_updateDevice_args(ctx context.Con
 		return nil, err
 	}
 	args["type"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_updateProfile_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg1
 	return args, nil
 }
 
@@ -3320,6 +3592,29 @@ func (ec *executionContext) fieldContext_Dashboard_ranges(_ context.Context, fie
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _Dashboard_profileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Dashboard) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Dashboard_profileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Dashboard_profileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Dashboard", field, false, false, "Int")
 }
 
 func (ec *executionContext) _DashboardEntry_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.DashboardEntry) (ret graphql.Marshaler) {
@@ -3983,6 +4278,75 @@ func (ec *executionContext) fieldContext_PagedTimeSpans_cursor(_ context.Context
 	return fc, nil
 }
 
+func (ec *executionContext) _Profile_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Profile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Profile_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Profile_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Profile", field, false, false, "Int")
+}
+
+func (ec *executionContext) _Profile_name(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Profile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Profile_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Profile_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Profile", field, false, false, "String")
+}
+
+func (ec *executionContext) _Profile_timeSpanCount(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Profile) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Profile_timeSpanCount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TimeSpanCount, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_Profile_timeSpanCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Profile", field, false, false, "Int")
+}
+
 func (ec *executionContext) _QuickAddTagSet_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4059,6 +4423,29 @@ func (ec *executionContext) fieldContext_QuickAddTagSet_tags(_ context.Context, 
 		},
 	}
 	return fc, nil
+}
+
+func (ec *executionContext) _QuickAddTagSet_profileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_QuickAddTagSet_profileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_QuickAddTagSet_profileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("QuickAddTagSet", field, false, false, "Int")
 }
 
 func (ec *executionContext) _RangedStatisticsEntries_start(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.RangedStatisticsEntries) (ret graphql.Marshaler) {
@@ -4314,6 +4701,316 @@ func (ec *executionContext) fieldContext_ResponsiveDashboardEntryPos_mobile(_ co
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_DashboardEntryPos(ctx, field)
 		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_createProfile(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_createProfile(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().CreateProfile(ctx, fc.Args["name"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_createProfile(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_createProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_updateProfile(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_updateProfile(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().UpdateProfile(ctx, fc.Args["id"].(int), fc.Args["name"].(string))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_updateProfile(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_updateProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_removeProfile(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_removeProfile(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().RemoveProfile(ctx, fc.Args["id"].(int), fc.Args["deleteTimeSpans"].(bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_removeProfile(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_removeProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_moveProfileTimeSpans(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_moveProfileTimeSpans(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().MoveProfileTimeSpans(ctx, fc.Args["fromId"].(int), fc.Args["toId"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal int
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal int
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_moveProfileTimeSpans(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return nil, errors.New("field of type Int does not have child fields")
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_moveProfileTimeSpans_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_setLastProfile(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_setLastProfile(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().SetLastProfile(ctx, fc.Args["id"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.Profile
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_setLastProfile(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_setLastProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
 	}
 	return fc, nil
 }
@@ -6171,6 +6868,56 @@ func (ec *executionContext) fieldContext_RootMutation_setUserSettings(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _RootQuery_profiles(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootQuery_profiles(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.RootQuery().Profiles(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal []*gqlmodel.Profile
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal []*gqlmodel.Profile
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootQuery_profiles(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _RootQuery_suggestTag(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7405,6 +8152,29 @@ func (ec *executionContext) fieldContext_TagDefinition_usages(_ context.Context,
 	return graphql.NewScalarFieldContext("TagDefinition", field, false, false, "Int")
 }
 
+func (ec *executionContext) _TagDefinition_profileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.TagDefinition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagDefinition_profileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagDefinition_profileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagDefinition", field, false, false, "Int")
+}
+
 func (ec *executionContext) _TimeSpan_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.TimeSpan) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7552,6 +8322,29 @@ func (ec *executionContext) fieldContext_TimeSpan_note(_ context.Context, field 
 	return graphql.NewScalarFieldContext("TimeSpan", field, false, false, "String")
 }
 
+func (ec *executionContext) _TimeSpan_profileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.TimeSpan) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TimeSpan_profileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TimeSpan_profileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TimeSpan", field, false, false, "Int")
+}
+
 func (ec *executionContext) _TimeSpanTag_key(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.TimeSpanTag) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7665,6 +8458,29 @@ func (ec *executionContext) _User_name(ctx context.Context, field graphql.Collec
 }
 func (ec *executionContext) fieldContext_User_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("User", field, false, false, "String")
+}
+
+func (ec *executionContext) _User_lastProfileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.User) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_User_lastProfileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.LastProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_User_lastProfileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("User", field, false, false, "Int")
 }
 
 func (ec *executionContext) _UserSettings_theme(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.UserSettings) (ret graphql.Marshaler) {
@@ -9627,6 +10443,11 @@ func (ec *executionContext) _Dashboard(ctx context.Context, sel ast.SelectionSet
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "profileId":
+			out.Values[i] = ec._Dashboard_profileId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -9942,6 +10763,49 @@ func (ec *executionContext) _PagedTimeSpans(ctx context.Context, sel ast.Selecti
 	return out
 }
 
+var profileImplementors = []string{"Profile"}
+
+func (ec *executionContext) _Profile(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.Profile) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, profileImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("Profile")
+		case "id":
+			out.Values[i] = ec._Profile_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._Profile_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeSpanCount":
+			out.Values[i] = ec._Profile_timeSpanCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var quickAddTagSetImplementors = []string{"QuickAddTagSet"}
 
 func (ec *executionContext) _QuickAddTagSet(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.QuickAddTagSet) graphql.Marshaler {
@@ -9965,6 +10829,11 @@ func (ec *executionContext) _QuickAddTagSet(ctx context.Context, sel ast.Selecti
 			}
 		case "tags":
 			out.Values[i] = ec._QuickAddTagSet_tags(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "profileId":
+			out.Values[i] = ec._QuickAddTagSet_profileId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -10166,6 +11035,41 @@ func (ec *executionContext) _RootMutation(ctx context.Context, sel ast.Selection
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("RootMutation")
+		case "createProfile":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_createProfile(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateProfile":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_updateProfile(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeProfile":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_removeProfile(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "moveProfileTimeSpans":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_moveProfileTimeSpans(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "setLastProfile":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_setLastProfile(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "createTag":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._RootMutation_createTag(ctx, field)
@@ -10419,6 +11323,12 @@ func (ec *executionContext) _RootQuery(ctx context.Context, sel ast.SelectionSet
 		switch field.Name {
 		case "__typename":
 			out.Values[i] = graphql.MarshalString("RootQuery")
+		case "profiles":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._RootQuery_profiles(ctx, field)
+				})
 		case "suggestTag":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
 				true, false,
@@ -10683,6 +11593,11 @@ func (ec *executionContext) _TagDefinition(ctx context.Context, sel ast.Selectio
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "profileId":
+			out.Values[i] = ec._TagDefinition_profileId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -10738,6 +11653,11 @@ func (ec *executionContext) _TimeSpan(ctx context.Context, sel ast.SelectionSet,
 			}
 		case "note":
 			out.Values[i] = ec._TimeSpan_note(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "profileId":
+			out.Values[i] = ec._TimeSpan_profileId(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -10820,6 +11740,11 @@ func (ec *executionContext) _User(ctx context.Context, sel ast.SelectionSet, obj
 		case "name":
 			out.Values[i] = ec._User_name(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "lastProfileId":
+			out.Values[i] = ec._User_lastProfileId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:
@@ -11534,6 +12459,30 @@ func (ec *executionContext) marshalNPagedTimeSpans2ᚖgithubᚗcomᚋphilosowaff
 		return graphql.Null
 	}
 	return ec._PagedTimeSpans(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNProfile2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.Profile) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfile(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.Profile) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "Profile!")
+		return graphql.Null
+	}
+	return ec._Profile(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNQuickAddTagSet2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSetᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.QuickAddTagSet) graphql.Marshaler {

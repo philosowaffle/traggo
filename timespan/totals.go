@@ -9,6 +9,7 @@ import (
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/profile"
 )
 
 const maxTotalsRanges = 400
@@ -40,10 +41,15 @@ func (r *ResolverForTimeSpan) TimeSpanTotals(ctx context.Context, ranges []*gqlm
 	}
 
 	user := auth.GetUser(ctx)
+	scope, err := profile.Resolve(ctx, r.DB)
+	if err != nil {
+		return nil, err
+	}
 	var spans []model.TimeSpan
 	call := r.DB.Model(new(model.TimeSpan)).
 		Select("start_user_time, end_user_time").
 		Where("user_id = ?", user.ID).
+		Where("profile_id IN (?)", scope.IDs).
 		Not("end_user_time is NULL").
 		Where("start_user_time < ? AND end_user_time > ?", maxEnd, minStart).
 		Find(&spans)

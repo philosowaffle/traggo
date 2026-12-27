@@ -17,7 +17,7 @@ func (r *ResolverForQuickAdd) RemoveQuickAddTagSet(ctx context.Context, id int) 
 	set := model.QuickAddTagSet{}
 	if r.DB.
 		Preload("Tags", func(db *gorm.DB) *gorm.DB { return db.Order("id asc") }).
-		Where(&model.QuickAddTagSet{ID: id, UserID: userID}).
+		Where("id = ? AND user_id = ?", id, userID).
 		Find(&set).RecordNotFound() {
 		return nil, fmt.Errorf("quick-add item with id %d does not exist", id)
 	}
@@ -27,7 +27,7 @@ func (r *ResolverForQuickAdd) RemoveQuickAddTagSet(ctx context.Context, id int) 
 		tx.Rollback()
 		return nil, err
 	}
-	if err := tx.Where(&model.QuickAddTagSet{ID: id, UserID: userID}).Delete(new(model.QuickAddTagSet)).Error; err != nil {
+	if err := tx.Where("id = ? AND user_id = ?", id, userID).Delete(new(model.QuickAddTagSet)).Error; err != nil {
 		tx.Rollback()
 		return nil, err
 	}
