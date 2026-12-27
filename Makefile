@@ -106,9 +106,28 @@ release-snapshot:
 		traggo:build \
 		release --clean --snapshot
 
+release-preflight:
+	docker build -t traggo:build -f docker/Dockerfile.build docker
+	docker run --rm -e CGO_ENABLED=1 -v $$PWD:/work -w /work traggo:build \
+		build --snapshot --clean
+	@count=0; \
+	for b in dist/*/traggo dist/*/traggo.exe; do \
+		[ -e "$$b" ] || continue; \
+		count=$$((count + 1)); \
+		tags=$$(go version -m "$$b" | awk '$$1 == "build" { for (i = 2; i <= NF; i++) if ($$i ~ /^-tags=/) { sub(/^-tags=/, "", $$i); print $$i; exit } }'); \
+		case ",$$tags," in \
+			*,ui,*) ;; \
+			*) echo "::error::$$b built without the ui tag (tags='$$tags')"; exit 1 ;; \
+		esac; \
+	done; \
+	if [ "$$count" -ne 4 ]; then \
+		echo "::error::expected 4 GoReleaser binaries, found $$count"; exit 1; \
+	fi
+	bash .github/scripts/ui-smoke.sh dist/linux-amd64_linux_amd64_v1/traggo
+
 install: install-go install-js
 
 .PHONY: license-dir download-tools generate-go generate-js generate verify-generated \
 	lint-go lint-js lint format-go format-js format test-go test-js test \
 	install-go install-js install build-js build-go build build-bin-local setup ci \
-	release release-snapshot
+	release release-snapshot release-preflight
