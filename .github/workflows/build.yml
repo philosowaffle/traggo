@@ -19,6 +19,21 @@ jobs:
           node-version: '20'
       - run: make ci
 
+  docker-cross:
+    # Builds the release Dockerfile for non-native arches WITHOUT QEMU, same as
+    # the release runner. Fails if any stage RUNs under the target arch.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [linux/amd64, linux/arm64, linux/arm/v7]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Stub binary (Dockerfile only COPYs it)
+        run: printf 'stub' > traggo
+      - name: Build image (no push)
+        run: docker buildx build --platform ${{ matrix.platform }} -f docker/Dockerfile .
+
   db-smoke:
     runs-on: ubuntu-latest
     strategy:
