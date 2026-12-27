@@ -1,4 +1,10 @@
 # Changelog
+## [0.20.0] - 2026-12-27
+
+### Features
+- **profiles:** add profiles, switching and migration (FOUND-191) (#68)
+
+
 ## [0.19.0] - 2026-12-27
 
 ### Features
