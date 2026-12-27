@@ -1,4 +1,16 @@
 # Changelog
+## [Unreleased]
+
+### Features
+- **quickadd:** custom quick-add tag sets (#65)
+
+
+## [0.18.0] - 2026-12-27
+
+### Features
+- **tags:** delete tag from in-place value editor (#64)
+
+
 ## [0.17.0] - 2026-12-27
 
 ### Features
