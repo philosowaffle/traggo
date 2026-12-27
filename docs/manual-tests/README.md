@@ -71,8 +71,8 @@ Things to know while testing:
 | [MT-025](./025-personalize-appearance-and-input.md) | Personalize appearance and input | Change the theme and datetime input style and confirm both persist. | settings | 2026-12-27 | pass |
 | [MT-026](./026-set-locale-and-week-start.md) | Set locale and week start | Change the date locale and first day of the week and see them applied. | settings | 2026-12-27 | pass |
 | [MT-027](./027-choose-duration-format.md) | Choose duration format | Switch the dashboard duration format between Days and Hours. | settings | 2026-12-27 | pass |
-| [MT-028](./028-manage-profiles.md) | Manage profiles | Create, rename and delete profiles, moving or deleting entries first. | profiles | never | not_run |
-| [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | never | not_run |
+| [MT-028](./028-manage-profiles.md) | Manage profiles | Create, rename and delete profiles, moving or deleting entries first. | profiles | 2026-12-27 | pass |
+| [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |
 
 ## Coverage map
 

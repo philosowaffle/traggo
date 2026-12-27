@@ -2,10 +2,10 @@
 id: MT-029
 title: Switch profiles and keep timers running
 area: profiles
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
+notes: Verified on fb2b115; single-profile totals, All calendar chips/hint, Continue hidden, AddTagDialog in All, and All-to-concrete delete switch re-checked.
 ---
 
 ## Goal

@@ -2,10 +2,10 @@
 id: MT-028
 title: Manage profiles
 area: profiles
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
+notes: Verified on fb2b115; fresh count and delete-dialog behavior re-checked on SPA navigation.
 ---
 
 ## Goal
