@@ -14,10 +14,11 @@ export interface TagValueEditorProps {
     anchorEl: HTMLElement | null;
     entry: TagSelectorEntry;
     onSave: (value: string) => Promise<void>;
+    onDelete?: () => Promise<void>;
     onClose: () => void;
 }
 
-const errorMessage = (error: unknown): string => {
+const errorMessage = (error: unknown, fallback: string): string => {
     if (error && typeof error === 'object' && 'graphQLErrors' in error) {
         const graphQLErrors = (error as {graphQLErrors?: Array<{message: string}>}).graphQLErrors;
         if (graphQLErrors && graphQLErrors.length > 0) {
@@ -27,10 +28,10 @@ const errorMessage = (error: unknown): string => {
     if (error instanceof Error && error.message) {
         return error.message;
     }
-    return 'failed to save tag value';
+    return fallback;
 };
 
-export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, onSave, onClose}) => {
+export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, onSave, onDelete, onClose}) => {
     const open = !!anchorEl;
     const [value, setValue] = React.useState(entry.value);
     const [error, setError] = React.useState('');
@@ -73,7 +74,24 @@ export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, 
             })
             .catch((e) => {
                 setSaving(false);
-                setError(errorMessage(e));
+                setError(errorMessage(e, 'failed to save tag value'));
+            });
+    };
+
+    const remove = () => {
+        if (saving || !onDelete) {
+            return;
+        }
+        setError('');
+        setSaving(true);
+        onDelete()
+            .then(() => {
+                setSaving(false);
+                onClose();
+            })
+            .catch((e) => {
+                setSaving(false);
+                setError(errorMessage(e, 'failed to delete tag'));
             });
     };
 
@@ -141,13 +159,27 @@ export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, 
                         ))}
                     </Box>
                 ) : null}
-                <Box display="flex" justifyContent="flex-end" mt={1}>
-                    <Button type="button" onClick={close} disabled={saving}>
-                        Cancel
-                    </Button>
-                    <Button type="submit" disabled={saving}>
-                        Save
-                    </Button>
+                <Box display="flex" justifyContent="space-between" mt={1}>
+                    {onDelete ? (
+                        <Button
+                            type="button"
+                            color="error"
+                            onClick={remove}
+                            disabled={saving}
+                            aria-label={`Delete tag ${entry.tag.key}`}>
+                            Delete tag
+                        </Button>
+                    ) : (
+                        <span />
+                    )}
+                    <Box>
+                        <Button type="button" onClick={close} disabled={saving}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={saving}>
+                            Save
+                        </Button>
+                    </Box>
                 </Box>
             </Box>
         </Popover>

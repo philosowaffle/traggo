@@ -47,6 +47,10 @@ export const replaceEntryValue = (entries: TagSelectorEntry[], index: number, va
     return entries.map((entry, i) => (i === index ? {...entry, value} : entry));
 };
 
+export const removeEntry = (entries: TagSelectorEntry[], index: number): TagSelectorEntry[] => {
+    return entries.filter((_, i) => i !== index);
+};
+
 export const toTagSelectorEntry = (tags: Array<TagSelectorEntry['tag']>, entries: InputTag[]): TagSelectorEntry[] => {
     return entries.map((timerTag): TagSelectorEntry => {
         const definition = tags.find((tag) => tag.key === timerTag.key) || specialTag(timerTag.key, 'new');

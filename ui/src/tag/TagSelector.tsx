@@ -7,7 +7,7 @@ import Typography from '@mui/material/Typography';
 import Tooltip from '@mui/material/Tooltip';
 import MenuItem from '@mui/material/MenuItem';
 import {AddTagDialog} from './AddTagDialog';
-import {TagSelectorEntry, itemLabel, label, addValues, replaceEntryValue} from './tagSelectorEntry';
+import {TagSelectorEntry, itemLabel, label, addValues, replaceEntryValue, removeEntry} from './tagSelectorEntry';
 import {useSuggest} from './suggest';
 import {TagValueEditor} from './TagValueEditor';
 import Paper from '@mui/material/Paper';
@@ -42,6 +42,7 @@ export interface TagSelectorProps {
     onlySelectKeys?: boolean;
     editInPlace?: boolean;
     onEntryValueEdited?: (entries: TagSelectorEntry[]) => Promise<void>;
+    onEntryDeleted?: (entries: TagSelectorEntry[]) => Promise<void>;
 }
 
 export const TagSelector: React.FC<TagSelectorProps> = ({
@@ -54,6 +55,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     onlySelectKeys = false,
     editInPlace = false,
     onEntryValueEdited,
+    onEntryDeleted,
 }) => {
     const classes = useStyles();
     const [tooltipErrorActive, tooltipError, showTooltipError] = useError(4000);
@@ -168,6 +170,14 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
         await onEntryValueEdited(replaceEntryValue(selectedEntries, editing.index, value));
     };
 
+    const deleteEntry = async () => {
+        if (!editing || !onEntryDeleted) {
+            return;
+        }
+        await onEntryDeleted(removeEntry(selectedEntries, editing.index));
+        closeValueEditor();
+    };
+
     const onKeyDown = (event: React.KeyboardEvent) => {
         if (!currentValue && selectedEntries.length && event.key === 'Backspace') {
             event.preventDefault();
@@ -259,6 +269,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                         anchorEl={editing.anchor}
                         entry={selectedEntries[editing.index]}
                         onSave={saveEntryValue}
+                        onDelete={optionalDelete(onEntryDeleted, deleteEntry)}
                         onClose={closeValueEditor}
                     />
                 ) : null}
@@ -311,6 +322,11 @@ const Item: React.FC<ItemProps> = ({entry, selected, onlySelectKeys, onClick}) =
         </MenuItem>
     );
 };
+
+const optionalDelete = (
+    onEntryDeleted: ((entries: TagSelectorEntry[]) => Promise<void>) | undefined,
+    deleteEntry: () => Promise<void>
+): (() => Promise<void>) | undefined => (onEntryDeleted ? deleteEntry : undefined);
 
 const toChips = (
     entries: TagSelectorEntry[],
