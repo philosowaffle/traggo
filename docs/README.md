@@ -15,5 +15,6 @@
 - [Design](./design.md) — product scope and domain concepts.
 - [Runbook](./runbook.md) — build, codegen, tests, deployment, releases, CI, troubleshooting, and known gaps.
 - [Process](./process.md) — conventions, workflow, and targets.
+- [Manual tests](./manual-tests/README.md) — happy-path user-journey suite with run status; run it with the manual-testing skill.
 - [Decisions](./decisions/) — architecture decision records.
 - [Specs](./specs/) — feature spec template.
