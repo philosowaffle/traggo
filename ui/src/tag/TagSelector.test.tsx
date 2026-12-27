@@ -192,6 +192,7 @@ it('shows a description under a suggestion only when non-empty', async () => {
         expect(alphaItems).toHaveLength(1);
         expect(alphaItems[0].textContent).toContain('alpha');
         expect(alphaItems[0].textContent).toContain('Use for alpha work');
+        expect(alphaItems[0].style.flexDirection).toBe('column');
         expect(alphaItems[0].querySelector('.MuiTypography-caption')?.textContent).toBe('Use for alpha work');
 
         await act(async () => {

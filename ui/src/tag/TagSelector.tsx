@@ -298,6 +298,9 @@ const Item: React.FC<ItemProps> = ({entry, selected, onlySelectKeys, onClick}) =
             disabled={entry.tag.alreadyUsed}
             style={{
                 fontWeight: selected ? 500 : 400,
+                flexDirection: 'column',
+                alignItems: 'stretch',
+                justifyContent: 'center',
             }}>
             {itemLabel(entry, onlySelectKeys)}
             {entry.tag.description ? (
