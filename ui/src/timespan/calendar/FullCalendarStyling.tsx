@@ -124,9 +124,11 @@ const useStyle = makeStyles((theme) => {
             },
             '& .fc-button-active': {
                 backgroundColor: theme.palette.primary.main + '!important',
+                color: theme.palette.primary.contrastText + '!important',
             },
             '& .fc-button:active': {
                 backgroundColor: theme.palette.primary.main + '!important',
+                color: theme.palette.primary.contrastText + '!important',
             },
             '& .fc-timegrid-axis': {
                 background: theme.palette.background.paper,
