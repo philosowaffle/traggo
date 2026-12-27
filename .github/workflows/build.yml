@@ -18,6 +18,8 @@ jobs:
         with:
           node-version: '20'
       - run: make ci
+      - name: UI smoke (Makefile build)
+        run: bash .github/scripts/ui-smoke.sh build/traggo-server
 
   db-smoke:
     runs-on: ubuntu-latest
