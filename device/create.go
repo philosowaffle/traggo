@@ -68,6 +68,11 @@ func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *mode
 
 	gqlUser := &gqlmodel.User{}
 	copier.Copy(gqlUser, user)
+	gqlUser.LastProfileID = nil
+	if user.LastProfileID != 0 {
+		id := user.LastProfileID
+		gqlUser.LastProfileID = &id
+	}
 	gqlDevice := &gqlmodel.Device{}
 	copier.Copy(gqlDevice, device)
 	return &gqlmodel.Login{

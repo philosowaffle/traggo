@@ -22,14 +22,16 @@ func TestGQL_CreateTag_succeeds_addsTag(t *testing.T) {
 
 	require.Nil(t, err)
 	expected := &gqlmodel.TagDefinition{
-		Key:   "new_tag",
-		Color: "#fff",
+		Key:       "new_tag",
+		Color:     "#fff",
+		ProfileID: 1,
 	}
 	require.Equal(t, expected, tag)
 	assertTagExist(t, db, model.TagDefinition{
-		Key:    "new_tag",
-		Color:  "#fff",
-		UserID: 5,
+		Key:       "new_tag",
+		Color:     "#fff",
+		UserID:    5,
+		ProfileID: 1,
 	})
 	assertTagCount(t, db, 1)
 }
@@ -38,7 +40,7 @@ func TestGQL_CreateTag_fails_tagAlreadyExists(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "existing_tag", Color: "#fff", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "existing_tag", Color: "#fff", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTag{DB: db.DB}
 	_, err := resolver.CreateTag(fake.User(5), "existing_tag", "#fff", nil)
@@ -51,7 +53,7 @@ func TestGQL_CreateTag_fails_tagAlreadyExists_caseInsensitive(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "tag", Color: "#fff", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "tag", Color: "#fff", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTag{DB: db.DB}
 	_, err := resolver.CreateTag(fake.User(5), "Tag", "#fff", nil)
@@ -65,7 +67,7 @@ func TestGQL_CreateTag_succeeds_existingTagForOtherUser(t *testing.T) {
 	defer db.Close()
 	db.User(4)
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "existing_tag", Color: "#fff", UserID: 4})
+	db.Create(&model.TagDefinition{Key: "existing_tag", Color: "#fff", UserID: 4, ProfileID: 1})
 
 	resolver := ResolverForTag{DB: db.DB}
 	_, err := resolver.CreateTag(fake.User(5), "existing_tag", "#xxx", nil)
@@ -73,9 +75,10 @@ func TestGQL_CreateTag_succeeds_existingTagForOtherUser(t *testing.T) {
 	assert.Nil(t, err)
 	assertTagCount(t, db, 2)
 	assertTagExist(t, db, model.TagDefinition{
-		Key:    "existing_tag",
-		Color:  "#xxx",
-		UserID: 5,
+		Key:       "existing_tag",
+		Color:     "#xxx",
+		UserID:    5,
+		ProfileID: 2,
 	})
 }
 
@@ -115,6 +118,7 @@ func TestGQL_CreateTag_withDescription(t *testing.T) {
 		Key:         "project",
 		Color:       "#fff",
 		Description: "Work projects",
+		ProfileID:   1,
 	}
 	require.Equal(t, expected, tag)
 	assertTagExist(t, db, model.TagDefinition{
@@ -122,6 +126,7 @@ func TestGQL_CreateTag_withDescription(t *testing.T) {
 		Color:       "#fff",
 		Description: "Work projects",
 		UserID:      5,
+		ProfileID:   1,
 	})
 	assertTagCount(t, db, 1)
 }
@@ -141,6 +146,7 @@ func TestGQL_CreateTag_withoutDescription_storesEmpty(t *testing.T) {
 		Color:       "#fff",
 		Description: "",
 		UserID:      5,
+		ProfileID:   1,
 	})
 }
 

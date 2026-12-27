@@ -11,12 +11,17 @@ import (
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/profile"
 )
 
 // Stats groups the time spans by tag key.
 func (r *ResolverForStatistics) Stats(ctx context.Context, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) ([]*gqlmodel.RangedStatisticsEntries, error) {
 	if len(ranges) == 0 {
 		return nil, errors.New("ranges may not be empty")
+	}
+	scope, err := profile.Resolve(ctx, r.DB)
+	if err != nil {
+		return nil, err
 	}
 	var variables []interface{}
 	var rangesStrs []string
@@ -62,12 +67,13 @@ FROM dates
 ) as ts on ts.id = tst.time_span_id
 WHERE (key in (?))
   AND (user_id = ?)
+  AND (profile_id IN (?))
   AND (start_user_time <= query_end AND end_user_time >= query_start)
 GROUP BY query_start,
          key,
          string_value;
 `, queryRanges, queryRequire, queryExclude)
-	variables = append(variables, tags, auth.GetUser(ctx).ID)
+	variables = append(variables, tags, auth.GetUser(ctx).ID, scope.IDs)
 
 	var entries []statReturn
 	r.DB.Raw(query, variables...).Scan(&entries)

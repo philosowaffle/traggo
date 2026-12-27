@@ -85,6 +85,7 @@ const dashboardsFor = (user: 'A' | 'B') => [
         __typename: 'Dashboard',
         id: user === 'A' ? 1 : 2,
         name: `${user} dashboard`,
+        profileId: 1,
         ranges: [],
         items: [],
     },
@@ -155,7 +156,7 @@ it('TestResetSession_NewUserNeverSeesPreviousData', async () => {
     }
 });
 
-type TestUser = {id: number; name: string; admin: boolean};
+type TestUser = {id: number; name: string; admin: boolean; lastProfileId?: number | null};
 
 type TestState = {
     user: TestUser | null;
@@ -164,9 +165,9 @@ type TestState = {
     requests: string[];
 };
 
-const makeState = (user: TestUser | null = {id: 1, name: 'A', admin: false}): TestState => ({
+const makeState = (user: TestUser | null = {id: 1, name: 'A', admin: false, lastProfileId: null}): TestState => ({
     user,
-    loginUser: {id: 1, name: 'A', admin: false},
+    loginUser: {id: 1, name: 'A', admin: false, lastProfileId: null},
     savedLocale: DateLocale.German,
     requests: [],
 });
@@ -214,6 +215,9 @@ const createStubLink = (state: TestState) =>
             switch (operation.operationName) {
                 case 'CurrentUser':
                     respond({user: state.user ? {__typename: 'User', ...state.user} : null});
+                    return;
+                case 'Profiles':
+                    respond({profiles: [{__typename: 'Profile', id: 1, name: 'Default', timeSpanCount: 0}]});
                     return;
                 case 'Login':
                     state.user = state.loginUser;

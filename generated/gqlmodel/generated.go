@@ -19,10 +19,11 @@ type Cursor struct {
 }
 
 type Dashboard struct {
-	ID     int               `json:"id"`
-	Name   string            `json:"name"`
-	Items  []*DashboardEntry `json:"items"`
-	Ranges []*NamedDateRange `json:"ranges"`
+	ID        int               `json:"id"`
+	Name      string            `json:"name"`
+	Items     []*DashboardEntry `json:"items"`
+	Ranges    []*NamedDateRange `json:"ranges"`
+	ProfileID int               `json:"profileId"`
 }
 
 type DashboardEntry struct {
@@ -124,10 +125,17 @@ type PagedTimeSpans struct {
 	Cursor    *Cursor     `json:"cursor"`
 }
 
+type Profile struct {
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	TimeSpanCount int    `json:"timeSpanCount"`
+}
+
 type QuickAddTagSet struct {
-	ID   int            `json:"id"`
-	Name string         `json:"name"`
-	Tags []*TimeSpanTag `json:"tags"`
+	ID        int            `json:"id"`
+	Name      string         `json:"name"`
+	Tags      []*TimeSpanTag `json:"tags"`
+	ProfileID int            `json:"profileId"`
 }
 
 type Range struct {
@@ -190,15 +198,17 @@ type TagDefinition struct {
 	Key         string `json:"key"`
 	User        *User  `json:"user"`
 	Usages      int    `json:"usages"`
+	ProfileID   int    `json:"profileId"`
 }
 
 type TimeSpan struct {
-	ID       int            `json:"id"`
-	Start    model.Time     `json:"start"`
-	End      *model.Time    `json:"end,omitempty"`
-	OldStart *model.Time    `json:"oldStart,omitempty"`
-	Tags     []*TimeSpanTag `json:"tags,omitempty"`
-	Note     string         `json:"note"`
+	ID        int            `json:"id"`
+	Start     model.Time     `json:"start"`
+	End       *model.Time    `json:"end,omitempty"`
+	OldStart  *model.Time    `json:"oldStart,omitempty"`
+	Tags      []*TimeSpanTag `json:"tags,omitempty"`
+	Note      string         `json:"note"`
+	ProfileID int            `json:"profileId"`
 }
 
 type TimeSpanTag struct {
@@ -207,9 +217,10 @@ type TimeSpanTag struct {
 }
 
 type User struct {
-	Admin bool   `json:"admin"`
-	ID    int    `json:"id"`
-	Name  string `json:"name"`
+	Admin         bool   `json:"admin"`
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	LastProfileID *int   `json:"lastProfileId,omitempty"`
 }
 
 type UserSettings struct {

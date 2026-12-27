@@ -7,11 +7,16 @@ import (
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/profile"
 )
 
 // TimeSpans returns all time spans for a user
 func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *model.Time, toInclusive *model.Time, cursor *gqlmodel.InputCursor) (*gqlmodel.PagedTimeSpans, error) {
 	user := auth.GetUser(ctx)
+	scope, err := profile.Resolve(ctx, r.DB)
+	if err != nil {
+		return nil, err
+	}
 	cursor = normalize(cursor)
 
 	if cursor.StartID == nil {
@@ -22,7 +27,7 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 		cursor.StartID = &s.ID
 	}
 
-	call := r.DB.Preload("Tags").Where("user_id = ?", user.ID).Not("end_user_time is NULL").Order("start_user_time DESC").Limit(*cursor.PageSize)
+	call := r.DB.Preload("Tags").Where("user_id = ?", user.ID).Where("profile_id IN (?)", scope.IDs).Not("end_user_time is NULL").Order("start_user_time DESC").Limit(*cursor.PageSize)
 	if cursor.Offset != nil && cursor.StartID != nil {
 		call = call.Where("id <= ?", *cursor.StartID).Offset(*cursor.Offset)
 	}

@@ -19,6 +19,7 @@ func Test_Update_withoutEnd(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            1,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		OffsetUTC:     7200,
@@ -31,17 +32,19 @@ func Test_Update_withoutEnd(t *testing.T) {
 
 	require.Nil(t, err)
 	expected := &gqlmodel.TimeSpan{
-		ID:       1,
-		Start:    test.ModelTime("2019-06-10T19:30:00+02:00"),
-		OldStart: test.ModelTimeP("2019-06-10T18:30:00+02:00"),
-		Tags:     []*gqlmodel.TimeSpanTag{},
-		Note:     "",
+		ID:        1,
+		Start:     test.ModelTime("2019-06-10T19:30:00+02:00"),
+		OldStart:  test.ModelTimeP("2019-06-10T18:30:00+02:00"),
+		Tags:      []*gqlmodel.TimeSpanTag{},
+		Note:      "",
+		ProfileID: 1,
 	}
 	require.Equal(t, expected, timeSpan)
 	assertTimeSpanCount(t, db, 1)
 	assertTimeSpanExist(t, db, model.TimeSpan{
 		ID:            1,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T19:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T17:30:00Z"),
 		OffsetUTC:     7200,
@@ -58,6 +61,7 @@ func Test_Update(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		OffsetUTC:     7200,
@@ -72,18 +76,20 @@ func Test_Update(t *testing.T) {
 	log.Debug().Msg("oops")
 	require.Nil(t, err)
 	expected := &gqlmodel.TimeSpan{
-		ID:       3,
-		Start:    test.ModelTime("2019-06-10T18:30:00+02:00"),
-		OldStart: test.ModelTimeP("2019-06-10T18:30:00+02:00"),
-		End:      test.ModelTimeP("2019-06-10T20:30:00+02:00"),
-		Tags:     []*gqlmodel.TimeSpanTag{},
-		Note:     note,
+		ID:        3,
+		Start:     test.ModelTime("2019-06-10T18:30:00+02:00"),
+		OldStart:  test.ModelTimeP("2019-06-10T18:30:00+02:00"),
+		End:       test.ModelTimeP("2019-06-10T20:30:00+02:00"),
+		Tags:      []*gqlmodel.TimeSpanTag{},
+		Note:      note,
+		ProfileID: 1,
 	}
 	require.Equal(t, expected, timeSpan)
 	assertTimeSpanCount(t, db, 1)
 	assertTimeSpanExist(t, db, model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T20:30:00Z"),
@@ -101,6 +107,7 @@ func Test_Update_fail_endBeforeStart(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -124,6 +131,7 @@ func Test_Update_fail_notExistingTag(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -141,6 +149,7 @@ func Test_Update_fail_notExistingTag(t *testing.T) {
 	assertTimeSpanExist(t, db, model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -157,6 +166,7 @@ func Test_Update_withTag(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T19:30:00Z"),
@@ -164,7 +174,7 @@ func Test_Update_withTag(t *testing.T) {
 		OffsetUTC:     7200,
 		Tags:          []model.TimeSpanTag{},
 	})
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -175,6 +185,7 @@ func Test_Update_withTag(t *testing.T) {
 	assertTimeSpanExist(t, db, model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T19:30:00Z"),
@@ -193,6 +204,7 @@ func Test_Update_fail_tagAddedMultipleTimes(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -200,7 +212,7 @@ func Test_Update_fail_tagAddedMultipleTimes(t *testing.T) {
 		OffsetUTC:     7200,
 		Tags:          []model.TimeSpanTag{},
 	})
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -214,7 +226,7 @@ func Test_Update_fail_notExisting(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -232,6 +244,7 @@ func Test_Update_fail_noPermission(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -240,7 +253,7 @@ func Test_Update_fail_noPermission(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),

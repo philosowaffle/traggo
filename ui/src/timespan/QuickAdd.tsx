@@ -19,8 +19,10 @@ import {InputTag} from '../tag/tagSelectorEntry';
 import {inUserTz} from './timeutils';
 import {QUICK_ADD_WINDOW, QuickAddSet, topTagSets} from './quickadd';
 import {toCustomItems, visibleCustomItems} from './customQuickAdd';
+import {useProfile} from '../provider/profile';
 
 export const QuickAdd: React.FC = () => {
+    const {active} = useProfile();
     const recentResult = useQuery<RecentTimeSpansQuery, RecentTimeSpansQueryVariables>(gqlTimeSpan.RecentTimeSpans, {
         variables: {cursor: {pageSize: QUICK_ADD_WINDOW}},
         fetchPolicy: 'cache-and-network',
@@ -83,7 +85,7 @@ export const QuickAdd: React.FC = () => {
             });
     };
 
-    if (sets.length === 0 && custom.length === 0) {
+    if (active === 'all' || (sets.length === 0 && custom.length === 0)) {
         return null;
     }
 

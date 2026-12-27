@@ -8,6 +8,7 @@ const timer = (start: string, end: string | null = null): Tracker => ({
     end,
     oldStart: null,
     note: '',
+    profileId: 1,
     tags: [],
 });
 

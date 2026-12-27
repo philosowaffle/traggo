@@ -26,18 +26,34 @@ type Database struct {
 // User creates a user
 func (d *Database) User(id int) *UserWithDatabase {
 	user := d.NewUser(id, fmt.Sprint("test", id), false)
+	profile, err := database.EnsureDefaultProfile(d.DB, user.ID)
+	assert.Nil(d.t, err)
 	return &UserWithDatabase{
-		User: user,
-		DB:   d.DB,
-		t:    d.t,
+		User:    user,
+		Profile: profile,
+		DB:      d.DB,
+		t:       d.t,
 	}
 }
 
 // UserWithDatabase wraps gorm.DB and provides helper methods
 type UserWithDatabase struct {
-	User model.User
+	User    model.User
+	Profile model.Profile
 	*gorm.DB
 	t assert.TestingT
+}
+
+// InProfile returns a helper for another profile of the same user.
+func (d *UserWithDatabase) InProfile(name string) *UserWithDatabase {
+	profile := model.Profile{UserID: d.User.ID, Name: name}
+	assert.Nil(d.t, d.DB.Create(&profile).Error)
+	return &UserWithDatabase{
+		User:    d.User,
+		Profile: profile,
+		DB:      d.DB,
+		t:       d.t,
+	}
 }
 
 // NewDevice creates a device.
@@ -58,8 +74,9 @@ func (d *UserWithDatabase) NewDevice(id int, rawToken string, name string) model
 // NewTagDefinition creates a tag definition.
 func (d *UserWithDatabase) NewTagDefinition(key string) model.TagDefinition {
 	tagDefinition := model.TagDefinition{
-		UserID: d.User.ID,
-		Key:    key,
+		UserID:    d.User.ID,
+		ProfileID: d.Profile.ID,
+		Key:       key,
 	}
 	d.Create(&tagDefinition)
 	return tagDefinition
@@ -99,6 +116,8 @@ func (d *Database) NewUserPass(id int, name string, pass []byte, admin bool) mod
 		Admin: admin,
 	}
 	d.Create(&user)
+	_, err := database.EnsureDefaultProfile(d.DB, user.ID)
+	assert.Nil(d.t, err)
 	return user
 }
 
@@ -116,6 +135,7 @@ func (d *UserWithDatabase) AssertExists(exist bool) *UserWithDatabase {
 func (d *UserWithDatabase) RunningTimeSpan(from string) *TimeSpanWithDatabase {
 	timeSpan := model.TimeSpan{
 		UserID:        d.User.ID,
+		ProfileID:     d.Profile.ID,
 		StartUserTime: ModelTime(from).OmitTimeZone(),
 		StartUTC:      ModelTime(from).UTC(),
 	}
@@ -133,8 +153,9 @@ func (d *UserWithDatabase) RunningTimeSpan(from string) *TimeSpanWithDatabase {
 // Dashboard adds a dashboard.
 func (d *UserWithDatabase) Dashboard(name string) *DashboardWithDatabase {
 	dashboard := model.Dashboard{
-		UserID: d.User.ID,
-		Name:   name,
+		UserID:    d.User.ID,
+		ProfileID: d.Profile.ID,
+		Name:      name,
 	}
 
 	d.DB.Create(&dashboard)
@@ -150,8 +171,9 @@ func (d *UserWithDatabase) Dashboard(name string) *DashboardWithDatabase {
 // QuickAddTagSet adds a quick-add tag set.
 func (d *UserWithDatabase) QuickAddTagSet(name string, tags ...model.QuickAddTagSetTag) *QuickAddTagSetWithDatabase {
 	set := model.QuickAddTagSet{
-		UserID: d.User.ID,
-		Name:   name,
+		UserID:    d.User.ID,
+		ProfileID: d.Profile.ID,
+		Name:      name,
 	}
 	d.DB.Create(&set)
 	for i := range tags {

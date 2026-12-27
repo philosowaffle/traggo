@@ -29,8 +29,9 @@ func TestUpdate_withKey(t *testing.T) {
 	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTagName, "#abc", nil)
 	require.NoError(t, err)
 	require.Equal(t, &gqlmodel.TagDefinition{
-		Color: "#abc",
-		Key:   "mega",
+		Color:     "#abc",
+		Key:       "mega",
+		ProfileID: left.Profile.ID,
 	}, tag)
 	left.AssertHasTagDefinition("coolio", false).AssertHasTagDefinition("mega", true)
 	right.AssertHasTagDefinition("coolio", true).AssertHasTagDefinition("mega", false)
@@ -70,8 +71,9 @@ func TestUpdate_lowercases(t *testing.T) {
 	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newTagName, "#abc", nil)
 	require.NoError(t, err)
 	require.Equal(t, &gqlmodel.TagDefinition{
-		Color: "#abc",
-		Key:   "mega",
+		Color:     "#abc",
+		Key:       "mega",
+		ProfileID: user.Profile.ID,
 	}, tag)
 	user.AssertHasTagDefinition("coolio", false).AssertHasTagDefinition("mega", true)
 	ts.AssertHasTag("mega", "mama", true).AssertHasTag("coolio", "mama", false)
@@ -105,8 +107,9 @@ func TestUpdate_withoutKey(t *testing.T) {
 	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", nil, "#abc", nil)
 	require.NoError(t, err)
 	assert.Equal(t, &gqlmodel.TagDefinition{
-		Color: "#abc",
-		Key:   "coolio",
+		Color:     "#abc",
+		Key:       "coolio",
+		ProfileID: left.Profile.ID,
 	}, tag)
 }
 
@@ -182,7 +185,7 @@ func TestUpdate_description_keepsWhenOmittedAcrossRename(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	user := db.User(5)
-	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep me", UserID: user.User.ID})
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep me", UserID: user.User.ID, ProfileID: user.Profile.ID})
 
 	resolver := ResolverForTag{DB: db.DB}
 	newKey := "mega"
@@ -192,6 +195,7 @@ func TestUpdate_description_keepsWhenOmittedAcrossRename(t *testing.T) {
 		Color:       "#abc",
 		Key:         "mega",
 		Description: "keep me",
+		ProfileID:   user.Profile.ID,
 	}, tag)
 
 	found := model.TagDefinition{}
@@ -203,7 +207,7 @@ func TestUpdate_description_setsAndClears(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	user := db.User(5)
-	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "old", UserID: user.User.ID})
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "old", UserID: user.User.ID, ProfileID: user.Profile.ID})
 
 	resolver := ResolverForTag{DB: db.DB}
 	description := "  new description  "
@@ -228,7 +232,7 @@ func TestUpdate_description_tooLongLeavesRowUnchanged(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	user := db.User(5)
-	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep", UserID: user.User.ID})
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep", UserID: user.User.ID, ProfileID: user.Profile.ID})
 
 	resolver := ResolverForTag{DB: db.DB}
 	description := strings.Repeat("é", 256)
@@ -246,8 +250,8 @@ func TestUpdate_description_crossUserIsolation(t *testing.T) {
 	defer db.Close()
 	userA := db.User(5)
 	userB := db.User(2)
-	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "A desc", UserID: userA.User.ID})
-	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "B desc", UserID: userB.User.ID})
+	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "A desc", UserID: userA.User.ID, ProfileID: userA.Profile.ID})
+	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "B desc", UserID: userB.User.ID, ProfileID: userB.Profile.ID})
 
 	resolver := ResolverForTag{DB: db.DB}
 	description := "changed by A"

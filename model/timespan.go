@@ -11,8 +11,17 @@ type TimeSpan struct {
 	EndUserTime   *time.Time
 	OffsetUTC     int
 	UserID        int `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`
+	ProfileID     int `gorm:"type:int REFERENCES profiles(id) ON DELETE CASCADE"`
 	Tags          []TimeSpanTag
 	Note          string
+}
+
+// BeforeCreate rejects time spans without a profile.
+func (t *TimeSpan) BeforeCreate() error {
+	if t.ProfileID == 0 {
+		return errProfileRequired
+	}
+	return nil
 }
 
 // TimeSpanTag is a tag for a time range

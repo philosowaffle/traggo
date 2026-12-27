@@ -6,10 +6,14 @@ import {TrackersQuery, TagsQuery} from '../gql/__generated__';
 import {TimeSpan} from './TimeSpan';
 import {toTimeSpanProps} from './timespanutils';
 import {Typography} from '@mui/material';
+import {profileHeaders} from '../provider/profileHeader';
 
 export const ActiveTrackers = () => {
     const trackersResult = useQuery<TrackersQuery>(gqlTimeSpan.Trackers, {fetchPolicy: 'cache-and-network'});
-    const tagsResult = useQuery<TagsQuery>(gqlTag.Tags, {fetchPolicy: 'cache-and-network'});
+    const tagsResult = useQuery<TagsQuery>(gqlTag.Tags, {
+        context: {headers: profileHeaders('all')},
+        fetchPolicy: 'no-cache',
+    });
     const values = React.useMemo(() => {
         if (
             trackersResult.error ||

@@ -6,6 +6,7 @@ export const SuggestTag = gql`
             color
             description
             key
+            profileId
         }
     }
 `;
@@ -17,6 +18,7 @@ export const Tags = gql`
             description
             key
             usages
+            profileId
         }
     }
 `;
@@ -32,6 +34,7 @@ export const AddTag = gql`
             color
             description
             key
+            profileId
         }
     }
 `;
@@ -42,6 +45,7 @@ export const UpdateTag = gql`
             color
             description
             key
+            profileId
         }
     }
 `;
@@ -51,6 +55,7 @@ export const RemoveTag = gql`
         removeTag(key: $key) {
             color
             key
+            profileId
         }
     }
 `;

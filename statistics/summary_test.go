@@ -232,6 +232,7 @@ func ts(start string, d time.Duration, tags ...model.TimeSpanTag) model.TimeSpan
 		StartUserTime: test.Time(start),
 		EndUserTime:   &end,
 		UserID:        1,
+		ProfileID:     1,
 		Tags:          tags,
 	}
 }

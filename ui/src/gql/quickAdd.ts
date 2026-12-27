@@ -4,6 +4,7 @@ const quickAddTagSetFields = gql`
     fragment QuickAddTagSetFields on QuickAddTagSet {
         id
         name
+        profileId
         tags {
             key
             value

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jinzhu/copier"
+	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -21,8 +21,20 @@ func (r *ResolverForUser) CreateUser(ctx context.Context, name string, pass stri
 		return nil, fmt.Errorf("user with name '%s' does already exist", newUser.Name)
 	}
 
-	create := r.DB.Create(&newUser)
-	gqlUser := &gqlmodel.User{}
-	copier.Copy(gqlUser, newUser)
-	return gqlUser, create.Error
+	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	if err := tx.Create(&newUser).Error; err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	if _, err := database.EnsureDefaultProfile(tx, newUser.ID); err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	if err := tx.Commit().Error; err != nil {
+		return nil, err
+	}
+	return toExternal(newUser), nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -24,7 +23,5 @@ func (r *ResolverForUser) UpdateUser(ctx context.Context, id int, name string, p
 	}
 
 	update := r.DB.Save(user)
-	gqlUser := &gqlmodel.User{}
-	copier.Copy(gqlUser, user)
-	return gqlUser, update.Error
+	return toExternal(user), update.Error
 }

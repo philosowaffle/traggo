@@ -9,6 +9,7 @@ import {useQuery} from '@apollo/client';
 import {SuggestTagValueQuery, SuggestTagValueQueryVariables} from '../gql/__generated__';
 import * as gqlTags from '../gql/tags';
 import {TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
+import {profileHeaders} from '../provider/profileHeader';
 
 export interface TagValueEditorProps {
     anchorEl: HTMLElement | null;
@@ -16,6 +17,7 @@ export interface TagValueEditorProps {
     onSave: (value: string) => Promise<void>;
     onDelete?: () => Promise<void>;
     onClose: () => void;
+    profileId?: number;
 }
 
 const errorMessage = (error: unknown, fallback: string): string => {
@@ -31,7 +33,7 @@ const errorMessage = (error: unknown, fallback: string): string => {
     return fallback;
 };
 
-export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, onSave, onDelete, onClose}) => {
+export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, onSave, onDelete, onClose, profileId}) => {
     const open = !!anchorEl;
     const [value, setValue] = React.useState(entry.value);
     const [error, setError] = React.useState('');
@@ -40,6 +42,7 @@ export const TagValueEditor: React.FC<TagValueEditorProps> = ({anchorEl, entry, 
 
     const valueResult = useQuery<SuggestTagValueQuery, SuggestTagValueQueryVariables>(gqlTags.SuggestTagValue, {
         variables: {tag: entry.tag.key, query: value},
+        context: profileId === undefined ? undefined : {headers: profileHeaders(profileId)},
         skip: !open,
         fetchPolicy: 'no-cache',
     });

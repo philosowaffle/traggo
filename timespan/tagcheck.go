@@ -8,8 +8,8 @@ import (
 	"github.com/philosowaffle/traggo/model"
 )
 
-// TagsExist rejects unknown tag keys and duplicate tag keys for a user.
-func TagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {
+// TagsExist rejects unknown tag keys and duplicate tag keys for a profile.
+func TagsExist(db *gorm.DB, profileID int, tags []model.TimeSpanTag) error {
 	existingTags := make(map[string]struct{})
 
 	for _, tag := range tags {
@@ -17,7 +17,7 @@ func TagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {
 			return fmt.Errorf("tag '%s' is present multiple times", tag.Key)
 		}
 
-		if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("user_id = ?", userID).Find(new(model.TagDefinition)).RecordNotFound() {
+		if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("profile_id = ?", profileID).Find(new(model.TagDefinition)).RecordNotFound() {
 			return fmt.Errorf("tag '%s' does not exist", tag.Key)
 		}
 

@@ -23,6 +23,7 @@ import (
 	"github.com/jinzhu/gorm"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/config"
+	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/user/password"
@@ -230,7 +231,19 @@ func (h *Handler) findOrCreateUser(claims map[string]interface{}) (*model.User, 
 			Pass:  password.CreatePassword(randomString(), h.passStrength),
 			Admin: admin,
 		}
-		if err := h.db.Create(user).Error; err != nil {
+		tx := h.db.Begin()
+		if tx.Error != nil {
+			return nil, fmt.Errorf("unable to create user: %w", tx.Error)
+		}
+		if err := tx.Create(user).Error; err != nil {
+			tx.Rollback()
+			return nil, fmt.Errorf("unable to create user: %w", err)
+		}
+		if _, err := database.EnsureDefaultProfile(tx, user.ID); err != nil {
+			tx.Rollback()
+			return nil, fmt.Errorf("unable to create default profile: %w", err)
+		}
+		if err := tx.Commit().Error; err != nil {
 			return nil, fmt.Errorf("unable to create user: %w", err)
 		}
 		log.Info().Str("username", name).Bool("admin", admin).Msg("OIDC: created user")

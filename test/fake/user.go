@@ -20,3 +20,8 @@ func UserWithPerm(id int, admin bool) context.Context {
 		Admin: admin,
 	})
 }
+
+// UserInProfile create a context with a fake user and X-Traggo-Profile header.
+func UserInProfile(id int, header string) context.Context {
+	return auth.WithProfileHeader(UserWithPerm(id, true), header)
+}

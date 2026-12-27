@@ -9,9 +9,9 @@ import {TagSelectorEntry, toTagSelectorEntry} from './tagSelectorEntry';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const tags: TagSelectorEntry['tag'][] = [
-    {__typename: 'TagDefinition', key: 'a', color: 'red', description: ''},
-    {__typename: 'TagDefinition', key: 'b', color: 'green', description: ''},
-    {__typename: 'TagDefinition', key: 'c', color: 'blue', description: ''},
+    {__typename: 'TagDefinition', key: 'a', color: 'red', description: '', profileId: 1},
+    {__typename: 'TagDefinition', key: 'b', color: 'green', description: '', profileId: 1},
+    {__typename: 'TagDefinition', key: 'c', color: 'blue', description: '', profileId: 1},
 ];
 
 const entries = (): TagSelectorEntry[] =>
@@ -181,8 +181,8 @@ it('preserves typed draft text when opening and cancelling the editor', async ()
 
 it('shows a description under a suggestion only when non-empty', async () => {
     const suggestionTags: TagSelectorEntry['tag'][] = [
-        {__typename: 'TagDefinition', key: 'alpha', color: 'red', description: 'Use for alpha work'},
-        {__typename: 'TagDefinition', key: 'beta', color: 'green', description: ''},
+        {__typename: 'TagDefinition', key: 'alpha', color: 'red', description: 'Use for alpha work', profileId: 1},
+        {__typename: 'TagDefinition', key: 'beta', color: 'green', description: '', profileId: 1},
     ];
     const {container, unmount} = mount(suggestionTags, []);
     try {

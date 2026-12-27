@@ -18,6 +18,7 @@ func TestCopy_noPermission(t *testing.T) {
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -25,7 +26,7 @@ func TestCopy_noPermission(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.CopyTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -38,10 +39,11 @@ func TestCopy_noPermission(t *testing.T) {
 func TestCopy(t *testing.T) {
 	db := test.InMemoryDB(t)
 	db.User(3)
-	db.Create(&model.TagDefinition{Key: "test", UserID: 3})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 3, ProfileID: 1})
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
@@ -65,7 +67,8 @@ func TestCopy(t *testing.T) {
 		Tags: []*gqlmodel.TimeSpanTag{
 			{Key: "test"},
 		},
-		Note: "A special note",
+		Note:      "A special note",
+		ProfileID: 1,
 	}
 
 	require.Equal(t, expected, timeSpan)
@@ -74,6 +77,7 @@ func TestCopy(t *testing.T) {
 	assertTimeSpanExist(t, db, model.TimeSpan{
 		ID:            4,
 		UserID:        3,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-15T10:30:00Z"),
 		StartUTC:      test.Time("2019-06-15T08:30:00Z"),
 		EndUserTime:   nil,
@@ -92,7 +96,7 @@ func TestCopy_notFound(t *testing.T) {
 	db.User(2)
 	db.User(5)
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.CopyTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),

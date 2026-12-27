@@ -29,10 +29,11 @@ func TestEntries(t *testing.T) {
 	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard")
 	require.NoError(t, err)
 	expectAdded := &gqlmodel.Dashboard{
-		ID:     1,
-		Name:   "cool dashboard",
-		Ranges: []*gqlmodel.NamedDateRange{},
-		Items:  []*gqlmodel.DashboardEntry{},
+		ID:        1,
+		Name:      "cool dashboard",
+		ProfileID: 1,
+		Ranges:    []*gqlmodel.NamedDateRange{},
+		Items:     []*gqlmodel.DashboardEntry{},
 	}
 	require.Equal(t, expectAdded, dashboard)
 

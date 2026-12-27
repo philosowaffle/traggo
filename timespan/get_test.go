@@ -16,6 +16,7 @@ var (
 	timeSpan1 = &model.TimeSpan{
 		ID:            1,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:40:00Z"),
 		StartUTC:      test.Time("2019-06-10T18:30:00Z"),
@@ -34,10 +35,12 @@ var (
 			{Key: "test"},
 			{Key: "test2"},
 		},
+		ProfileID: 1,
 	}
 	timeSpan2 = &model.TimeSpan{
 		ID:            2,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:40:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:50:00Z"),
 		StartUTC:      test.Time("2019-06-10T18:40:00Z"),
@@ -56,10 +59,12 @@ var (
 			{Key: "test"},
 			{Key: "test2"},
 		},
+		ProfileID: 1,
 	}
 	timeSpan3 = &model.TimeSpan{
 		ID:            3,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:50:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T19:00:00Z"),
 		StartUTC:      test.Time("2019-06-10T18:50:00Z"),
@@ -78,10 +83,12 @@ var (
 			{Key: "test"},
 			{Key: "test2"},
 		},
+		ProfileID: 1,
 	}
 	timeSpan4 = &model.TimeSpan{
 		ID:            4,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-10T18:00:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T19:00:00Z"),
 		StartUTC:      test.Time("2019-06-10T18:00:00Z"),
@@ -100,10 +107,12 @@ var (
 			{Key: "test"},
 			{Key: "test2"},
 		},
+		ProfileID: 1,
 	}
 	runningTimeSpan = &model.TimeSpan{
 		ID:            5,
 		UserID:        5,
+		ProfileID:     1,
 		StartUserTime: test.Time("2019-06-11T18:00:00Z"),
 		StartUTC:      test.Time("2019-06-11T18:00:00Z"),
 		EndUserTime:   nil,
@@ -122,10 +131,12 @@ var (
 			{Key: "test"},
 			{Key: "test2"},
 		},
+		ProfileID: 1,
 	}
 	timeSpanOtherUser = &model.TimeSpan{
 		ID:            6,
 		UserID:        2,
+		ProfileID:     2,
 		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
 		EndUserTime:   test.TimeP("2019-06-10T18:40:00Z"),
 		StartUTC:      test.Time("2019-06-10T18:30:00Z"),
@@ -262,6 +273,7 @@ func TestGet(t *testing.T) {
 func TestGet_fail_toBeforeStart(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
+	db.User(5)
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpans, err := resolver.TimeSpans(fake.User(5), test.ModelTimeP("2019-06-10T18:30:00+02:00"),

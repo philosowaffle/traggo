@@ -74,6 +74,16 @@ When `TRAGGO_OIDC_DISABLE_PASSWORD_LOGIN=true`, the `login` mutation fails with 
 
 All data is scoped to the token's user. The `users` query is admin-only.
 
+### Profiles
+
+Time spans, tag definitions, dashboards and quick-add sets belong to one **profile** within the user account. Select the profile for each request with the `X-Traggo-Profile` header:
+
+```text
+X-Traggo-Profile: 2
+```
+
+Use `X-Traggo-Profile: all` to read across every profile (list, calendar and totals only; creating time requires a single profile). When the header is missing, the server uses the user's oldest profile, so existing scripts keep working unchanged. Query `profiles { id name timeSpanCount }` to discover profile ids, and use the `createProfile`, `updateProfile`, `removeProfile`, `moveProfileTimeSpans` and `setLastProfile` mutations to manage them. Running timers are returned from every profile regardless of the header, each with its `profileId`. See [Profiles](./terminology.md#profile).
+
 ## Examples
 
 The examples assume `curl` and `jq` are installed and that Traggo is running at `http://localhost:3030` with a fresh database, so the default `admin` / `admin` account exists. Run the blocks in order in one shell session; only change `TRAGGO_URL` if your instance lives elsewhere.
@@ -118,7 +128,7 @@ List tags:
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
   -H "Authorization: traggo $TOKEN" \
-  -d '{"query": "{ tags { key color description usages } }"}' | jq .
+  -d '{"query": "{ tags { key color description usages profileId } }"}' | jq .
 ```
 
 Start a timer with the tag and capture its id:

@@ -8,7 +8,7 @@ import {TagSelectorEntry} from './tagSelectorEntry';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const entry = (): TagSelectorEntry => ({
-    tag: {__typename: 'TagDefinition', key: 'project', color: 'red', description: ''},
+    tag: {__typename: 'TagDefinition', key: 'project', color: 'red', description: '', profileId: 1},
     value: 'old',
 });
 

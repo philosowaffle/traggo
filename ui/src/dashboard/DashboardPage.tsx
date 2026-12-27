@@ -26,6 +26,8 @@ import {useSnackbar} from 'notistack';
 import {DateRanges} from './DateRanges';
 import {Range} from '../utils/range';
 import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
+import {useProfile} from '../provider/profile';
+import {ChooseProfile} from '../common/ChooseProfile';
 
 enum ViewType {
     Mobile = 'mobile',
@@ -84,6 +86,7 @@ const newEntry = (): DashboardItem => {
 };
 
 export const DashboardPage: React.FC = () => {
+    const {active} = useProfile();
     const {id} = useParams<{id: string}>();
     const [addRef, setAddRef] = React.useState<null | HTMLElement>(null);
     const endRef = React.useRef<null | HTMLDivElement>(null);
@@ -111,6 +114,9 @@ export const DashboardPage: React.FC = () => {
             ref.scrollIntoView({behavior: 'smooth'});
         }
     }, []);
+    if (active === 'all') {
+        return <ChooseProfile />;
+    }
     if (loading) {
         return <CenteredSpinner />;
     }

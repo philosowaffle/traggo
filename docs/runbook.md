@@ -98,6 +98,7 @@ cd ui && yarn start
 ### Database options
 
 - **SQLite (supported default):** `TRAGGO_DATABASE_DIALECT=sqlite3`, default `TRAGGO_DATABASE_CONNECTION=data/traggo.db`. The connection value can be a file path or a SQLite DSN (`.env.development` uses `file::memory:?mode=memory&cache=shared`). The parent directory is created automatically for SQLite. SQLite is forced to one connection with `PRAGMA foreign_keys = ON`.
+- **Profiles on upgrade:** no manual step is needed. Existing rows are attached to a `Default` profile; the first startup after upgrading may take longer on large databases while the backfill runs. Back up the database as usual before upgrading.
 - **PostgreSQL / MySQL / MariaDB:** `postgres` and `mysql` are accepted dialect values with DSN connection strings (examples are in `.env.sample`: Postgres `host=127.0.0.1 port=5432 user=traggo password=traggo dbname=traggo sslmode=disable`; MySQL `traggo:traggo@tcp(127.0.0.1:3306)/traggo?charset=utf8mb4&parseTime=true&loc=UTC`). Fresh-database startup, admin login, and tag/timespan CRUD are covered by the env-gated smoke test (`test/integration/smoke_test.go`) and the CI `db-smoke` job (`postgres:16` and `mariadb:11.4`). Limitations: statistics queries remain SQLite-only (`julianday`/CTEs in `statistics/summary.go`, ADR 002), the regular unit tests run on SQLite, the MySQL driver requires MySQL ≥ 8.0 or MariaDB ≥ 10.11, and Oracle MySQL 8 may still hit error 1093 in `replaceTimeSpanTags` (CI targets MariaDB 11.4). Use SQLite for the full feature set; Postgres/MySQL are smoke-tested for startup and core tag/timespan CRUD.
 - **In-memory (development):** the tracked `.env.development` sets `file::memory:?mode=memory&cache=shared`.
 
@@ -107,7 +108,7 @@ cd ui && yarn start
 go run ./hack/datagen -from now/d -to now
 ```
 
-`hack/datagen` is a standalone seeder (not wired into the Makefile). It creates a SQLite file named `data.db` in the current directory with an `admin` / `admin` user, tag definitions and random time spans between `-from` and `-to` (defaults `now/y` and `now`). Run the app against it with `TRAGGO_DATABASE_CONNECTION=data.db go run .`. Delete `data.db` to reset; rerunning against an existing `data.db` fails on the unique admin username (the create panics). `*.db` and `data/` are now in `.gitignore`.
+`hack/datagen` is a standalone seeder (not wired into the Makefile). It creates a SQLite file named `data.db` in the current directory with an `admin` / `admin` user, its `Default` profile, tag definitions and random time spans between `-from` and `-to` (defaults `now/y` and `now`). Run the app against it with `TRAGGO_DATABASE_CONNECTION=data.db go run .`. Delete `data.db` to reset; rerunning against an existing `data.db` fails on the unique admin username (the create panics). `*.db` and `data/` are now in `.gitignore`.
 
 ### What is currently broken or unverified
 

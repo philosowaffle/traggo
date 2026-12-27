@@ -5,6 +5,7 @@ export const Dashboards = gql`
         dashboards {
             id
             name
+            profileId
             ranges {
                 id
                 name

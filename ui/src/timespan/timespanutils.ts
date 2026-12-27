@@ -5,13 +5,14 @@ import {TimeSpanProps} from './TimeSpan';
 
 export const toTimeSpanProps = (timers: Tracker[], tags: Tag[]): TimeSpanProps[] => {
     return [...timers].map((timer) => {
-        const tagEntries = toTagSelectorEntry(tags, timer.tags || []);
+        const tagEntries = toTagSelectorEntry(tags, timer.tags || [], timer.profileId);
         const range: TimeSpanProps['range'] = {from: moment.parseZone(timer.start)};
         if (timer.end) {
             range.to = moment.parseZone(timer.end);
         }
         return {
             id: timer.id,
+            profileId: timer.profileId,
             range: {
                 ...range,
                 oldFrom: timer.oldStart ? moment(timer.oldStart) : undefined,

@@ -40,6 +40,7 @@ import {
 } from '../../gql/utils';
 import {timeRunningCalendar} from '../timeutils';
 import {stripTypename} from '../../utils/strip';
+import {useProfile} from '../../provider/profile';
 
 const toMoment = (date: Date): moment.Moment => {
     return moment(date).tz('utc');
@@ -56,6 +57,7 @@ const StartTimerId = '-1';
 
 export const CalendarPage: React.FC = () => {
     const apollo = useApolloClient();
+    const {active} = useProfile();
     const theme = useTheme();
     const timeSpansResult = useQuery<TimeSpansInRangeQuery, TimeSpansInRangeQueryVariables>(gqlTimeSpan.TimeSpansInRange, {
         variables: {
@@ -165,6 +167,9 @@ export const CalendarPage: React.FC = () => {
         });
     };
     const onSelect: CalendarOptions['select'] = (data) => {
+        if (active === 'all') {
+            return;
+        }
         addTimeSpan({
             variables: {
                 start: moment(data.start).format(),
@@ -177,6 +182,9 @@ export const CalendarPage: React.FC = () => {
     const onClick: CalendarOptions['eventClick'] = (data) => {
         data.jsEvent.preventDefault();
         if (data.event.id === StartTimerId) {
+            if (active === 'all') {
+                return;
+            }
             startTimer({variables: {start: moment().format(), tags: [], note: ''}}).then(() => {
                 setCurrentDate(moment());
             });
@@ -185,7 +193,7 @@ export const CalendarPage: React.FC = () => {
 
         setSelected({data: data.event.extendedProps.ts, selected: data.jsEvent.target as HTMLElement});
     };
-    if (trackersResult.data && !(trackersResult.data.timers || []).length) {
+    if (active !== 'all' && trackersResult.data && !(trackersResult.data.timers || []).length) {
         const startTimerEvent: EventInput = {
             start: currentDate.toDate(),
             end: moment(currentDate).add(15, 'minute').toDate(),
@@ -224,7 +232,7 @@ export const CalendarPage: React.FC = () => {
                     editable={true}
                     events={values}
                     allDaySlot={false}
-                    selectable={true}
+                    selectable={active !== 'all'}
                     selectMirror={true}
                     handleWindowResize={true}
                     height={'parent'}
@@ -289,9 +297,11 @@ export const CalendarPage: React.FC = () => {
                                     from: moment(selected.data!.start),
                                     to: selected.data!.end ? moment(selected.data!.end) : undefined,
                                 }}
+                                profileId={selected.data!.profileId}
                                 initialTags={toTagSelectorEntry(
                                     tagsResult.data!.tags!,
-                                    selected.data!.tags!.map((tag) => ({key: tag.key, value: tag.value}))
+                                    selected.data!.tags!.map((tag) => ({key: tag.key, value: tag.value})),
+                                    selected.data!.profileId
                                 )}
                                 note={selected.data!.note}
                                 dateSelectorOpen={setIgnore}

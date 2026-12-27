@@ -34,6 +34,9 @@ import {LogoutMutation, VersionQuery, CurrentUserQuery, DashboardsQuery} from '.
 import * as gqlDashboard from '../gql/dashboard';
 import {Dashboard} from '../gql/types';
 import makeStyles from '@mui/styles/makeStyles';
+import Select from '@mui/material/Select';
+import ProfileIcon from '@mui/icons-material/AccountBox';
+import {useProfile} from '../provider/profile';
 
 const drawerWidth = 240;
 
@@ -102,6 +105,7 @@ const routerLink = (to: string): any => {
 const staticPageTitles: Array<{path: string; title: string}> = [
     {path: '/timesheet/list', title: 'Timesheet / List'},
     {path: '/timesheet/calendar', title: 'Timesheet / Calendar'},
+    {path: '/user/profiles', title: 'User / Profiles'},
     {path: '/user/settings', title: 'User / Settings'},
     {path: '/user/devices', title: 'User / Devices'},
     {path: '/user/tags', title: 'User / Tags'},
@@ -134,6 +138,7 @@ export const Page: React.FC<React.PropsWithChildren> = ({children}) => {
     const {data: {version = gqlVersion.VersionDefault.version} = gqlVersion.VersionDefault} = useQuery<VersionQuery>(
         gqlVersion.Version
     );
+    const {active, profiles, switchTo} = useProfile();
     const dashboardsQuery = useQuery<DashboardsQuery>(gqlDashboard.Dashboards);
     const dashboards = (dashboardsQuery.data && dashboardsQuery.data.dashboards) || [];
 
@@ -158,26 +163,53 @@ export const Page: React.FC<React.PropsWithChildren> = ({children}) => {
                 </HrefLink>
             </div>
             <Divider />
-            <List subheader={<ListSubheader>Dashboards</ListSubheader>} dense={true}>
-                {dashboards.map(({id, name}) => (
-                    <ListItem key={id} button component={routerLink(`/dashboard/${id}/${encodeURIComponent(name)}`)}>
-                        <ListItemIcon>
-                            <DashboardIcon />
-                        </ListItemIcon>
-                        <ListItemText primary={name} />
+            {profiles.length >= 2 ? (
+                <List dense={true} data-testid="profile-switcher">
+                    <ListItem>
+                        <Select
+                            fullWidth
+                            value={active}
+                            onChange={(e) => switchTo(e.target.value === 'all' ? 'all' : Number(e.target.value))}
+                            inputProps={{'aria-label': 'Profile'}}>
+                            {profiles.map((profile) => (
+                                <MenuItem key={profile.id} value={profile.id}>
+                                    {profile.name}
+                                </MenuItem>
+                            ))}
+                            <MenuItem value="all">All profiles</MenuItem>
+                        </Select>
                     </ListItem>
-                ))}
-                {dashboards.length === 0 ? (
+                </List>
+            ) : null}
+            <Divider />
+            <List subheader={<ListSubheader>Dashboards</ListSubheader>} dense={true}>
+                {active === 'all' ? (
+                    <ListItem button dense={true} disabled={true}>
+                        <ListItemText primary={'Choose a profile to see dashboards'} />
+                    </ListItem>
+                ) : null}
+                {active !== 'all' &&
+                    dashboards.map(({id, name}) => (
+                        <ListItem key={id} button component={routerLink(`/dashboard/${id}/${encodeURIComponent(name)}`)}>
+                            <ListItemIcon>
+                                <DashboardIcon />
+                            </ListItemIcon>
+                            <ListItemText primary={name} />
+                        </ListItem>
+                    ))}
+                {active !== 'all' && dashboards.length === 0 ? (
                     <ListItem button dense={true} disabled={true}>
                         <ListItemText primary={'no dashboards added'} />
                     </ListItem>
                 ) : null}
-                <ListItem button component={routerLink(`/dashboards`)}>
-                    <ListItemIcon>
-                        <DashboardManageIcon />
-                    </ListItemIcon>
-                    <ListItemText primary={'Manage'} />
-                </ListItem>
+                {active !== 'all' ? (
+                    <ListItem button component={routerLink(`/dashboards`)}>
+                        <ListItemIcon>
+                            <DashboardManageIcon />
+                        </ListItemIcon>
+                        <ListItemText primary={'Manage'} />
+                    </ListItem>
+                ) : null}
             </List>
             <Divider />
             <List subheader={<ListSubheader>Timesheet</ListSubheader>} dense={true}>
@@ -196,6 +228,12 @@ export const Page: React.FC<React.PropsWithChildren> = ({children}) => {
             </List>
             <Divider />
             <List subheader={<ListSubheader>User</ListSubheader>} dense={true}>
+                <ListItem button component={routerLink('/user/profiles')}>
+                    <ListItemIcon>
+                        <ProfileIcon />
+                    </ListItemIcon>
+                    <ListItemText primary="Profiles" />
+                </ListItem>
                 <ListItem button component={routerLink('/user/tags')}>
                     <ListItemIcon>
                         <LabelIcon />

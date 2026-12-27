@@ -8,6 +8,7 @@ const timeSpanItem = (overrides: Partial<TimeSpanItem>): TimeSpanItem => ({
     end: '2026-12-25T11:00:00',
     oldStart: null,
     note: '',
+    profileId: 1,
     tags: [],
     ...overrides,
 });

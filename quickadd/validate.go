@@ -13,7 +13,7 @@ import (
 
 const maxNameLength = 50
 
-func validate(db *gorm.DB, userID int, excludeID int, name string, tags []*gqlmodel.InputTimeSpanTag) (string, []model.QuickAddTagSetTag, error) {
+func validate(db *gorm.DB, userID int, profileID int, excludeID int, name string, tags []*gqlmodel.InputTimeSpanTag) (string, []model.QuickAddTagSetTag, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
 		return "", nil, fmt.Errorf("name must not be empty")
@@ -23,7 +23,7 @@ func validate(db *gorm.DB, userID int, excludeID int, name string, tags []*gqlmo
 	}
 
 	var existing []model.QuickAddTagSet
-	if err := db.Where(&model.QuickAddTagSet{UserID: userID}).Find(&existing).Error; err != nil {
+	if err := db.Where("user_id = ?", userID).Where("profile_id = ?", profileID).Find(&existing).Error; err != nil {
 		return "", nil, err
 	}
 	for _, set := range existing {
@@ -52,7 +52,7 @@ func validate(db *gorm.DB, userID int, excludeID int, name string, tags []*gqlmo
 		result = append(result, model.QuickAddTagSetTag{Key: tag.Key, StringValue: value})
 		timeSpanTags = append(timeSpanTags, model.TimeSpanTag{Key: tag.Key, StringValue: value})
 	}
-	if err := timespan.TagsExist(db, userID, timeSpanTags); err != nil {
+	if err := timespan.TagsExist(db, profileID, timeSpanTags); err != nil {
 		return "", nil, err
 	}
 	return name, result, nil

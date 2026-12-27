@@ -14,9 +14,10 @@ func toExternal(set model.QuickAddTagSet) *gqlmodel.QuickAddTagSet {
 		})
 	}
 	return &gqlmodel.QuickAddTagSet{
-		ID:   set.ID,
-		Name: set.Name,
-		Tags: tags,
+		ID:        set.ID,
+		Name:      set.Name,
+		Tags:      tags,
+		ProfileID: set.ProfileID,
 	}
 }
 

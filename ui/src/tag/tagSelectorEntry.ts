@@ -51,9 +51,15 @@ export const removeEntry = (entries: TagSelectorEntry[], index: number): TagSele
     return entries.filter((_, i) => i !== index);
 };
 
-export const toTagSelectorEntry = (tags: Array<TagSelectorEntry['tag']>, entries: InputTag[]): TagSelectorEntry[] => {
+export const toTagSelectorEntry = (
+    tags: Array<TagSelectorEntry['tag']>,
+    entries: InputTag[],
+    profileId?: number
+): TagSelectorEntry[] => {
     return entries.map((timerTag): TagSelectorEntry => {
-        const definition = tags.find((tag) => tag.key === timerTag.key) || specialTag(timerTag.key, 'new');
+        const definition =
+            tags.find((tag) => tag.key === timerTag.key && (profileId === undefined || tag.profileId === profileId)) ||
+            specialTag(timerTag.key, 'new', profileId);
         return {
             tag: definition,
             value: timerTag.value,
@@ -61,12 +67,13 @@ export const toTagSelectorEntry = (tags: Array<TagSelectorEntry['tag']>, entries
     });
 };
 
-export const specialTag = (name: string, state: SpecialTagState): TagSelectorEntry['tag'] & {usages: 0} => {
+export const specialTag = (name: string, state: SpecialTagState, profileId?: number): TagSelectorEntry['tag'] & {usages: 0} => {
     return {
         key: name,
         __typename: 'TagDefinition',
         color: 'gray',
         description: '',
+        profileId: profileId || 0,
         create: state === 'new',
         alreadyUsed: state === 'used',
         noValues: state === 'no_values',

@@ -5,6 +5,7 @@ package model
 func All() []interface{} {
 	return []interface{}{
 		new(User),
+		new(Profile),
 		new(TagDefinition),
 		new(Device),
 		new(TimeSpan),

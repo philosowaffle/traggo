@@ -21,6 +21,8 @@ import {SettingsPage} from './setting/SettingsPage';
 import {CalendarPage} from './timespan/calendar/CalendarPage';
 import {useResetSession, useSessionExpired} from './provider/ApolloProvider';
 import {shouldResetSession, SessionUserId} from './provider/session';
+import {ProfileProvider} from './provider/profile';
+import {ProfilesPage} from './profile/ProfilesPage';
 
 // undefined = unknown (loading/error); null = anonymous; number = signed in
 const sessionUserId = (loading: boolean, error: unknown, data?: CurrentUserQuery): SessionUserId => {
@@ -65,20 +67,23 @@ export const Router = () => {
                 path="/*"
                 element={
                     loggedIn ? (
-                        <Page>
-                            <Routes>
-                                <Route path="dashboards" element={<DashboardsPage />} />
-                                <Route path="dashboard/:id/*" element={<DashboardPage />} />
-                                <Route path="timesheet/list" element={<DailyPage />} />
-                                <Route path="timesheet/calendar" element={<CalendarPage />} />
-                                <Route path="user/settings" element={<SettingsPage />} />
-                                <Route path="user/devices" element={<DevicesPage />} />
-                                <Route path="user/tags" element={<TagPage />} />
-                                <Route path="user/quick-add" element={<QuickAddSettingsPage />} />
-                                {admin ? <Route path="admin/users" element={<UsersPage />} /> : null}
-                                <Route path="/" element={<Navigate to="/timesheet/list" replace />} />
-                            </Routes>
-                        </Page>
+                        <ProfileProvider lastProfileId={loggedIn.lastProfileId}>
+                            <Page>
+                                <Routes>
+                                    <Route path="dashboards" element={<DashboardsPage />} />
+                                    <Route path="dashboard/:id/*" element={<DashboardPage />} />
+                                    <Route path="timesheet/list" element={<DailyPage />} />
+                                    <Route path="timesheet/calendar" element={<CalendarPage />} />
+                                    <Route path="user/settings" element={<SettingsPage />} />
+                                    <Route path="user/devices" element={<DevicesPage />} />
+                                    <Route path="user/profiles" element={<ProfilesPage />} />
+                                    <Route path="user/tags" element={<TagPage />} />
+                                    <Route path="user/quick-add" element={<QuickAddSettingsPage />} />
+                                    {admin ? <Route path="admin/users" element={<UsersPage />} /> : null}
+                                    <Route path="/" element={<Navigate to="/timesheet/list" replace />} />
+                                </Routes>
+                            </Page>
+                        </ProfileProvider>
                     ) : (
                         <Navigate to="/user/login" replace />
                     )

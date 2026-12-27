@@ -60,6 +60,7 @@ func TestDatabase(t *testing.T) {
 	expectedTimeSpans := []model.TimeSpan{{
 		ID:            1,
 		UserID:        1,
+		ProfileID:     1,
 		StartUserTime: test.Time("2009-06-30T18:30:00Z"),
 		StartUTC:      test.Time("2009-06-30T18:30:00Z"),
 		EndUserTime:   test.TimeP("2009-06-30T18:40:00Z"),

@@ -7,19 +7,29 @@ import (
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/profile"
 )
 
 // ReplaceTimeSpanTags replaces time span tags.
 func (r *ResolverForTimeSpan) ReplaceTimeSpanTags(ctx context.Context, fromExternal gqlmodel.InputTimeSpanTag, toExternal gqlmodel.InputTimeSpanTag, opt gqlmodel.InputReplaceOptions) (*bool, error) {
 	userID := auth.GetUser(ctx).ID
+	scope, err := profile.Resolve(ctx, r.DB)
+	if err != nil {
+		return nil, err
+	}
+	active, err := scope.RequireSingle()
+	if err != nil {
+		return nil, err
+	}
+	profileID := active.ID
 
 	from := tagToInternal(fromExternal)
 	to := tagToInternal(toExternal)
 
-	if err := TagsExist(r.DB, userID, []model.TimeSpanTag{from}); err != nil {
+	if err := TagsExist(r.DB, profileID, []model.TimeSpanTag{from}); err != nil {
 		return nil, err
 	}
-	if err := TagsExist(r.DB, userID, []model.TimeSpanTag{to}); err != nil {
+	if err := TagsExist(r.DB, profileID, []model.TimeSpanTag{to}); err != nil {
 		return nil, err
 	}
 
@@ -34,33 +44,42 @@ func (r *ResolverForTimeSpan) ReplaceTimeSpanTags(ctx context.Context, fromExter
 		timeSpanIdsWithExistingToKey := tx.Table("time_spans as innerts").
 			Select("id").
 			Where("innerts.user_id = ?", userID).
+			Where("innerts.profile_id = ?", profileID).
 			Where("EXISTS ?", hasToKey).
 			SubQuery()
 
 		if err := tx.Where("time_span_id in ?", timeSpanIdsWithExistingToKey).
-			Where(&model.TimeSpanTag{Key: to.Key}).
+			Where(database.QuoteIdent(tx, "key")+" = ?", to.Key).
 			Delete(new(model.TimeSpanTag)).Error; err != nil {
 			tx.Rollback()
 			return nil, err
 		}
 	}
 
-	timeSpansIdsOfUser := tx.Table("time_spans as innerts").
+	timeSpansIdsOfProfile := tx.Table("time_spans as innerts").
 		Select("id").
 		Where("innerts.user_id = ?", userID).
+		Where("innerts.profile_id = ?", profileID).
 		Where("NOT(EXISTS ?)", hasToKey).
 		SubQuery()
 
-	if update := tx.Model(&model.TimeSpanTag{}).
-		Where("time_span_id in ?", timeSpansIdsOfUser).
-		Where(from).
-		Updates(to); update.Error != nil {
+	update := tx.Model(&model.TimeSpanTag{}).
+		Where("time_span_id in ?", timeSpansIdsOfProfile).
+		Where(database.QuoteIdent(tx, "key")+" = ? AND string_value = ?", from.Key, from.StringValue).
+		Updates(map[string]interface{}{"key": to.Key, "string_value": to.StringValue})
+	if update.Error != nil {
 		tx.Rollback()
 		return nil, update.Error
 	}
 
 	if opt.Override == gqlmodel.OverrideModeDiscard {
-		if err := tx.Where(&from).Delete(new(model.TimeSpanTag)).Error; err != nil {
+		profileSpans := tx.Model(new(model.TimeSpan)).
+			Select("id").
+			Where("user_id = ? AND profile_id = ?", userID, profileID).
+			SubQuery()
+		if err := tx.Where("time_span_id in ?", profileSpans).
+			Where(database.QuoteIdent(tx, "key")+" = ? AND string_value = ?", from.Key, from.StringValue).
+			Delete(new(model.TimeSpanTag)).Error; err != nil {
 			tx.Rollback()
 			return nil, err
 		}
