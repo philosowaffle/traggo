@@ -37,6 +37,10 @@ type RootMutation {
     updateDashboard(id: Int!, name: String!): Dashboard! @hasRole(role: USER)
     removeDashboard(id: Int!): Dashboard! @hasRole(role: USER)
 
+    createQuickAddTagSet(name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
+    updateQuickAddTagSet(id: Int!, name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
+    removeQuickAddTagSet(id: Int!): QuickAddTagSet! @hasRole(role: USER)
+
     addDashboardRange(dashboardId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
     updateDashboardRange(rangeId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
     removeDashboardRange(rangeId: Int!): NamedDateRange @hasRole(role: USER)
@@ -66,6 +70,7 @@ type RootQuery {
     stats2(now: Time!, stats: InputStatsSelection!): [RangedStatisticsEntries!] @hasRole(role: USER)
     version: Version!
     dashboards: [Dashboard!] @hasRole(role: USER)
+    quickAddTagSets: [QuickAddTagSet!]! @hasRole(role: USER)
     userSettings: UserSettings!
 }
 
@@ -225,6 +230,12 @@ type Dashboard {
     name: String!,
     items: [DashboardEntry!]!
     ranges: [NamedDateRange!]!
+}
+
+type QuickAddTagSet {
+    id: Int!
+    name: String!
+    tags: [TimeSpanTag!]!
 }
 
 type NamedDateRange {

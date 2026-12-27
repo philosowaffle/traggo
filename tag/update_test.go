@@ -38,6 +38,25 @@ func TestUpdate_withKey(t *testing.T) {
 	rightTs.AssertHasTag("coolio", "mama", true).AssertHasTag("mega", "mama", false)
 }
 
+func TestUpdateTag_rename_updatesQuickAddTagSets(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	left := db.User(5)
+	right := db.User(2)
+	left.NewTagDefinition("coolio")
+	right.NewTagDefinition("coolio")
+	leftSet := left.QuickAddTagSet("left item", model.QuickAddTagSetTag{Key: "coolio", StringValue: "mama"})
+	rightSet := right.QuickAddTagSet("right item", model.QuickAddTagSetTag{Key: "coolio", StringValue: "mama"})
+
+	newTagName := "mega"
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTagName, "#abc", nil)
+	require.NoError(t, err)
+
+	leftSet.AssertHasTag("mega", "mama", true).AssertHasTag("coolio", "mama", false)
+	rightSet.AssertHasTag("coolio", "mama", true).AssertHasTag("mega", "mama", false)
+}
+
 func TestUpdate_lowercases(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()

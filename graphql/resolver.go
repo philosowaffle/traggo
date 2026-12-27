@@ -12,6 +12,7 @@ import (
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/generated/gqlschema"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/quickadd"
 	"github.com/philosowaffle/traggo/statistics"
 	"github.com/philosowaffle/traggo/tag"
 	"github.com/philosowaffle/traggo/timespan"
@@ -42,6 +43,7 @@ func NewResolver(db *gorm.DB, passStrength int, version model.Version, loginLimi
 			DB: db,
 		},
 		ResolverForDashboard: dashboard.NewResolverForDashboard(db),
+		ResolverForQuickAdd:  quickadd.ResolverForQuickAdd{DB: db},
 		version:              version,
 	}
 	for _, opt := range opts {
@@ -69,6 +71,7 @@ type resolver struct {
 	version model.Version
 	setting.ResolverForSettings
 	dashboard.ResolverForDashboard
+	quickadd.ResolverForQuickAdd
 }
 
 func (r *resolver) RootMutation() gqlschema.RootMutationResolver {

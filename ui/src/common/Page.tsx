@@ -15,6 +15,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import SettingsIcon from '@mui/icons-material/Settings';
 import DevicesIcon from '@mui/icons-material/DevicesOther';
 import LabelIcon from '@mui/icons-material/Label';
+import BoltIcon from '@mui/icons-material/Bolt';
 import DashboardManageIcon from '@mui/icons-material/ListAlt';
 import TimeLineIcon from '@mui/icons-material/Timeline';
 import CalendarIcon from '@mui/icons-material/CalendarToday';
@@ -104,6 +105,7 @@ const staticPageTitles: Array<{path: string; title: string}> = [
     {path: '/user/settings', title: 'User / Settings'},
     {path: '/user/devices', title: 'User / Devices'},
     {path: '/user/tags', title: 'User / Tags'},
+    {path: '/user/quick-add', title: 'User / Quick-add'},
     {path: '/admin/users', title: 'Admin / Users'},
     {path: '/dashboards', title: 'Dashboards / Manage'},
 ];
@@ -199,6 +201,12 @@ export const Page: React.FC<React.PropsWithChildren> = ({children}) => {
                         <LabelIcon />
                     </ListItemIcon>
                     <ListItemText primary="Tags" />
+                </ListItem>
+                <ListItem button component={routerLink('/user/quick-add')}>
+                    <ListItemIcon>
+                        <BoltIcon />
+                    </ListItemIcon>
+                    <ListItemText primary="Quick-add" />
                 </ListItem>
                 <ListItem button component={routerLink('/user/devices')}>
                     <ListItemIcon>

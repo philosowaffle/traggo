@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/stretchr/testify/require"
 )
@@ -89,6 +90,22 @@ func TestGQL_RemoveUser_succeeds_removesDashboard(t *testing.T) {
 	require.Nil(t, err)
 	userDB.AssertExists(false).AssertHasRange("cool range", false).AssertHasEntry("cool entry", false)
 	otherDB.AssertExists(true).AssertHasRange("cool range", true).AssertHasEntry("cool entry", true)
+}
+
+func TestGQL_RemoveUser_succeeds_removesQuickAddTagSets(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(1)
+	other := db.User(2)
+	userTagSet := user.QuickAddTagSet("mine", model.QuickAddTagSetTag{Key: "project", StringValue: "a"})
+	otherTagSet := other.QuickAddTagSet("theirs", model.QuickAddTagSetTag{Key: "project", StringValue: "a"})
+
+	resolver := ResolverForUser{DB: db.DB, PassStrength: 4}
+	_, err := resolver.RemoveUser(context.Background(), 1)
+
+	require.Nil(t, err)
+	userTagSet.AssertExists(false).AssertHasTag("project", "a", false)
+	otherTagSet.AssertExists(true).AssertHasTag("project", "a", true)
 }
 
 func TestGQL_RemoveUser_fails_notExistingUser(t *testing.T) {

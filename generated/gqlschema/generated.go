@@ -96,6 +96,12 @@ type ComplexityRoot struct {
 		TimeSpans func(childComplexity int) int
 	}
 
+	QuickAddTagSet struct {
+		ID   func(childComplexity int) int
+		Name func(childComplexity int) int
+		Tags func(childComplexity int) int
+	}
+
 	RangedStatisticsEntries struct {
 		End     func(childComplexity int) int
 		Entries func(childComplexity int) int
@@ -124,6 +130,7 @@ type ComplexityRoot struct {
 		CopyTimeSpan         func(childComplexity int, id int, start model.Time, end *model.Time) int
 		CreateDashboard      func(childComplexity int, name string) int
 		CreateDevice         func(childComplexity int, name string, typeArg gqlmodel.DeviceType) int
+		CreateQuickAddTagSet func(childComplexity int, name string, tags []*gqlmodel.InputTimeSpanTag) int
 		CreateTag            func(childComplexity int, key string, color string, description *string) int
 		CreateTimeSpan       func(childComplexity int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, note string) int
 		CreateUser           func(childComplexity int, name string, pass string, admin bool) int
@@ -134,6 +141,7 @@ type ComplexityRoot struct {
 		RemoveDashboardEntry func(childComplexity int, id int) int
 		RemoveDashboardRange func(childComplexity int, rangeID int) int
 		RemoveDevice         func(childComplexity int, id int) int
+		RemoveQuickAddTagSet func(childComplexity int, id int) int
 		RemoveTag            func(childComplexity int, key string) int
 		RemoveTimeSpan       func(childComplexity int, id int) int
 		RemoveUser           func(childComplexity int, id int) int
@@ -144,6 +152,7 @@ type ComplexityRoot struct {
 		UpdateDashboardEntry func(childComplexity int, entryID int, entryType *gqlmodel.EntryType, title *string, total *bool, stats *gqlmodel.InputStatsSelection, pos *gqlmodel.InputResponsiveDashboardEntryPos) int
 		UpdateDashboardRange func(childComplexity int, rangeID int, rangeArg gqlmodel.InputNamedDateRange) int
 		UpdateDevice         func(childComplexity int, id int, name string, typeArg gqlmodel.DeviceType) int
+		UpdateQuickAddTagSet func(childComplexity int, id int, name string, tags []*gqlmodel.InputTimeSpanTag) int
 		UpdateTag            func(childComplexity int, key string, newKey *string, color string, description *string) int
 		UpdateTimeSpan       func(childComplexity int, id int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, oldStart *model.Time, note string) int
 		UpdateUser           func(childComplexity int, id int, name string, pass *string, admin bool) int
@@ -154,6 +163,7 @@ type ComplexityRoot struct {
 		CurrentUser     func(childComplexity int) int
 		Dashboards      func(childComplexity int) int
 		Devices         func(childComplexity int) int
+		QuickAddTagSets func(childComplexity int) int
 		Stats           func(childComplexity int, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) int
 		Stats2          func(childComplexity int, now model.Time, stats gqlmodel.InputStatsSelection) int
 		SuggestTag      func(childComplexity int, query string) int
@@ -251,6 +261,9 @@ type RootMutationResolver interface {
 	CreateDashboard(ctx context.Context, name string) (*gqlmodel.Dashboard, error)
 	UpdateDashboard(ctx context.Context, id int, name string) (*gqlmodel.Dashboard, error)
 	RemoveDashboard(ctx context.Context, id int) (*gqlmodel.Dashboard, error)
+	CreateQuickAddTagSet(ctx context.Context, name string, tags []*gqlmodel.InputTimeSpanTag) (*gqlmodel.QuickAddTagSet, error)
+	UpdateQuickAddTagSet(ctx context.Context, id int, name string, tags []*gqlmodel.InputTimeSpanTag) (*gqlmodel.QuickAddTagSet, error)
+	RemoveQuickAddTagSet(ctx context.Context, id int) (*gqlmodel.QuickAddTagSet, error)
 	AddDashboardRange(ctx context.Context, dashboardID int, rangeArg gqlmodel.InputNamedDateRange) (*gqlmodel.NamedDateRange, error)
 	UpdateDashboardRange(ctx context.Context, rangeID int, rangeArg gqlmodel.InputNamedDateRange) (*gqlmodel.NamedDateRange, error)
 	RemoveDashboardRange(ctx context.Context, rangeID int) (*gqlmodel.NamedDateRange, error)
@@ -274,6 +287,7 @@ type RootQueryResolver interface {
 	Stats2(ctx context.Context, now model.Time, stats gqlmodel.InputStatsSelection) ([]*gqlmodel.RangedStatisticsEntries, error)
 	Version(ctx context.Context) (*gqlmodel.Version, error)
 	Dashboards(ctx context.Context) ([]*gqlmodel.Dashboard, error)
+	QuickAddTagSets(ctx context.Context) ([]*gqlmodel.QuickAddTagSet, error)
 	UserSettings(ctx context.Context) (*gqlmodel.UserSettings, error)
 }
 
@@ -507,6 +521,25 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.PagedTimeSpans.TimeSpans(childComplexity), true
 
+	case "QuickAddTagSet.id":
+		if e.ComplexityRoot.QuickAddTagSet.ID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.QuickAddTagSet.ID(childComplexity), true
+	case "QuickAddTagSet.name":
+		if e.ComplexityRoot.QuickAddTagSet.Name == nil {
+			break
+		}
+
+		return e.ComplexityRoot.QuickAddTagSet.Name(childComplexity), true
+	case "QuickAddTagSet.tags":
+		if e.ComplexityRoot.QuickAddTagSet.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.QuickAddTagSet.Tags(childComplexity), true
+
 	case "RangedStatisticsEntries.end":
 		if e.ComplexityRoot.RangedStatisticsEntries.End == nil {
 			break
@@ -626,6 +659,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.CreateDevice(childComplexity, args["name"].(string), args["type"].(gqlmodel.DeviceType)), true
+	case "RootMutation.createQuickAddTagSet":
+		if e.ComplexityRoot.RootMutation.CreateQuickAddTagSet == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_createQuickAddTagSet_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.CreateQuickAddTagSet(childComplexity, args["name"].(string), args["tags"].([]*gqlmodel.InputTimeSpanTag)), true
 	case "RootMutation.createTag":
 		if e.ComplexityRoot.RootMutation.CreateTag == nil {
 			break
@@ -726,6 +770,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.RemoveDevice(childComplexity, args["id"].(int)), true
+	case "RootMutation.removeQuickAddTagSet":
+		if e.ComplexityRoot.RootMutation.RemoveQuickAddTagSet == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_removeQuickAddTagSet_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.RemoveQuickAddTagSet(childComplexity, args["id"].(int)), true
 	case "RootMutation.removeTag":
 		if e.ComplexityRoot.RootMutation.RemoveTag == nil {
 			break
@@ -836,6 +891,17 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.UpdateDevice(childComplexity, args["id"].(int), args["name"].(string), args["type"].(gqlmodel.DeviceType)), true
+	case "RootMutation.updateQuickAddTagSet":
+		if e.ComplexityRoot.RootMutation.UpdateQuickAddTagSet == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_updateQuickAddTagSet_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.UpdateQuickAddTagSet(childComplexity, args["id"].(int), args["name"].(string), args["tags"].([]*gqlmodel.InputTimeSpanTag)), true
 	case "RootMutation.updateTag":
 		if e.ComplexityRoot.RootMutation.UpdateTag == nil {
 			break
@@ -895,6 +961,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.RootQuery.Devices(childComplexity), true
 
+	case "RootQuery.quickAddTagSets":
+		if e.ComplexityRoot.RootQuery.QuickAddTagSets == nil {
+			break
+		}
+
+		return e.ComplexityRoot.RootQuery.QuickAddTagSets(childComplexity), true
 	case "RootQuery.stats":
 		if e.ComplexityRoot.RootQuery.Stats == nil {
 			break
@@ -1333,6 +1405,10 @@ type RootMutation {
     updateDashboard(id: Int!, name: String!): Dashboard! @hasRole(role: USER)
     removeDashboard(id: Int!): Dashboard! @hasRole(role: USER)
 
+    createQuickAddTagSet(name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
+    updateQuickAddTagSet(id: Int!, name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
+    removeQuickAddTagSet(id: Int!): QuickAddTagSet! @hasRole(role: USER)
+
     addDashboardRange(dashboardId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
     updateDashboardRange(rangeId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
     removeDashboardRange(rangeId: Int!): NamedDateRange @hasRole(role: USER)
@@ -1362,6 +1438,7 @@ type RootQuery {
     stats2(now: Time!, stats: InputStatsSelection!): [RangedStatisticsEntries!] @hasRole(role: USER)
     version: Version!
     dashboards: [Dashboard!] @hasRole(role: USER)
+    quickAddTagSets: [QuickAddTagSet!]! @hasRole(role: USER)
     userSettings: UserSettings!
 }
 
@@ -1521,6 +1598,12 @@ type Dashboard {
     name: String!,
     items: [DashboardEntry!]!
     ranges: [NamedDateRange!]!
+}
+
+type QuickAddTagSet {
+    id: Int!
+    name: String!
+    tags: [TimeSpanTag!]!
 }
 
 type NamedDateRange {
@@ -1733,6 +1816,18 @@ func (ec *executionContext) childFields_PagedTimeSpans(ctx context.Context, fiel
 		return ec.fieldContext_PagedTimeSpans_cursor(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type PagedTimeSpans", field.Name)
+}
+
+func (ec *executionContext) childFields_QuickAddTagSet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "id":
+		return ec.fieldContext_QuickAddTagSet_id(ctx, field)
+	case "name":
+		return ec.fieldContext_QuickAddTagSet_name(ctx, field)
+	case "tags":
+		return ec.fieldContext_QuickAddTagSet_tags(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type QuickAddTagSet", field.Name)
 }
 
 func (ec *executionContext) childFields_RangedStatisticsEntries(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -2165,6 +2260,28 @@ func (ec *executionContext) field_RootMutation_createDevice_args(ctx context.Con
 	return args, nil
 }
 
+func (ec *executionContext) field_RootMutation_createQuickAddTagSet_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "tags",
+		func(ctx context.Context, v any) ([]*gqlmodel.InputTimeSpanTag, error) {
+			return ec.unmarshalNInputTimeSpanTag2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputTimeSpanTagᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tags"] = arg1
+	return args, nil
+}
+
 func (ec *executionContext) field_RootMutation_createTag_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
@@ -2352,6 +2469,20 @@ func (ec *executionContext) field_RootMutation_removeDashboard_args(ctx context.
 }
 
 func (ec *executionContext) field_RootMutation_removeDevice_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_removeQuickAddTagSet_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
 	var err error
 	args := map[string]any{}
 	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
@@ -2598,6 +2729,36 @@ func (ec *executionContext) field_RootMutation_updateDevice_args(ctx context.Con
 		return nil, err
 	}
 	args["type"] = arg2
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_updateQuickAddTagSet_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "id",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["id"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "name",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["name"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "tags",
+		func(ctx context.Context, v any) ([]*gqlmodel.InputTimeSpanTag, error) {
+			return ec.unmarshalNInputTimeSpanTag2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputTimeSpanTagᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["tags"] = arg2
 	return args, nil
 }
 
@@ -3817,6 +3978,84 @@ func (ec *executionContext) fieldContext_PagedTimeSpans_cursor(_ context.Context
 		IsResolver: false,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Cursor(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _QuickAddTagSet_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_QuickAddTagSet_id(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_QuickAddTagSet_id(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("QuickAddTagSet", field, false, false, "Int")
+}
+
+func (ec *executionContext) _QuickAddTagSet_name(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_QuickAddTagSet_name(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Name, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_QuickAddTagSet_name(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("QuickAddTagSet", field, false, false, "String")
+}
+
+func (ec *executionContext) _QuickAddTagSet_tags(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_QuickAddTagSet_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.TimeSpanTag) graphql.Marshaler {
+			return ec.marshalNTimeSpanTag2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐTimeSpanTagᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_QuickAddTagSet_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "QuickAddTagSet",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_TimeSpanTag(ctx, field)
 		},
 	}
 	return fc, nil
@@ -5312,6 +5551,192 @@ func (ec *executionContext) fieldContext_RootMutation_removeDashboard(ctx contex
 	return fc, nil
 }
 
+func (ec *executionContext) _RootMutation_createQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_createQuickAddTagSet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().CreateQuickAddTagSet(ctx, fc.Args["name"].(string), fc.Args["tags"].([]*gqlmodel.InputTimeSpanTag))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.QuickAddTagSet) graphql.Marshaler {
+			return ec.marshalNQuickAddTagSet2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSet(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_createQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_QuickAddTagSet(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_createQuickAddTagSet_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_updateQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_updateQuickAddTagSet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().UpdateQuickAddTagSet(ctx, fc.Args["id"].(int), fc.Args["name"].(string), fc.Args["tags"].([]*gqlmodel.InputTimeSpanTag))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.QuickAddTagSet) graphql.Marshaler {
+			return ec.marshalNQuickAddTagSet2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSet(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_updateQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_QuickAddTagSet(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_updateQuickAddTagSet_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_removeQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_removeQuickAddTagSet(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().RemoveQuickAddTagSet(ctx, fc.Args["id"].(int))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.QuickAddTagSet
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.QuickAddTagSet) graphql.Marshaler {
+			return ec.marshalNQuickAddTagSet2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSet(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_removeQuickAddTagSet(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_QuickAddTagSet(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_removeQuickAddTagSet_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _RootMutation_addDashboardRange(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -6459,6 +6884,56 @@ func (ec *executionContext) fieldContext_RootQuery_dashboards(_ context.Context,
 		IsResolver: true,
 		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 			return ec.childFields_Dashboard(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootQuery_quickAddTagSets(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootQuery_quickAddTagSets(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return ec.Resolvers.RootQuery().QuickAddTagSets(ctx)
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal []*gqlmodel.QuickAddTagSet
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal []*gqlmodel.QuickAddTagSet
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.QuickAddTagSet) graphql.Marshaler {
+			return ec.marshalNQuickAddTagSet2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSetᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootQuery_quickAddTagSets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootQuery",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_QuickAddTagSet(ctx, field)
 		},
 	}
 	return fc, nil
@@ -9467,6 +9942,49 @@ func (ec *executionContext) _PagedTimeSpans(ctx context.Context, sel ast.Selecti
 	return out
 }
 
+var quickAddTagSetImplementors = []string{"QuickAddTagSet"}
+
+func (ec *executionContext) _QuickAddTagSet(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.QuickAddTagSet) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, quickAddTagSetImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("QuickAddTagSet")
+		case "id":
+			out.Values[i] = ec._QuickAddTagSet_id(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "name":
+			out.Values[i] = ec._QuickAddTagSet_name(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tags":
+			out.Values[i] = ec._QuickAddTagSet_tags(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var rangedStatisticsEntriesImplementors = []string{"RangedStatisticsEntries"}
 
 func (ec *executionContext) _RangedStatisticsEntries(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.RangedStatisticsEntries) graphql.Marshaler {
@@ -9795,6 +10313,27 @@ func (ec *executionContext) _RootMutation(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "createQuickAddTagSet":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_createQuickAddTagSet(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "updateQuickAddTagSet":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_updateQuickAddTagSet(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "removeQuickAddTagSet":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_removeQuickAddTagSet(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		case "addDashboardRange":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._RootMutation_addDashboardRange(ctx, field)
@@ -9963,6 +10502,12 @@ func (ec *executionContext) _RootQuery(ctx context.Context, sel ast.SelectionSet
 				true, false,
 				func(ctx context.Context) graphql.Marshaler {
 					return ec._RootQuery_dashboards(ctx, field)
+				})
+		case "quickAddTagSets":
+			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
+				true, true,
+				func(ctx context.Context) graphql.Marshaler {
+					return ec._RootQuery_quickAddTagSets(ctx, field)
 				})
 		case "userSettings":
 			out.ResolveRootConcurrently(innerCtx, ec.OperationContext, i,
@@ -10911,6 +11456,20 @@ func (ec *executionContext) unmarshalNInputTimeSpanTag2githubᚗcomᚋphilosowaf
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNInputTimeSpanTag2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputTimeSpanTagᚄ(ctx context.Context, v any) ([]*gqlmodel.InputTimeSpanTag, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*gqlmodel.InputTimeSpanTag, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInputTimeSpanTag2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputTimeSpanTag(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
 func (ec *executionContext) unmarshalNInputTimeSpanTag2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputTimeSpanTag(ctx context.Context, v any) (*gqlmodel.InputTimeSpanTag, error) {
 	res, err := ec.unmarshalInputInputTimeSpanTag(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -10975,6 +11534,30 @@ func (ec *executionContext) marshalNPagedTimeSpans2ᚖgithubᚗcomᚋphilosowaff
 		return graphql.Null
 	}
 	return ec._PagedTimeSpans(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNQuickAddTagSet2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSetᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.QuickAddTagSet) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNQuickAddTagSet2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSet(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNQuickAddTagSet2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSet(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.QuickAddTagSet) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "QuickAddTagSet!")
+		return graphql.Null
+	}
+	return ec._QuickAddTagSet(ctx, sel, v)
 }
 
 func (ec *executionContext) unmarshalNRange2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRangeᚄ(ctx context.Context, v any) ([]*gqlmodel.Range, error) {
@@ -11144,6 +11727,22 @@ func (ec *executionContext) marshalNTimeSpan2ᚖgithubᚗcomᚋphilosowaffleᚋt
 		return graphql.Null
 	}
 	return ec._TimeSpan(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNTimeSpanTag2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐTimeSpanTagᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.TimeSpanTag) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNTimeSpanTag2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐTimeSpanTag(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNTimeSpanTag2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐTimeSpanTag(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.TimeSpanTag) graphql.Marshaler {

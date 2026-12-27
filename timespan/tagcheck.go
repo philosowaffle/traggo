@@ -8,7 +8,8 @@ import (
 	"github.com/philosowaffle/traggo/model"
 )
 
-func tagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {
+// TagsExist rejects unknown tag keys and duplicate tag keys for a user.
+func TagsExist(db *gorm.DB, userID int, tags []model.TimeSpanTag) error {
 	existingTags := make(map[string]struct{})
 
 	for _, tag := range tags {

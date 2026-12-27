@@ -13,6 +13,7 @@ import (
 	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
+	"github.com/philosowaffle/traggo/quickadd"
 	"github.com/philosowaffle/traggo/tag"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/philosowaffle/traggo/timespan"
@@ -117,6 +118,24 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.Len(t, tags, 1)
 	assert.Equal(t, "project", tags[0].Key)
 	assert.Equal(t, 1, tags[0].Usages)
+
+	quickAddResolver := quickadd.ResolverForQuickAdd{DB: db}
+	quickAddSet, err := quickAddResolver.CreateQuickAddTagSet(ctx, "smoke quick-add", []*gqlmodel.InputTimeSpanTag{
+		{Key: "project", Value: "traggo"},
+	})
+	require.NoError(t, err)
+	require.NotNil(t, quickAddSet)
+	quickAddSets, err := quickAddResolver.QuickAddTagSets(ctx)
+	require.NoError(t, err)
+	require.Len(t, quickAddSets, 1)
+	assert.Equal(t, "smoke quick-add", quickAddSets[0].Name)
+	require.Len(t, quickAddSets[0].Tags, 1)
+	assert.Equal(t, "project", quickAddSets[0].Tags[0].Key)
+	_, err = quickAddResolver.RemoveQuickAddTagSet(ctx, quickAddSet.ID)
+	require.NoError(t, err)
+	quickAddSets, err = quickAddResolver.QuickAddTagSets(ctx)
+	require.NoError(t, err)
+	require.Empty(t, quickAddSets)
 
 	dashboard := model.Dashboard{UserID: login.User.ID, Name: "smoke dashboard"}
 	require.NoError(t, db.Create(&dashboard).Error)
