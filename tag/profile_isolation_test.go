@@ -50,6 +50,11 @@ func TestProfileIsolation_TagsAndCascades(t *testing.T) {
 	tagsAll, err := r.Tags(fake.UserInProfile(1, "all"))
 	require.NoError(t, err)
 	require.Len(t, tagsAll, 4)
+	for _, tag := range tagsAll {
+		if tag.Key == "shared" {
+			assert.Equal(t, 1, tag.Usages, "usages for profile %d", tag.ProfileID)
+		}
+	}
 
 	_, err = r.CreateTag(fake.UserInProfile(1, "all"), "new", "#fff", nil)
 	require.EqualError(t, err, "select a profile; this action is not available in All profiles")

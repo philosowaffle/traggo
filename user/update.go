@@ -23,5 +23,8 @@ func (r *ResolverForUser) UpdateUser(ctx context.Context, id int, name string, p
 	}
 
 	update := r.DB.Save(user)
-	return toExternal(user), update.Error
+	if update.Error != nil {
+		return nil, update.Error
+	}
+	return ToExternal(r.DB, user)
 }

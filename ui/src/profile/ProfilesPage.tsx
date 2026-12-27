@@ -67,7 +67,13 @@ export const ProfilesPage: React.FC = () => {
     const {enqueueSnackbar} = useSnackbar();
     const client = useApolloClient();
     const {active, switchTo} = useProfile();
-    const {data, loading} = useQuery<ProfilesQuery>(gqlProfile.Profiles);
+    const {
+        data,
+        loading,
+        refetch: refetchProfiles,
+    } = useQuery<ProfilesQuery>(gqlProfile.Profiles, {
+        fetchPolicy: 'network-only',
+    });
     const [newName, setNewName] = React.useState('');
     const [editing, setEditing] = React.useState<{id: number; name: string} | null>(null);
     const [deleteTarget, setDeleteTarget] = React.useState<DeleteTarget | null>(null);
@@ -113,14 +119,32 @@ export const ProfilesPage: React.FC = () => {
     const afterDelete = (target: DeleteTarget) => {
         setDeleteTarget(null);
         enqueueSnackbar('profile deleted', {variant: 'success'});
-        if (active === target.id) {
-            const next = profiles.find((p) => p.id !== target.id);
-            if (next) {
-                switchTo(next.id);
-            }
+        const remaining = profiles.filter((p) => p.id !== target.id);
+        if ((active === target.id || active === 'all') && remaining.length > 0 && (active !== 'all' || remaining.length === 1)) {
+            switchTo(remaining[0].id);
         } else {
             client.refetchQueries({include: 'active'}).catch(() => undefined);
         }
+    };
+
+    const prepareDelete = (profile: {id: number; name: string}) => {
+        refetchProfiles()
+            .then((result) => {
+                const freshProfiles = result.data.profiles;
+                const fresh = freshProfiles.find((p) => p.id === profile.id);
+                if (!fresh) {
+                    return;
+                }
+                const others = freshProfiles.filter((p) => p.id !== fresh.id);
+                setDeleteMode(fresh.timeSpanCount > 0 ? 'move' : 'delete');
+                setMoveTargetId(others.length ? others[0].id : '');
+                setDeleteTarget({
+                    id: fresh.id,
+                    name: fresh.name,
+                    count: fresh.timeSpanCount,
+                });
+            })
+            .catch(handleError('Load Profile', enqueueSnackbar));
     };
 
     const confirmDelete = () => {
@@ -218,16 +242,7 @@ export const ProfilesPage: React.FC = () => {
                                                 title="Delete"
                                                 size="large"
                                                 disabled={lastProfile}
-                                                onClick={() => {
-                                                    const others = profiles.filter((p) => p.id !== profile.id);
-                                                    setDeleteMode(profile.timeSpanCount > 0 ? 'move' : 'delete');
-                                                    setMoveTargetId(others.length ? others[0].id : '');
-                                                    setDeleteTarget({
-                                                        id: profile.id,
-                                                        name: profile.name,
-                                                        count: profile.timeSpanCount,
-                                                    });
-                                                }}>
+                                                onClick={() => prepareDelete(profile)}>
                                                 <DeleteIcon />
                                             </IconButton>
                                         </>

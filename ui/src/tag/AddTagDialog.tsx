@@ -15,22 +15,26 @@ import * as gqlTags from '../gql/tags';
 import {TagSelectorEntry} from './tagSelectorEntry';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
+import {profileHeaders} from '../provider/profileHeader';
 
 interface AddTagDialogProps {
     initialName: string;
     open: boolean;
     close: () => void;
     onAdded?: (tag: TagSelectorEntry['tag']) => void;
+    profileId?: number;
 }
 
-export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialName, onAdded = () => {}}) => {
+export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialName, onAdded = () => {}, profileId}) => {
     const [name, setName] = React.useState(initialName);
     const [color, setColor] = React.useState('#e6b3b3');
     const [description, setDescription] = React.useState('');
     const {enqueueSnackbar} = useSnackbar();
 
+    const profileContext = profileId === undefined ? undefined : {headers: profileHeaders(profileId)};
     const [addTag] = useMutation<AddTagMutation, AddTagMutationVariables>(gqlTags.AddTag, {
-        refetchQueries: [{query: gqlTags.Tags}],
+        context: profileContext,
+        refetchQueries: [{query: gqlTags.Tags, context: profileContext}],
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();

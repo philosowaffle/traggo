@@ -292,7 +292,9 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                 ) : null}
                 {addDialogOpen && (
                     <AddTagDialog
+                        profileId={profileId}
                         onAdded={(tag) => {
+                            tagsResult.refetch().catch(() => undefined);
                             const valuePart = currentValue.split(':')[1] || '';
                             trySubmit({tag, value: valuePart});
                         }}

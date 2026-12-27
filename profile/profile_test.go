@@ -215,3 +215,14 @@ func TestSetLastProfile(t *testing.T) {
 	_, err = r.SetLastProfile(fake.User(2), work.Profile.ID)
 	require.EqualError(t, err, "profile with id "+strconv.Itoa(work.Profile.ID)+" does not exist")
 }
+
+func TestProfiles_LazyDefaultForUserWithZeroProfiles(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	require.NoError(t, db.Create(&model.User{ID: 9, Name: "lazy"}).Error)
+	r := ResolverForProfile{DB: db.DB}
+	profiles, err := r.Profiles(fake.User(9))
+	require.NoError(t, err)
+	require.Len(t, profiles, 1)
+	assert.Equal(t, "Default", profiles[0].Name)
+}

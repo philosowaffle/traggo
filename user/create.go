@@ -36,5 +36,5 @@ func (r *ResolverForUser) CreateUser(ctx context.Context, name string, pass stri
 	if err := tx.Commit().Error; err != nil {
 		return nil, err
 	}
-	return toExternal(newUser), nil
+	return ToExternal(r.DB, newUser)
 }

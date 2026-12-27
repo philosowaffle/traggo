@@ -32,7 +32,7 @@ import {addTimeSpanToCache, removeFromTrackersCache} from '../gql/utils';
 import {RelativeTime, RelativeToNow} from '../common/RelativeTime';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
-import {useProfile} from '../provider/profile';
+import {ProfileSelection, useProfile} from '../provider/profile';
 
 interface Range {
     from: moment.Moment;
@@ -104,6 +104,10 @@ const useStyles = makeStyles(() => ({
     },
 }));
 
+const canContinueTimer = (to: moment.Moment | undefined, active: ProfileSelection): boolean => {
+    return to !== undefined && active !== 'all';
+};
+
 const ProfileChip: React.FC<{profileId?: number}> = ({profileId}) => {
     const {active, profiles} = useProfile();
     if (profileId === undefined || (active !== 'all' && profileId === active)) {
@@ -134,6 +138,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
     }) => {
         const styles = useStyles();
         const {enqueueSnackbar} = useSnackbar();
+        const {active} = useProfile();
         const [showNotes, toggleShowingNotes] = React.useState(initialNote !== '');
         const note = React.useRef<{value: string; handle?: number}>({value: initialNote});
 
@@ -191,7 +196,9 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     tags: toInputTags(selectedEntries),
                     note: note.current.value,
                 },
-            }).then(() => continued());
+            })
+                .then(() => continued())
+                .catch(handleError('Continue', enqueueSnackbar));
         const [removeTimeSpan] = useMutation<RemoveTimeSpanMutation, RemoveTimeSpanMutationVariables>(
             gqlTimeSpan.RemoveTimeSpan,
             {
@@ -250,6 +257,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
             note.current = {handle, value: newValue};
         };
 
+        const canContinue = canContinueTimer(to, active);
         const wasMoved = !isSameDate(from, oldFrom);
         const showDate = to !== undefined && (!isSameDate(from, to) || wasMoved);
         return (
@@ -384,7 +392,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     </div>
 
                     <div className={styles.actions}>
-                        {to ? (
+                        {canContinue ? (
                             <Tooltip title="Continue">
                                 <span className={styles.continueButton}>
                                     <IconButton aria-label="Continue" disabled={starting} onClick={continueTimer} size="large">
@@ -402,7 +410,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                     </div>
 
                     <Menu aria-haspopup="true" anchorEl={openMenu} open={openMenu !== null} onClose={() => setOpenMenu(null)}>
-                        {to ? (
+                        {canContinue ? (
                             <MenuItem
                                 onClick={() => {
                                     setOpenMenu(null);

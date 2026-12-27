@@ -16,5 +16,8 @@ func (r *ResolverForUser) RemoveUser(ctx context.Context, id int) (*gqlmodel.Use
 	}
 
 	remove := r.DB.Delete(&user)
-	return toExternal(&user), remove.Error
+	if remove.Error != nil {
+		return nil, remove.Error
+	}
+	return ToExternal(r.DB, &user)
 }

@@ -27,6 +27,7 @@ func (r *ResolverForTag) Tags(ctx context.Context) ([]*gqlmodel.TagDefinition, e
 		SubQuery()
 	usages := r.DB.Select("COUNT(*)").Where("time_span_tags.time_span_id in ?", timeSpansIdsOfProfile).
 		Where(database.QuoteIdent(r.DB, "tag_definitions.key") + " = " + database.QuoteIdent(r.DB, "time_span_tags.key")).
+		Where("tag_definitions.profile_id = (SELECT profile_id FROM time_spans WHERE time_spans.id = time_span_tags.time_span_id)").
 		Model(new(model.TimeSpanTag)).
 		Group(database.QuoteIdent(r.DB, "time_span_tags.key")).
 		SubQuery()

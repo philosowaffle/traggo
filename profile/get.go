@@ -15,6 +15,13 @@ func (r *ResolverForProfile) Profiles(ctx context.Context) ([]*gqlmodel.Profile,
 	if err := r.DB.Where("user_id = ?", user.ID).Order("id asc").Find(&profiles).Error; err != nil {
 		return nil, err
 	}
+	if len(profiles) == 0 {
+		p, err := oldestOrCreate(r.DB, user.ID)
+		if err != nil {
+			return nil, err
+		}
+		profiles = []model.Profile{p}
+	}
 	var counts []struct {
 		ProfileID int
 		Count     int

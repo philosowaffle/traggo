@@ -55,7 +55,19 @@ export const ProfileProvider: React.FC<React.PropsWithChildren<ProfileProviderPr
         } else if (profiles.length > 0) {
             active = profiles[0].id;
         }
+    } else if (selected === 'all') {
+        if (profiles.length === 1) {
+            active = profiles[0].id;
+        }
+    } else if (!profiles.some((p) => p.id === selected)) {
+        active = profiles.length > 0 ? profiles[0].id : 'all';
     }
+
+    React.useEffect(() => {
+        if (selected !== null && active !== selected) {
+            setSelected(active);
+        }
+    }, [selected, active]);
 
     React.useEffect(
         () => () => {

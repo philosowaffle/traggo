@@ -45,6 +45,12 @@ const waitFor = async (assertion: () => void) => {
     throw lastError;
 };
 
+const initialSwitch = (p: ProfileSelection): void => {
+    if (p === 'all') {
+        return;
+    }
+};
+
 const ChildQuery = gql`
     query ChildTags {
         tags {
@@ -86,11 +92,7 @@ it('ProfileProvider sets the header and calls resetStore on switch', async () =>
             })
     );
     const client: ApolloClient<NormalizedCacheObject> = createApolloClient(link);
-    let switchTo: (p: ProfileSelection) => void = (p: ProfileSelection) => {
-        if (p === 'all') {
-            return;
-        }
-    };
+    let switchTo: (p: ProfileSelection) => void = initialSwitch;
     let current: ProfileSelection = 1;
     const Probe = () => {
         const profile = useProfile();
@@ -119,6 +121,7 @@ it('ProfileProvider sets the header and calls resetStore on switch', async () =>
         expect(getProfileHeader()).toBe('2');
         await waitFor(() => expect(headers.some((h) => h['X-Traggo-Profile'] === '2')).toBe(true));
         const before = headers.length;
+        const resetStore = vi.spyOn(client, 'resetStore');
 
         act(() => switchTo(1));
         await waitFor(() => expect(container.textContent).toBe('1'));
@@ -128,7 +131,7 @@ it('ProfileProvider sets the header and calls resetStore on switch', async () =>
         await waitFor(() =>
             expect(headers.slice(before).filter((h) => h['X-Traggo-Profile'] === '1').length).toBeGreaterThanOrEqual(2)
         );
-        expect(client.cache.extract()).toBeDefined();
+        expect(resetStore).toHaveBeenCalledTimes(1);
     } finally {
         act(() => root.unmount());
         container.remove();
@@ -207,6 +210,63 @@ const mountPage = (profiles: Array<{id: number; name: string; timeSpanCount: num
     };
     return {container, unmount};
 };
+
+it('ProfileProvider clamps All profiles to the only remaining profile', async () => {
+    let serverProfiles = [
+        {__typename: 'Profile', id: 1, name: 'Work', timeSpanCount: 1},
+        {__typename: 'Profile', id: 2, name: 'Personal', timeSpanCount: 1},
+    ];
+    const link = new ApolloLink(
+        (operation) =>
+            new Observable((observer) => {
+                if (operation.operationName === 'Profiles') {
+                    observer.next({data: {profiles: serverProfiles}});
+                } else if (operation.operationName === 'SetLastProfile') {
+                    observer.next({data: {setLastProfile: {__typename: 'Profile', id: 1, name: 'Work', timeSpanCount: 1}}});
+                } else {
+                    observer.next({data: {}});
+                }
+                observer.complete();
+            })
+    );
+    const client = createApolloClient(link);
+    let switchTo: (p: ProfileSelection) => void = initialSwitch;
+    const Probe = () => {
+        const profile = useProfile();
+        switchTo = profile.switchTo;
+        return <div>{String(profile.active)}</div>;
+    };
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+        act(() => {
+            root.render(
+                <ApolloProvider client={client}>
+                    <MemoryRouter initialEntries={['/timesheet/list']}>
+                        <ProfileProvider>
+                            <Probe />
+                        </ProfileProvider>
+                    </MemoryRouter>
+                </ApolloProvider>
+            );
+        });
+        await waitFor(() => expect(container.textContent).toBe('1'));
+        act(() => switchTo('all'));
+        await waitFor(() => expect(container.textContent).toBe('all'));
+        expect(getProfileHeader()).toBe('all');
+
+        serverProfiles = [{__typename: 'Profile', id: 1, name: 'Work', timeSpanCount: 1}];
+        await act(async () => {
+            await client.refetchQueries({include: ['Profiles']});
+        });
+        await waitFor(() => expect(container.textContent).toBe('1'));
+        expect(getProfileHeader()).toBe('1');
+    } finally {
+        act(() => root.unmount());
+        container.remove();
+    }
+});
 
 it('Page hides the switcher with one profile and shows it with two', async () => {
     const one = mountPage([{id: 1, name: 'Default', timeSpanCount: 0}]);

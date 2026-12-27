@@ -31,10 +31,13 @@ const waitFor = async (assertion: () => void) => {
 
 type MockProfile = {id: number; name: string; timeSpanCount: number};
 
-const mount = (initial: MockProfile[]) => {
+const mount = (initial: MockProfile[], options?: {active?: number | 'all'}) => {
     let profiles = initial.map((p) => ({...p}));
+    let nextId = Math.max(...profiles.map((p) => p.id), 0) + 1;
     const removed: Array<{id: number; deleteTimeSpans: boolean}> = [];
     const moved: Array<{fromId: number; toId: number}> = [];
+    const created: Array<{name: string}> = [];
+    const updated: Array<{id: number; name: string}> = [];
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
@@ -44,6 +47,23 @@ const mount = (initial: MockProfile[]) => {
                         data: {
                             profiles: profiles.map((p) => ({__typename: 'Profile', ...p})),
                         },
+                    });
+                } else if (operation.operationName === 'CreateProfile') {
+                    const name = variables.name as string;
+                    created.push({name});
+                    const createdProfile = {id: nextId++, name, timeSpanCount: 0};
+                    profiles = [...profiles, createdProfile];
+                    observer.next({data: {createProfile: {__typename: 'Profile', ...createdProfile}}});
+                } else if (operation.operationName === 'UpdateProfile') {
+                    const id = variables.id as number;
+                    const name = variables.name as string;
+                    updated.push({id, name});
+                    const existing = profiles.find((p) => p.id === id);
+                    if (existing) {
+                        existing.name = name;
+                    }
+                    observer.next({
+                        data: {updateProfile: {__typename: 'Profile', ...(existing || {id, name, timeSpanCount: 0})}},
                     });
                 } else if (operation.operationName === 'RemoveProfile') {
                     const id = variables.id as number;
@@ -72,10 +92,11 @@ const mount = (initial: MockProfile[]) => {
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
+    const switchTo = vi.fn();
     const contextValue = {
-        active: (initial.find((p) => p.id !== initial[0].id)?.id ?? initial[0].id) as number | 'all',
+        active: (options?.active ?? initial.find((p) => p.id !== initial[0].id)?.id ?? initial[0].id) as number | 'all',
         profiles: initial,
-        switchTo: vi.fn(),
+        switchTo,
     };
     act(() => {
         root.render(
@@ -96,7 +117,22 @@ const mount = (initial: MockProfile[]) => {
         act(() => root.unmount());
         container.remove();
     };
-    return {container, removed, moved, unmount};
+    const setCount = (id: number, count: number) => {
+        const found = profiles.find((p) => p.id === id);
+        if (found) {
+            found.timeSpanCount = count;
+        }
+    };
+    return {container, removed, moved, created, updated, switchTo, setCount, unmount};
+};
+
+const setInputValue = (input: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) {
+        throw new Error('no native input value setter');
+    }
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
 };
 
 const rowFor = (container: HTMLElement, name: string): HTMLElement => {
@@ -190,6 +226,115 @@ it('moves entries to another profile before deleting', async () => {
         });
         await waitFor(() => expect(removed).toEqual([{id: 1, deleteTimeSpans: false}]));
         expect(moved).toEqual([{fromId: 1, toId: 2}]);
+    } finally {
+        unmount();
+    }
+});
+
+it('creates and renames a profile inline', async () => {
+    const {container, created, updated, unmount} = mount([
+        {id: 1, name: 'Work', timeSpanCount: 0},
+        {id: 2, name: 'Personal', timeSpanCount: 0},
+    ]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Work'));
+        const newName = container.querySelector<HTMLInputElement>('input[aria-label="New profile name"]');
+        if (!newName) {
+            throw new Error('new profile input not found');
+        }
+        await act(async () => {
+            setInputValue(newName, 'Side project');
+        });
+        await act(async () => {
+            buttonByText(container, 'Create profile').click();
+        });
+        await waitFor(() => expect(created).toEqual([{name: 'Side project'}]));
+        await waitFor(() => expect(container.textContent).toContain('Side project'));
+
+        await act(async () => {
+            rowFor(container, 'Work').querySelector<HTMLElement>('[title="Edit"]')!.click();
+        });
+        const renameInput = container.querySelector<HTMLInputElement>('input[aria-label="Profile name"]');
+        if (!renameInput) {
+            throw new Error('rename input not found');
+        }
+        await act(async () => {
+            setInputValue(renameInput, 'Job');
+        });
+        await act(async () => {
+            container.querySelector<HTMLElement>('[title="Save"]')!.click();
+        });
+        await waitFor(() => expect(updated).toEqual([{id: 1, name: 'Job'}]));
+        await waitFor(() => expect(container.textContent).toContain('Job'));
+    } finally {
+        unmount();
+    }
+});
+
+it('fetches fresh counts before deciding how to delete a profile', async () => {
+    const {container, setCount, removed, unmount} = mount([
+        {id: 1, name: 'Temp', timeSpanCount: 0},
+        {id: 2, name: 'Personal', timeSpanCount: 0},
+    ]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Temp'));
+        expect(rowFor(container, 'Temp').textContent).toContain('0');
+        setCount(1, 3);
+        await act(async () => {
+            rowFor(container, 'Temp').querySelector<HTMLElement>('[title="Delete"]')!.click();
+        });
+        await waitFor(() => expect(dialog().textContent).toContain('This profile has 3 time entries'));
+        expect(dialog().textContent).toContain('Move 3 entries to another profile');
+        expect(dialog().textContent).toContain('Delete 3 entries');
+        await act(async () => {
+            buttonByText(dialog(), 'Delete').click();
+        });
+        await waitFor(() => expect(removed).toEqual([{id: 1, deleteTimeSpans: false}]));
+    } finally {
+        unmount();
+    }
+});
+
+it('switches to another profile after deleting the active profile', async () => {
+    const {container, removed, switchTo, unmount} = mount([
+        {id: 1, name: 'Work', timeSpanCount: 0},
+        {id: 2, name: 'Personal', timeSpanCount: 0},
+    ]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Personal'));
+        await act(async () => {
+            rowFor(container, 'Personal').querySelector<HTMLElement>('[title="Delete"]')!.click();
+        });
+        await waitFor(() => expect(dialog().textContent).toContain("Delete profile 'Personal'?"));
+        await act(async () => {
+            buttonByText(dialog(), 'Delete').click();
+        });
+        await waitFor(() => expect(removed).toEqual([{id: 2, deleteTimeSpans: true}]));
+        await waitFor(() => expect(switchTo).toHaveBeenCalledWith(1));
+    } finally {
+        unmount();
+    }
+});
+
+it('leaves All profiles when deleting down to one profile', async () => {
+    const {container, removed, switchTo, unmount} = mount(
+        [
+            {id: 1, name: 'Work', timeSpanCount: 0},
+            {id: 2, name: 'Personal', timeSpanCount: 0},
+        ],
+        {active: 'all'}
+    );
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Personal'));
+        await act(async () => {
+            rowFor(container, 'Personal').querySelector<HTMLElement>('[title="Delete"]')!.click();
+        });
+        await waitFor(() => expect(dialog().textContent).toContain("Delete profile 'Personal'?"));
+        await act(async () => {
+            buttonByText(dialog(), 'Delete').click();
+        });
+        await waitFor(() => expect(removed).toEqual([{id: 2, deleteTimeSpans: true}]));
+        await waitFor(() => expect(switchTo).toHaveBeenCalledWith(1));
     } finally {
         unmount();
     }

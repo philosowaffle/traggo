@@ -5,8 +5,17 @@ import * as gqlTimeSpan from '../gql/timeSpan';
 import {TimeSpanTotalsQuery, TimeSpanTotalsQueryVariables, TrackersQuery} from '../gql/__generated__';
 import {Tracker} from '../gql/types';
 import {runningSeconds, toRangeInput, TotalsRange} from './totals';
+import {ProfileSelection, useProfile} from '../provider/profile';
+
+export const filterTimersForProfile = (timers: Tracker[], active: ProfileSelection): Tracker[] => {
+    if (active === 'all') {
+        return timers;
+    }
+    return timers.filter((timer) => timer.profileId === active);
+};
 
 export const useTimeSpanTotals = (ranges: TotalsRange[], now: moment.Moment): Array<number | null> => {
+    const {active} = useProfile();
     const rangesKey = ranges.map((range) => `${range.start.format()}|${range.end.format()}`).join(',');
     const variables = React.useMemo<TimeSpanTotalsQueryVariables>(
         () => ({ranges: ranges.map(toRangeInput)}),
@@ -19,7 +28,7 @@ export const useTimeSpanTotals = (ranges: TotalsRange[], now: moment.Moment): Ar
         fetchPolicy: 'cache-and-network',
     });
     const trackersResult = useQuery<TrackersQuery>(gqlTimeSpan.Trackers);
-    const timers: Tracker[] = trackersResult.data?.timers ?? [];
+    const timers = filterTimersForProfile(trackersResult.data?.timers ?? [], active);
     const serverTotals = data?.timeSpanTotals ?? previousData?.timeSpanTotals;
     return ranges.map((range, index) => {
         const server = serverTotals?.[index];

@@ -112,8 +112,12 @@ suite; `specs/` for feature specs; and `decisions/` for ADRs (001–008 are retr
   header, the `traggo` cookie, or the `token` query/form value. The `logout` mutation
   revokes the current device and clears the cookie; the older `removeCurrentDevice`
   mutation still exists. Admins can send `X-Traggo-Impersonate: <userID>`. New resolvers
-  must scope queries by `auth.GetUser(ctx).ID`; `@hasRole` guards fields, and
-  `currentUser`/`currentDevice` return null when anonymous.
+  must scope queries by `auth.GetUser(ctx).ID` and, for profile-owned data
+  (time spans, tag definitions, dashboards, quick-add sets), resolve
+  `profile.Resolve(ctx, db)` from `X-Traggo-Profile` and filter by
+  `profile_id IN (scope.IDs)` (missing header = oldest profile, `all` = every
+  profile); writes that need one profile call `scope.RequireSingle()`. `@hasRole`
+  guards fields, and `currentUser`/`currentDevice` return null when anonymous.
 - **Health and shutdown.** `GET`/`HEAD /healthz` returns `200` `ok` (other methods
   `405`); `health.Wrap` serves it ahead of the router and auth, outside `/graphql`.
   `./traggo healthcheck` checks `/healthz` on `TRAGGO_PORT` and exits 0 only on 200
