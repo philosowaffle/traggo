@@ -1,4 +1,52 @@
 # Changelog
+## [0.16.3] - 2026-12-27
+
+### Bug Fixes
+- **docker:** run certs stage on build platform for multi-arch builds (#60)
+- **release:** embed web UI in GoReleaser builds (#59) (#61)
+
+
+## [0.16.2] - 2026-12-25
+
+### Bug Fixes
+- **ui:** upgrade to React Router v7 (react-router 7.18.x) for Dependabot #410–#413 (#57)
+- **ui:** pin @graphql-tools/utils >= 12.0.2 (GHSA-7mx3-vvmw-hjmv, GHSA-c4qx-w738-7hr3) (#58)
+
+
+## [0.16.1] - 2026-12-25
+
+### Bug Fixes
+- **ui:** remove rimraf and bump eslint tooling to clear glob/minimatch alerts (#56)
+
+
+## [0.16.0] - 2026-12-25
+
+### Features
+- **ui:** edit tag values in place (#54)
+- **ui:** add quick-add tag sets to the daily page (#55)
+
+
+### Documentation
+- document the GraphQL API (#53)
+
+
+### Build
+- **deps:** bump the npm_and_yarn group across 1 directory with 7 updates (#49)
+
+
+## [0.15.0] - 2026-12-25
+
+### Features
+- **ui:** redirect to login on session expiry and refetch settings after re-login (#50)
+
+
+## [0.14.0] - 2026-12-25
+
+### Features
+- optional OIDC login (port traggo/server#265) (#52)
+- show daily and weekly totals in timesheet list (#51)
+
+
 ## [0.13.0] - 2026-12-25
 
 ### Features
