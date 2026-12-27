@@ -9,9 +9,9 @@ import {TagSelectorEntry, toTagSelectorEntry} from './tagSelectorEntry';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const tags: TagSelectorEntry['tag'][] = [
-    {__typename: 'TagDefinition', key: 'a', color: 'red'},
-    {__typename: 'TagDefinition', key: 'b', color: 'green'},
-    {__typename: 'TagDefinition', key: 'c', color: 'blue'},
+    {__typename: 'TagDefinition', key: 'a', color: 'red', description: ''},
+    {__typename: 'TagDefinition', key: 'b', color: 'green', description: ''},
+    {__typename: 'TagDefinition', key: 'c', color: 'blue', description: ''},
 ];
 
 const entries = (): TagSelectorEntry[] =>
@@ -36,14 +36,14 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
     input.dispatchEvent(new Event('input', {bubbles: true}));
 };
 
-const mount = () => {
+const mount = (tagList = tags, selectedEntries = entries()) => {
     const client = new ApolloClient({
         cache: new InMemoryCache(),
         link: new ApolloLink(
             (operation) =>
                 new Observable((observer) => {
                     if (operation.operationName === 'Tags') {
-                        observer.next({data: {tags}});
+                        observer.next({data: {tags: tagList}});
                         observer.complete();
                         return;
                     }
@@ -68,7 +68,7 @@ const mount = () => {
                 <ThemeProvider theme={createTheme()}>
                     <ApolloProvider client={client}>
                         <TagSelector
-                            selectedEntries={entries()}
+                            selectedEntries={selectedEntries}
                             onSelectedEntriesChanged={onSelectedEntriesChanged}
                             editInPlace={true}
                             onEntryValueEdited={onEntryValueEdited}

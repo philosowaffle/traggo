@@ -300,6 +300,11 @@ const Item: React.FC<ItemProps> = ({entry, selected, onlySelectKeys, onClick}) =
                 fontWeight: selected ? 500 : 400,
             }}>
             {itemLabel(entry, onlySelectKeys)}
+            {entry.tag.description ? (
+                <Typography variant="caption" color="text.secondary" display="block" noWrap title={entry.tag.description}>
+                    {entry.tag.description}
+                </Typography>
+            ) : null}
         </MenuItem>
     );
 };

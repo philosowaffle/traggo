@@ -179,10 +179,11 @@ type StatsSelection struct {
 }
 
 type TagDefinition struct {
-	Color  string `json:"color"`
-	Key    string `json:"key"`
-	User   *User  `json:"user"`
-	Usages int    `json:"usages"`
+	Color       string `json:"color"`
+	Description string `json:"description"`
+	Key         string `json:"key"`
+	User        *User  `json:"user"`
+	Usages      int    `json:"usages"`
 }
 
 type TimeSpan struct {

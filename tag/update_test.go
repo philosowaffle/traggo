@@ -1,10 +1,12 @@
 package tag
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/magiconair/properties/assert"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
@@ -24,7 +26,7 @@ func TestUpdate_withKey(t *testing.T) {
 
 	resolver := ResolverForTag{DB: db.DB}
 	newTagName := "mega"
-	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTagName, "#abc")
+	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTagName, "#abc", nil)
 	require.NoError(t, err)
 	require.Equal(t, &gqlmodel.TagDefinition{
 		Color: "#abc",
@@ -46,7 +48,7 @@ func TestUpdate_lowercases(t *testing.T) {
 
 	resolver := ResolverForTag{DB: db.DB}
 	newTagName := "Mega"
-	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newTagName, "#abc")
+	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newTagName, "#abc", nil)
 	require.NoError(t, err)
 	require.Equal(t, &gqlmodel.TagDefinition{
 		Color: "#abc",
@@ -64,7 +66,7 @@ func TestUpdate_disallow_space(t *testing.T) {
 
 	resolver := ResolverForTag{DB: db.DB}
 	newTagName := "the coolio"
-	_, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newTagName, "#abc")
+	_, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newTagName, "#abc", nil)
 	require.EqualError(t, err, "tag must not contain spaces")
 }
 
@@ -81,7 +83,7 @@ func TestUpdate_withoutKey(t *testing.T) {
 	rightTs.Tag("coolio", "mama")
 
 	resolver := ResolverForTag{DB: db.DB}
-	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", nil, "#abc")
+	tag, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", nil, "#abc", nil)
 	require.NoError(t, err)
 	assert.Equal(t, &gqlmodel.TagDefinition{
 		Color: "#abc",
@@ -102,7 +104,7 @@ func TestUpdate_dashboardEntryKey(t *testing.T) {
 
 	newTag := "yes"
 	resolver := ResolverForTag{DB: db.DB}
-	_, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTag, "#abc")
+	_, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", &newTag, "#abc", nil)
 	require.NoError(t, err)
 
 	db.Find(&entry)
@@ -119,7 +121,7 @@ func TestUpdate_noPermissions(t *testing.T) {
 	rightTs.Tag("coolio", "mama")
 
 	resolver := ResolverForTag{DB: db.DB}
-	_, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", nil, "#abc")
+	_, err := resolver.UpdateTag(fake.User(left.User.ID), "coolio", nil, "#abc", nil)
 	require.EqualError(t, err, "tag with key 'coolio' does not exist")
 	right.AssertHasTagDefinition("coolio", true)
 }
@@ -147,7 +149,7 @@ func TestUpdate_dashboardEntryKey_crossUserIsolation(t *testing.T) {
 
 	newTag := "newproject"
 	resolver := ResolverForTag{DB: db.DB}
-	_, err := resolver.UpdateTag(fake.User(userA.User.ID), "project", &newTag, "#abc")
+	_, err := resolver.UpdateTag(fake.User(userA.User.ID), "project", &newTag, "#abc", nil)
 	require.NoError(t, err)
 
 	db.Find(&entryA)
@@ -155,4 +157,85 @@ func TestUpdate_dashboardEntryKey_crossUserIsolation(t *testing.T) {
 
 	db.Find(&entryB)
 	require.Equal(t, "project,task2", entryB.Keys, "user B's entry should NOT be modified")
+}
+
+func TestUpdate_description_keepsWhenOmittedAcrossRename(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep me", UserID: user.User.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	newKey := "mega"
+	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", &newKey, "#abc", nil)
+	require.NoError(t, err)
+	require.Equal(t, &gqlmodel.TagDefinition{
+		Color:       "#abc",
+		Key:         "mega",
+		Description: "keep me",
+	}, tag)
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "mega").Find(&found).Error)
+	require.Equal(t, "keep me", found.Description)
+}
+
+func TestUpdate_description_setsAndClears(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "old", UserID: user.User.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	description := "  new description  "
+	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, "#abc", &description)
+	require.NoError(t, err)
+	require.Equal(t, "new description", tag.Description)
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "new description", found.Description)
+
+	clear := ""
+	tag, err = resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, "#abc", &clear)
+	require.NoError(t, err)
+	require.Equal(t, "", tag.Description)
+
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "", found.Description)
+}
+
+func TestUpdate_description_tooLongLeavesRowUnchanged(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep", UserID: user.User.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	description := strings.Repeat("é", 256)
+	_, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, "#abc", &description)
+	require.EqualError(t, err, "tag description must not be longer than 255 characters")
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "keep", found.Description)
+	require.Equal(t, "#fff", found.Color)
+}
+
+func TestUpdate_description_crossUserIsolation(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	userA := db.User(5)
+	userB := db.User(2)
+	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "A desc", UserID: userA.User.ID})
+	db.Create(&model.TagDefinition{Key: "project", Color: "#fff", Description: "B desc", UserID: userB.User.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	description := "changed by A"
+	_, err := resolver.UpdateTag(fake.User(userA.User.ID), "project", nil, "#abc", &description)
+	require.NoError(t, err)
+
+	foundB := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", userB.User.ID, "project").Find(&foundB).Error)
+	require.Equal(t, "B desc", foundB.Description)
 }

@@ -4,6 +4,7 @@ export const SuggestTag = gql`
     query SuggestTag($query: String!) {
         tags: suggestTag(query: $query) {
             color
+            description
             key
         }
     }
@@ -13,6 +14,7 @@ export const Tags = gql`
     query Tags {
         tags {
             color
+            description
             key
             usages
         }
@@ -25,18 +27,20 @@ export const SuggestTagValue = gql`
 `;
 
 export const AddTag = gql`
-    mutation AddTag($name: String!, $color: String!) {
-        createTag(key: $name, color: $color) {
+    mutation AddTag($name: String!, $color: String!, $description: String) {
+        createTag(key: $name, color: $color, description: $description) {
             color
+            description
             key
         }
     }
 `;
 
 export const UpdateTag = gql`
-    mutation UpdateTag($key: String!, $newKey: String, $color: String!) {
-        updateTag(key: $key, newKey: $newKey, color: $color) {
+    mutation UpdateTag($key: String!, $newKey: String, $color: String!, $description: String) {
+        updateTag(key: $key, newKey: $newKey, color: $color, description: $description) {
             color
+            description
             key
         }
     }

@@ -10,7 +10,7 @@ A time span with no end is a running timer. You can have several timers running 
 
 A tag is a key/value pair attached to a time span, displayed as `key:value`. Keys are lowercase and cannot contain spaces; values are free-form strings. For example, you might use a `project` tag with values like `traggo`, or a `type` tag with values like `email`, `programming`, and `meeting`.
 
-Each user defines their own tag keys and colours. Tag definitions provide suggestions for tag keys and values, and colours are used in the UI and dashboards. Renaming a tag updates its time spans, its definition, and dashboard entries that reference it. Deleting a tag removes it from time spans and is blocked while a dashboard entry still references the key.
+Each user defines their own tag keys and colours. A tag definition can have an optional description, shown in tag settings and in tag suggestions. Tag definitions provide suggestions for tag keys and values, and colours are used in the UI and dashboards. Renaming a tag updates its time spans, its definition, and dashboard entries that reference it. Deleting a tag removes it from time spans and is blocked while a dashboard entry still references the key.
 
 ## Dashboard
 

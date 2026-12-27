@@ -12,19 +12,29 @@ import (
 )
 
 // UpdateTag updates a tag.
-func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *string, color string) (*gqlmodel.TagDefinition, error) {
+func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *string, color string, description *string) (*gqlmodel.TagDefinition, error) {
 	tag := model.TagDefinition{}
 	userID := auth.GetUser(ctx).ID
 	if r.DB.Where(&model.TagDefinition{UserID: userID, Key: key}).Find(&tag).RecordNotFound() {
 		return nil, fmt.Errorf("tag with key '%s' does not exist", key)
 	}
 
+	desc := tag.Description
+	if description != nil {
+		normalized, err := normalizeDescription(description)
+		if err != nil {
+			return nil, err
+		}
+		desc = normalized
+	}
+
 	tx := r.DB.Begin()
 
 	newValue := model.TagDefinition{
-		Key:    strings.ToLower(key),
-		Color:  color,
-		UserID: userID,
+		Key:         strings.ToLower(key),
+		Color:       color,
+		Description: desc,
+		UserID:      userID,
 	}
 
 	if newKey != nil && *newKey != key {
@@ -68,7 +78,11 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 		}
 	}
 
-	if err := tx.Model(new(model.TagDefinition)).Where(&model.TagDefinition{UserID: userID, Key: key}).Updates(&newValue).Error; err != nil {
+	if err := tx.Model(new(model.TagDefinition)).Where(&model.TagDefinition{UserID: userID, Key: key}).Updates(map[string]interface{}{
+		"key":         newValue.Key,
+		"color":       color,
+		"description": desc,
+	}).Error; err != nil {
 		tx.Rollback()
 		return nil, err
 	}

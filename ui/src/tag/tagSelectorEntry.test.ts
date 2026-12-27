@@ -4,6 +4,7 @@ const tag = (key: string): TagSelectorEntry['tag'] => ({
     __typename: 'TagDefinition',
     key,
     color: 'red',
+    description: '',
 });
 
 const entries = (): TagSelectorEntry[] => [

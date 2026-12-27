@@ -107,7 +107,10 @@ Create a tag:
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
   -H "Authorization: traggo $TOKEN" \
-  -d '{"query": "mutation { createTag(key: \"project\", color: \"#ff0000\") { key color usages } }"}' | jq .
+  -d '{"query": "mutation { createTag(key: \"project\", color: \"#ff0000\", description: \"Work projects\") { key color description usages } }"}' | jq .
+
+`description` is optional when creating a tag. On `updateTag`, leaving `description` out keeps the current value; pass `\"\"` to clear it.
+
 ```
 
 List tags:
@@ -116,7 +119,7 @@ List tags:
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
   -H "Authorization: traggo $TOKEN" \
-  -d '{"query": "{ tags { key color usages } }"}' | jq .
+  -d '{"query": "{ tags { key color description usages } }"}' | jq .
 ```
 
 Start a timer with the tag and capture its id:
