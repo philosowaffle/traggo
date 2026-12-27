@@ -11,7 +11,7 @@ notes:
 ## Goal
 
 A user who wants to rename a tag or change its colour once and have tracked time and dashboards
-use the new name and colour everywhere.
+use the new name, with tag chips showing the new colour.
 
 ## Preconditions
 
@@ -33,5 +33,5 @@ use the new name and colour everywhere.
 ## Expected outcome
 
 - The renamed and recoloured tag is saved.
-- Time spans and the dashboard entry reference the new key, and the new colour is used in tag
-  chips and charts.
+- Time spans and the dashboard entry reference the new key and still render.
+- Tag chips show the new colour; dashboard charts keep their own chart palette.

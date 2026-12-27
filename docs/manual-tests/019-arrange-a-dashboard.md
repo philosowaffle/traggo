@@ -17,7 +17,7 @@ how the layout looks on desktop and mobile widths.
 
 - Environment: `seeded` (see [index](./README.md#test-environments))
 - Signed in as: admin
-- A dashboard with at least two entries (create them following MT-015 and MT-016 if needed).
+- A dashboard with at least two entries (add them following the MT-015 flow if needed).
 
 ## Steps
 

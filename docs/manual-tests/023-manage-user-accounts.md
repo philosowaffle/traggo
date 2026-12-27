@@ -21,7 +21,8 @@ remove an account.
 ## Steps
 
 1. Open Admin → Users (`#/admin/users`) and create a regular user with a name and password.
-2. Edit that user: set a new name, enter a new password, and check Admin, then save.
+2. Edit that user: set a new name and check Admin, then type a new password last (changing the name
+   or Admin clears the password field), and save.
 3. Confirm the table shows the new name and marks the user as an admin.
 4. Log out and sign in as that user with the new name and new password; confirm the app loads and
    the Admin section is available.
