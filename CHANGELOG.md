@@ -1,8 +1,16 @@
 # Changelog
-## [Unreleased]
+## [0.19.0] - 2026-12-27
 
 ### Features
 - **quickadd:** custom quick-add tag sets (#65)
+
+
+### Bug Fixes
+- **ui:** improve MaterialDark contrast (#67)
+
+
+### Documentation
+- add manual end-user test suite and manual-testing skill (#63)
 
 
 ## [0.18.0] - 2026-12-27
