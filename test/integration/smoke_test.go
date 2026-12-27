@@ -77,10 +77,10 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	ctx := fake.User(login.User.ID)
 
 	tagResolver := tag.ResolverForTag{DB: db}
-	createdTag, err := tagResolver.CreateTag(ctx, "project", "#fff")
+	createdTag, err := tagResolver.CreateTag(ctx, "project", "#fff", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "project", createdTag.Key)
-	_, err = tagResolver.CreateTag(ctx, "project", "#fff")
+	_, err = tagResolver.CreateTag(ctx, "project", "#fff", nil)
 	require.EqualError(t, err, "tag with key 'project' does already exist")
 
 	suggestions, err := tagResolver.SuggestTag(ctx, "pro")
@@ -127,14 +127,14 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.EqualError(t, err, "tag 'project' is used in dashboard 'smoke dashboard' entry 'smoke entry', remove this reference before deleting the tag")
 
 	newKey := "proj"
-	renamed, err := tagResolver.UpdateTag(ctx, "project", &newKey, "#000")
+	renamed, err := tagResolver.UpdateTag(ctx, "project", &newKey, "#000", nil)
 	require.NoError(t, err)
 	assert.Equal(t, "proj", renamed.Key)
 
 	require.NoError(t, db.Where("id = ?", entry.ID).Find(&entry).Error)
 	assert.Equal(t, "proj", entry.Keys)
 
-	_, err = tagResolver.CreateTag(ctx, "other", "#111")
+	_, err = tagResolver.CreateTag(ctx, "other", "#111", nil)
 	require.NoError(t, err)
 
 	allTags, err := tagResolver.Tags(ctx)

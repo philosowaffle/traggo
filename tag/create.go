@@ -13,7 +13,7 @@ import (
 )
 
 // CreateTag creates a tag.
-func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string) (*gqlmodel.TagDefinition, error) {
+func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string, description *string) (*gqlmodel.TagDefinition, error) {
 	if strings.TrimSpace(key) == "" {
 		return nil, fmt.Errorf("tag must not be empty")
 	}
@@ -21,11 +21,17 @@ func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string
 		return nil, fmt.Errorf("tag must not contain spaces")
 	}
 
+	desc, err := normalizeDescription(description)
+	if err != nil {
+		return nil, err
+	}
+
 	userID := auth.GetUser(ctx).ID
 	definition := &model.TagDefinition{
-		Key:    strings.ToLower(key),
-		Color:  color,
-		UserID: userID,
+		Key:         strings.ToLower(key),
+		Color:       color,
+		Description: desc,
+		UserID:      userID,
 	}
 
 	if !r.DB.Where("user_id = ?", userID).Where(database.QuoteIdent(r.DB, "key")+" = ?", strings.ToLower(key)).Find(new(model.TagDefinition)).RecordNotFound() {

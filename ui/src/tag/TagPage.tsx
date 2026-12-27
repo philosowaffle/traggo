@@ -17,6 +17,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import {useSnackbar} from 'notistack';
 import {TextField} from '@mui/material';
+import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import {
     TagsQuery,
@@ -47,6 +48,15 @@ const useStyles = makeStyles((theme) => ({
     },
 }));
 
+interface EditState {
+    key: string;
+    newKey: string;
+    color: string;
+    description: string;
+}
+
+const emptyEdit: EditState = {key: '', newKey: '', color: '', description: ''};
+
 export const TagPage = () => {
     const classes = useStyles();
     const {data, loading} = useQuery<TagsQuery>(gqlTag.Tags);
@@ -54,7 +64,7 @@ export const TagPage = () => {
     const refetch = {refetchQueries: [{query: gqlTag.Tags}, {query: gqlDashboard.Dashboards}]};
     const {enqueueSnackbar} = useSnackbar();
     const [removeTag] = useMutation<RemoveTagMutation, RemoveTagMutationVariables>(gqlTag.RemoveTag, refetch);
-    const [[editKey, editKeyNew, editColor], setEditing] = React.useState<[string, string, string]>(['', '', '']);
+    const [editing, setEditing] = React.useState<EditState>(emptyEdit);
     const [addActive, setAddActive] = React.useState(false);
     const [updateTag] = useMutation<UpdateTagMutation, UpdateTagMutationVariables>(gqlTag.UpdateTag, refetch);
     if (loading || !data || !data.tags) {
@@ -68,25 +78,50 @@ export const TagPage = () => {
 
     const tags = data.tags.map((tag) => {
         const onClickSubmit = () => {
-            setEditing(['', '', '']);
+            setEditing(emptyEdit);
             updateTag({
                 variables: {
-                    key: editKey,
-                    newKey: editKeyNew,
-                    color: editColor,
+                    key: editing.key,
+                    newKey: editing.newKey,
+                    color: editing.color,
+                    description: editing.description,
                 },
             })
                 .then(() => enqueueSnackbar('tag edited', {variant: 'success'}))
                 .catch(handleError('Edit Tag', enqueueSnackbar));
         };
-        const isEdited = editKey === tag.key;
+        const isEdited = editing.key === tag.key;
+        let descriptionDisplay: React.ReactNode = null;
+        if (isEdited) {
+            descriptionDisplay = (
+                <TextField
+                    value={editing.description}
+                    onChange={(e) => setEditing({...editing, description: e.target.value})}
+                    onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                            onClickSubmit();
+                        }
+                    }}
+                    inputProps={{maxLength: 255}}
+                    multiline
+                    maxRows={3}
+                    style={{minWidth: 128}}
+                />
+            );
+        } else if (tag.description) {
+            descriptionDisplay = (
+                <Typography variant="body2" color="text.secondary">
+                    {tag.description}
+                </Typography>
+            );
+        }
         return (
             <TableRow key={tag.key}>
                 <TableCell>
                     {isEdited ? (
                         <TextField
-                            value={editKeyNew}
-                            onChange={(e) => setEditing([editKey, e.target.value, editColor])}
+                            value={editing.newKey}
+                            onChange={(e) => setEditing({...editing, newKey: e.target.value})}
                             onKeyDown={(e) => {
                                 if (e.key === 'Enter') {
                                     onClickSubmit();
@@ -99,9 +134,10 @@ export const TagPage = () => {
                         tag.key
                     )}
                 </TableCell>
+                <TableCell style={{minWidth: 128}}>{descriptionDisplay}</TableCell>
                 <TableCell style={{minWidth: 128}}>
                     {isEdited ? (
-                        <HexColorPicker onChange={(c) => setEditing([editKey, editKeyNew, c])} color={editColor} />
+                        <HexColorPicker onChange={(c) => setEditing({...editing, color: c})} color={editing.color} />
                     ) : (
                         <TagChip label={tag.color} color={tag.color} />
                     )}
@@ -113,13 +149,23 @@ export const TagPage = () => {
                             <IconButton onClick={onClickSubmit} title="Save" size="large">
                                 <DoneIcon />
                             </IconButton>
-                            <IconButton onClick={() => setEditing(['', '', ''])} title="Cancel" size="large">
+                            <IconButton onClick={() => setEditing(emptyEdit)} title="Cancel" size="large">
                                 <CloseIcon />
                             </IconButton>
                         </>
                     ) : (
                         <>
-                            <IconButton onClick={() => setEditing([tag.key, tag.key, tag.color])} title="Edit" size="large">
+                            <IconButton
+                                onClick={() =>
+                                    setEditing({
+                                        key: tag.key,
+                                        newKey: tag.key,
+                                        color: tag.color,
+                                        description: tag.description,
+                                    })
+                                }
+                                title="Edit"
+                                size="large">
                                 <EditIcon />
                             </IconButton>
                             <IconButton onClick={() => setRemoveTagConfirm(tag.key)} title="Delete" size="large">
@@ -147,6 +193,7 @@ export const TagPage = () => {
                 <TableHead>
                     <TableRow>
                         <TableCell>Key</TableCell>
+                        <TableCell>Description</TableCell>
                         <TableCell>Color</TableCell>
                         <TableCell style={{width: 100}}>Usages</TableCell>
                         <TableCell style={{width: 150}} />

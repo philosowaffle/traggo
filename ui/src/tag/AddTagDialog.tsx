@@ -26,6 +26,7 @@ interface AddTagDialogProps {
 export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialName, onAdded = () => {}}) => {
     const [name, setName] = React.useState(initialName);
     const [color, setColor] = React.useState('#e6b3b3');
+    const [description, setDescription] = React.useState('');
     const {enqueueSnackbar} = useSnackbar();
 
     const [addTag] = useMutation<AddTagMutation, AddTagMutationVariables>(gqlTags.AddTag, {
@@ -33,7 +34,7 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        addTag({variables: {name, color}})
+        addTag({variables: {name, color, description}})
             .then((result: FetchResult<AddTagMutation> | void) => {
                 close();
                 if (result && result.data && result.data.createTag) {
@@ -58,6 +59,18 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
                         fullWidth
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                    />
+                    <TextField
+                        margin="dense"
+                        id="description"
+                        label="Description"
+                        type="text"
+                        fullWidth
+                        multiline
+                        maxRows={3}
+                        inputProps={{maxLength: 255}}
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
                     />
                     <FormControl fullWidth margin="dense">
                         <InputLabel htmlFor="color-picker" shrink={true}>

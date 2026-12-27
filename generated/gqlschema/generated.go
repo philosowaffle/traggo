@@ -124,7 +124,7 @@ type ComplexityRoot struct {
 		CopyTimeSpan         func(childComplexity int, id int, start model.Time, end *model.Time) int
 		CreateDashboard      func(childComplexity int, name string) int
 		CreateDevice         func(childComplexity int, name string, typeArg gqlmodel.DeviceType) int
-		CreateTag            func(childComplexity int, key string, color string) int
+		CreateTag            func(childComplexity int, key string, color string, description *string) int
 		CreateTimeSpan       func(childComplexity int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, note string) int
 		CreateUser           func(childComplexity int, name string, pass string, admin bool) int
 		Login                func(childComplexity int, username string, pass string, deviceName string, typeArg gqlmodel.DeviceType, cookie bool) int
@@ -144,7 +144,7 @@ type ComplexityRoot struct {
 		UpdateDashboardEntry func(childComplexity int, entryID int, entryType *gqlmodel.EntryType, title *string, total *bool, stats *gqlmodel.InputStatsSelection, pos *gqlmodel.InputResponsiveDashboardEntryPos) int
 		UpdateDashboardRange func(childComplexity int, rangeID int, rangeArg gqlmodel.InputNamedDateRange) int
 		UpdateDevice         func(childComplexity int, id int, name string, typeArg gqlmodel.DeviceType) int
-		UpdateTag            func(childComplexity int, key string, newKey *string, color string) int
+		UpdateTag            func(childComplexity int, key string, newKey *string, color string, description *string) int
 		UpdateTimeSpan       func(childComplexity int, id int, start model.Time, end *model.Time, tags []*gqlmodel.InputTimeSpanTag, oldStart *model.Time, note string) int
 		UpdateUser           func(childComplexity int, id int, name string, pass *string, admin bool) int
 	}
@@ -183,10 +183,11 @@ type ComplexityRoot struct {
 	}
 
 	TagDefinition struct {
-		Color  func(childComplexity int) int
-		Key    func(childComplexity int) int
-		Usages func(childComplexity int) int
-		User   func(childComplexity int) int
+		Color       func(childComplexity int) int
+		Description func(childComplexity int) int
+		Key         func(childComplexity int) int
+		Usages      func(childComplexity int) int
+		User        func(childComplexity int) int
 	}
 
 	TimeSpan struct {
@@ -229,8 +230,8 @@ type ComplexityRoot struct {
 // region    ************************** generated!.gotpl **************************
 
 type RootMutationResolver interface {
-	CreateTag(ctx context.Context, key string, color string) (*gqlmodel.TagDefinition, error)
-	UpdateTag(ctx context.Context, key string, newKey *string, color string) (*gqlmodel.TagDefinition, error)
+	CreateTag(ctx context.Context, key string, color string, description *string) (*gqlmodel.TagDefinition, error)
+	UpdateTag(ctx context.Context, key string, newKey *string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	RemoveTag(ctx context.Context, key string) (*gqlmodel.TagDefinition, error)
 	CreateUser(ctx context.Context, name string, pass string, admin bool) (*gqlmodel.User, error)
 	RemoveUser(ctx context.Context, id int) (*gqlmodel.User, error)
@@ -635,7 +636,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.RootMutation.CreateTag(childComplexity, args["key"].(string), args["color"].(string)), true
+		return e.ComplexityRoot.RootMutation.CreateTag(childComplexity, args["key"].(string), args["color"].(string), args["description"].(*string)), true
 	case "RootMutation.createTimeSpan":
 		if e.ComplexityRoot.RootMutation.CreateTimeSpan == nil {
 			break
@@ -845,7 +846,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.RootMutation.UpdateTag(childComplexity, args["key"].(string), args["newKey"].(*string), args["color"].(string)), true
+		return e.ComplexityRoot.RootMutation.UpdateTag(childComplexity, args["key"].(string), args["newKey"].(*string), args["color"].(string), args["description"].(*string)), true
 	case "RootMutation.updateTimeSpan":
 		if e.ComplexityRoot.RootMutation.UpdateTimeSpan == nil {
 			break
@@ -1053,6 +1054,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.TagDefinition.Color(childComplexity), true
+	case "TagDefinition.description":
+		if e.ComplexityRoot.TagDefinition.Description == nil {
+			break
+		}
+
+		return e.ComplexityRoot.TagDefinition.Description(childComplexity), true
 	case "TagDefinition.key":
 		if e.ComplexityRoot.TagDefinition.Key == nil {
 			break
@@ -1299,8 +1306,8 @@ schema {
 }
 
 type RootMutation {
-    createTag(key: String!, color: String!): TagDefinition @hasRole(role: USER)
-    updateTag(key: String!, newKey: String, color: String!): TagDefinition @hasRole(role: USER)
+    createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
+    updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
     removeTag(key: String!): TagDefinition @hasRole(role: USER)
 
     createUser(name: String!, pass: String!, admin: Boolean!): User @hasRole(role: ADMIN)
@@ -1443,6 +1450,7 @@ scalar Time
 
 type TagDefinition {
     color: String!
+    description: String!
     key: String!
     user: User!
     usages: Int!
@@ -1805,6 +1813,8 @@ func (ec *executionContext) childFields_TagDefinition(ctx context.Context, field
 	switch field.Name {
 	case "color":
 		return ec.fieldContext_TagDefinition_color(ctx, field)
+	case "description":
+		return ec.fieldContext_TagDefinition_description(ctx, field)
 	case "key":
 		return ec.fieldContext_TagDefinition_key(ctx, field)
 	case "user":
@@ -2174,6 +2184,14 @@ func (ec *executionContext) field_RootMutation_createTag_args(ctx context.Contex
 		return nil, err
 	}
 	args["color"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "description",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["description"] = arg2
 	return args, nil
 }
 
@@ -2610,6 +2628,14 @@ func (ec *executionContext) field_RootMutation_updateTag_args(ctx context.Contex
 		return nil, err
 	}
 	args["color"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "description",
+		func(ctx context.Context, v any) (*string, error) {
+			return ec.unmarshalOString2ᚖstring(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["description"] = arg3
 	return args, nil
 }
 
@@ -4063,7 +4089,7 @@ func (ec *executionContext) _RootMutation_createTag(ctx context.Context, field g
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.RootMutation().CreateTag(ctx, fc.Args["key"].(string), fc.Args["color"].(string))
+			return ec.Resolvers.RootMutation().CreateTag(ctx, fc.Args["key"].(string), fc.Args["color"].(string), fc.Args["description"].(*string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -4125,7 +4151,7 @@ func (ec *executionContext) _RootMutation_updateTag(ctx context.Context, field g
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.RootMutation().UpdateTag(ctx, fc.Args["key"].(string), fc.Args["newKey"].(*string), fc.Args["color"].(string))
+			return ec.Resolvers.RootMutation().UpdateTag(ctx, fc.Args["key"].(string), fc.Args["newKey"].(*string), fc.Args["color"].(string), fc.Args["description"].(*string))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -6800,6 +6826,29 @@ func (ec *executionContext) _TagDefinition_color(ctx context.Context, field grap
 	)
 }
 func (ec *executionContext) fieldContext_TagDefinition_color(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("TagDefinition", field, false, false, "String")
+}
+
+func (ec *executionContext) _TagDefinition_description(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.TagDefinition) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_TagDefinition_description(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Description, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_TagDefinition_description(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("TagDefinition", field, false, false, "String")
 }
 
@@ -10066,6 +10115,11 @@ func (ec *executionContext) _TagDefinition(ctx context.Context, sel ast.Selectio
 			out.Values[i] = graphql.MarshalString("TagDefinition")
 		case "color":
 			out.Values[i] = ec._TagDefinition_color(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "description":
+			out.Values[i] = ec._TagDefinition_description(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}

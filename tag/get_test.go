@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
@@ -33,4 +34,36 @@ func TestGQL_Tags(t *testing.T) {
 		{Key: "my tag 2", Usages: 2},
 	}
 	require.Equal(t, expected, tags)
+}
+
+func TestGQL_Tags_returnsDescription(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	left := db.User(5)
+	db.Create(&model.TagDefinition{Key: "with", Color: "#fff", Description: "has one", UserID: left.User.ID})
+	db.Create(&model.TagDefinition{Key: "without", Color: "#fff", UserID: left.User.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	tags, err := resolver.Tags(fake.User(left.User.ID))
+
+	require.Nil(t, err)
+	require.Equal(t, []*gqlmodel.TagDefinition{
+		{Key: "with", Color: "#fff", Description: "has one"},
+		{Key: "without", Color: "#fff", Description: ""},
+	}, tags)
+}
+
+func TestGQL_Tags_existingRowWithNullDescriptionReadsEmpty(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	left := db.User(5)
+	require.NoError(t, db.Exec("INSERT INTO tag_definitions (key, user_id, color, description) VALUES (?, ?, ?, NULL)", "legacy", left.User.ID, "#fff").Error)
+
+	resolver := ResolverForTag{DB: db.DB}
+	tags, err := resolver.Tags(fake.User(left.User.ID))
+
+	require.Nil(t, err)
+	require.Equal(t, []*gqlmodel.TagDefinition{
+		{Key: "legacy", Color: "#fff", Description: ""},
+	}, tags)
 }

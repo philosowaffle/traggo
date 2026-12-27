@@ -62,6 +62,7 @@ export const specialTag = (name: string, state: SpecialTagState): TagSelectorEnt
         key: name,
         __typename: 'TagDefinition',
         color: 'gray',
+        description: '',
         create: state === 'new',
         alreadyUsed: state === 'used',
         noValues: state === 'no_values',

@@ -10,8 +10,8 @@ schema {
 }
 
 type RootMutation {
-    createTag(key: String!, color: String!): TagDefinition @hasRole(role: USER)
-    updateTag(key: String!, newKey: String, color: String!): TagDefinition @hasRole(role: USER)
+    createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
+    updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
     removeTag(key: String!): TagDefinition @hasRole(role: USER)
 
     createUser(name: String!, pass: String!, admin: Boolean!): User @hasRole(role: ADMIN)
@@ -154,6 +154,7 @@ scalar Time
 
 type TagDefinition {
     color: String!
+    description: String!
     key: String!
     user: User!
     usages: Int!
