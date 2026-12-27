@@ -2,9 +2,9 @@
 id: MT-022
 title: Add a team member
 area: users
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 

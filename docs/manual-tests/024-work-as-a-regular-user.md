@@ -2,9 +2,9 @@
 id: MT-024
 title: Work as a regular user
 area: users
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 

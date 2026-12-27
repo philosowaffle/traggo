@@ -44,33 +44,33 @@ Things to know while testing:
 
 | ID | Title | Description | Area | Last run | Status |
 | --- | --- | --- | --- | --- | --- |
-| [MT-001](./001-first-run-as-default-admin.md) | First run as default admin | Start a fresh instance, sign in as admin/admin, and land on the timesheet. | auth | never | not_run |
-| [MT-002](./002-sign-in-and-stay-signed-in.md) | Sign in and stay signed in | Sign in, stay signed in with "Remember me", log out, and sign in again. | auth | never | not_run |
-| [MT-003](./003-sign-in-with-sso.md) | Sign in with SSO | Sign in through a configured OpenID Connect provider. | auth | never | not_run |
-| [MT-004](./004-track-time-with-a-timer.md) | Track time with a timer | Start a timer with tags and a note, see it running, and stop it. | timespans | never | not_run |
-| [MT-005](./005-log-past-time.md) | Log past time | Add a completed time span with explicit start and end times. | timespans | never | not_run |
-| [MT-006](./006-correct-a-time-entry.md) | Correct a time entry | Edit a span's tags, times, and note inline, then delete another span. | timespans | never | not_run |
-| [MT-007](./007-resume-recent-work.md) | Resume recent work | Quick-start a recent tag set, continue a span, and copy tags into the tracker. | timespans | never | not_run |
-| [MT-008](./008-review-recent-time.md) | Review recent time | Read today, this week, and per-day totals and load older spans. | timespans | never | not_run |
-| [MT-009](./009-plan-time-on-the-calendar.md) | Plan time on the calendar | Browse calendar views, create a span from a slot, then edit and delete it. | timespans | never | not_run |
-| [MT-010](./010-adjust-time-on-the-calendar.md) | Adjust time on the calendar | Drag and resize spans and start and stop a timer from the calendar. | timespans | never | not_run |
-| [MT-011](./011-set-up-tags.md) | Set up tags | Create tags with colours from the tag page and the trackers tag selector. | tags | never | not_run |
-| [MT-012](./012-rename-or-recolor-a-tag.md) | Rename or recolor a tag | Rename and recolour a tag and see the change on spans and dashboards. | tags | never | not_run |
-| [MT-013](./013-remove-an-unused-tag.md) | Remove an unused tag | Create an unreferenced tag, delete it, and confirm it is gone from suggestions. | tags | never | not_run |
-| [MT-014](./014-create-and-manage-dashboards.md) | Create and manage dashboards | Create a dashboard, find it in the sidebar, rename it, and delete it. | dashboards | never | not_run |
-| [MT-015](./015-chart-time-by-tag.md) | Chart time by tag | Add a dashboard entry with tags, a range, and an interval; preview and save it. | dashboards | never | not_run |
-| [MT-016](./016-try-every-visualization.md) | Try every visualization | Preview every chart and table type and every interval for a dashboard entry. | dashboards | never | not_run |
-| [MT-017](./017-reuse-date-ranges.md) | Reuse date ranges | Create, rename, and delete a named range; bind an entry and use one-off ranges. | dashboards | never | not_run |
-| [MT-018](./018-focus-on-specific-tags.md) | Focus on specific tags | Filter an entry with include and exclude tags and turn on totals. | dashboards | never | not_run |
-| [MT-019](./019-arrange-a-dashboard.md) | Arrange a dashboard | Edit and delete entries, move and resize them, and switch layouts. | dashboards | never | not_run |
-| [MT-020](./020-issue-an-api-token.md) | Issue an API token | Create a device, copy its one-time token, and call the GraphQL API with it. | devices | never | not_run |
-| [MT-021](./021-manage-signed-in-devices.md) | Manage signed-in devices | Identify the current device, edit a device, and delete another device. | devices | never | not_run |
-| [MT-022](./022-add-a-team-member.md) | Add a team member | As admin, create a regular user and an admin user and see both listed. | users | never | not_run |
-| [MT-023](./023-manage-user-accounts.md) | Manage user accounts | As admin, edit a user's name, password, and admin flag, then delete a user. | users | never | not_run |
-| [MT-024](./024-work-as-a-regular-user.md) | Work as a regular user | A non-admin signs in, has no admin area, and sees only their own data. | users | never | not_run |
-| [MT-025](./025-personalize-appearance-and-input.md) | Personalize appearance and input | Change the theme and datetime input style and confirm both persist. | settings | never | not_run |
-| [MT-026](./026-set-locale-and-week-start.md) | Set locale and week start | Change the date locale and first day of the week and see them applied. | settings | never | not_run |
-| [MT-027](./027-choose-duration-format.md) | Choose duration format | Switch the dashboard duration format between Days and Hours. | settings | never | not_run |
+| [MT-001](./001-first-run-as-default-admin.md) | First run as default admin | Start a fresh instance, sign in as admin/admin, and land on the timesheet. | auth | 2026-12-27 | pass |
+| [MT-002](./002-sign-in-and-stay-signed-in.md) | Sign in and stay signed in | Sign in, stay signed in with "Remember me", log out, and sign in again. | auth | 2026-12-27 | pass |
+| [MT-003](./003-sign-in-with-sso.md) | Sign in with SSO | Sign in through a configured OpenID Connect provider. | auth | 2026-12-27 | blocked |
+| [MT-004](./004-track-time-with-a-timer.md) | Track time with a timer | Start a timer with tags and a note, see it running, and stop it. | timespans | 2026-12-27 | pass |
+| [MT-005](./005-log-past-time.md) | Log past time | Add a completed time span with explicit start and end times. | timespans | 2026-12-27 | pass |
+| [MT-006](./006-correct-a-time-entry.md) | Correct a time entry | Edit a span's tags, times, and note inline, then delete another span. | timespans | 2026-12-27 | pass |
+| [MT-007](./007-resume-recent-work.md) | Resume recent work | Quick-start a recent tag set, continue a span, and copy tags into the tracker. | timespans | 2026-12-27 | pass |
+| [MT-008](./008-review-recent-time.md) | Review recent time | Read today, this week, and per-day totals and load older spans. | timespans | 2026-12-27 | pass |
+| [MT-009](./009-plan-time-on-the-calendar.md) | Plan time on the calendar | Browse calendar views, create a span from a slot, then edit and delete it. | timespans | 2026-12-27 | pass |
+| [MT-010](./010-adjust-time-on-the-calendar.md) | Adjust time on the calendar | Drag and resize spans and start and stop a timer from the calendar. | timespans | 2026-12-27 | pass |
+| [MT-011](./011-set-up-tags.md) | Set up tags | Create tags with colours from the tag page and the trackers tag selector. | tags | 2026-12-27 | pass |
+| [MT-012](./012-rename-or-recolor-a-tag.md) | Rename or recolor a tag | Rename and recolour a tag and see the change on spans and dashboards. | tags | 2026-12-27 | pass |
+| [MT-013](./013-remove-an-unused-tag.md) | Remove an unused tag | Create an unreferenced tag, delete it, and confirm it is gone from suggestions. | tags | 2026-12-27 | pass |
+| [MT-014](./014-create-and-manage-dashboards.md) | Create and manage dashboards | Create a dashboard, find it in the sidebar, rename it, and delete it. | dashboards | 2026-12-27 | pass |
+| [MT-015](./015-chart-time-by-tag.md) | Chart time by tag | Add a dashboard entry with tags, a range, and an interval; preview and save it. | dashboards | 2026-12-27 | pass |
+| [MT-016](./016-try-every-visualization.md) | Try every visualization | Preview every chart and table type and every interval for a dashboard entry. | dashboards | 2026-12-27 | pass |
+| [MT-017](./017-reuse-date-ranges.md) | Reuse date ranges | Create, rename, and delete a named range; bind an entry and use one-off ranges. | dashboards | 2026-12-27 | pass |
+| [MT-018](./018-focus-on-specific-tags.md) | Focus on specific tags | Filter an entry with include and exclude tags and turn on totals. | dashboards | 2026-12-27 | pass |
+| [MT-019](./019-arrange-a-dashboard.md) | Arrange a dashboard | Edit and delete entries, move and resize them, and switch layouts. | dashboards | 2026-12-27 | pass |
+| [MT-020](./020-issue-an-api-token.md) | Issue an API token | Create a device, copy its one-time token, and call the GraphQL API with it. | devices | 2026-12-27 | pass |
+| [MT-021](./021-manage-signed-in-devices.md) | Manage signed-in devices | Identify the current device, edit a device, and delete another device. | devices | 2026-12-27 | pass |
+| [MT-022](./022-add-a-team-member.md) | Add a team member | As admin, create a regular user and an admin user and see both listed. | users | 2026-12-27 | pass |
+| [MT-023](./023-manage-user-accounts.md) | Manage user accounts | As admin, edit a user's name, password, and admin flag, then delete a user. | users | 2026-12-27 | pass |
+| [MT-024](./024-work-as-a-regular-user.md) | Work as a regular user | A non-admin signs in, has no admin area, and sees only their own data. | users | 2026-12-27 | pass |
+| [MT-025](./025-personalize-appearance-and-input.md) | Personalize appearance and input | Change the theme and datetime input style and confirm both persist. | settings | 2026-12-27 | pass |
+| [MT-026](./026-set-locale-and-week-start.md) | Set locale and week start | Change the date locale and first day of the week and see them applied. | settings | 2026-12-27 | pass |
+| [MT-027](./027-choose-duration-format.md) | Choose duration format | Switch the dashboard duration format between Days and Hours. | settings | 2026-12-27 | pass |
 
 ## Coverage map
 

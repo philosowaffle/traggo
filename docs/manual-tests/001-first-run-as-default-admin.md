@@ -2,9 +2,9 @@
 id: MT-001
 title: First run as default admin
 area: auth
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 

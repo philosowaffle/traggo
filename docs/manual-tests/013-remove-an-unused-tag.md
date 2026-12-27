@@ -2,9 +2,9 @@
 id: MT-013
 title: Remove an unused tag
 area: tags
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-27
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 

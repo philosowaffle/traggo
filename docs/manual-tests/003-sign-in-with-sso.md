@@ -2,10 +2,10 @@
 id: MT-003
 title: Sign in with SSO
 area: auth
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-27
+status: blocked
+last_run_by: Go Verification Engineer
+notes: no identity provider available for OIDC
 ---
 
 ## Goal
