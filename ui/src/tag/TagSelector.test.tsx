@@ -43,7 +43,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
             (operation) =>
                 new Observable((observer) => {
                     if (operation.operationName === 'Tags') {
-                        observer.next({data: {tags: tagList}});
+                        observer.next({data: {tags: tagList.map((tag) => ({usages: 0, ...tag}))}});
                         observer.complete();
                         return;
                     }
@@ -164,6 +164,44 @@ it('preserves typed draft text when opening and cancelling the editor', async ()
         });
         await flush();
         expect(draftInput.value).toBe('draft');
+    } finally {
+        unmount();
+    }
+});
+
+it('shows a description under a suggestion only when non-empty', async () => {
+    const suggestionTags: TagSelectorEntry['tag'][] = [
+        {__typename: 'TagDefinition', key: 'alpha', color: 'red', description: 'Use for alpha work'},
+        {__typename: 'TagDefinition', key: 'beta', color: 'green', description: ''},
+    ];
+    const {container, unmount} = mount(suggestionTags, []);
+    try {
+        await flush();
+        const input = container.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!input) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            input.focus();
+        });
+        await act(async () => {
+            setInputValue(input, 'alpha');
+        });
+        await flush();
+        const alphaItems = container.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
+        expect(alphaItems).toHaveLength(1);
+        expect(alphaItems[0].textContent).toContain('alpha');
+        expect(alphaItems[0].textContent).toContain('Use for alpha work');
+        expect(alphaItems[0].querySelector('.MuiTypography-caption')?.textContent).toBe('Use for alpha work');
+
+        await act(async () => {
+            setInputValue(input, 'beta');
+        });
+        await flush();
+        const betaItems = container.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
+        expect(betaItems).toHaveLength(1);
+        expect(betaItems[0].textContent).toBe('beta:');
+        expect(betaItems[0].querySelector('.MuiTypography-caption')).toBeNull();
     } finally {
         unmount();
     }

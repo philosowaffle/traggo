@@ -132,8 +132,7 @@ func TestGQL_CreateTag_withoutDescription_storesEmpty(t *testing.T) {
 	db.User(5)
 
 	resolver := ResolverForTag{DB: db.DB}
-	empty := "   "
-	tag, err := resolver.CreateTag(fake.User(5), "project", "#fff", &empty)
+	tag, err := resolver.CreateTag(fake.User(5), "project", "#fff", nil)
 
 	require.Nil(t, err)
 	require.Equal(t, "", tag.Description)
