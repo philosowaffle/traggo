@@ -1,4 +1,10 @@
 # Changelog
+## [0.17.0] - 2026-12-27
+
+### Features
+- **tags:** add optional description to tag definitions (#62)
+
+
 ## [0.16.3] - 2026-12-27
 
 ### Bug Fixes
