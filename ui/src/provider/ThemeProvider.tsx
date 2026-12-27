@@ -8,7 +8,12 @@ declare module '@mui/styles/defaultTheme' {
     interface DefaultTheme extends Theme {}
 }
 
-const themes: Record<SettingTheme, Theme> = {
+// MaterialDark palette colours are light enough to read as foreground text on the
+// theme's dark surfaces (background, Paper, Dialog and the EditGlass overlay).
+const materialDarkPrimary = '#b0bec5';
+const materialDarkSecondary = '#ef9a9a';
+
+export const themes: Record<SettingTheme, Theme> = {
     [SettingTheme.GruvboxDark]: createTheme(
         adaptV4Theme({
             overrides: {
@@ -127,13 +132,21 @@ const themes: Record<SettingTheme, Theme> = {
                         color: '#3498db',
                     },
                 },
+                MuiButton: {
+                    outlinedPrimary: {
+                        borderColor: materialDarkPrimary,
+                    },
+                    outlinedSecondary: {
+                        borderColor: materialDarkSecondary,
+                    },
+                },
             },
             palette: {
                 primary: {
-                    main: '#455a64',
+                    main: materialDarkPrimary,
                 },
                 secondary: {
-                    main: '#f44336',
+                    main: materialDarkSecondary,
                 },
                 mode: 'dark',
             },
