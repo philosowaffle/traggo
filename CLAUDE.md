@@ -20,8 +20,8 @@ above) covers conventions and workflow; `design.md` product scope and domain con
 `architecture.md` code structure, the GraphQL/codegen flow and the domain model;
 `runbook.md` local setup, configuration, deployment and ops; `dev-setup.md` local
 development; `configuration.md` the configuration reference; `install.md` running and
-installing; `terminology.md` domain terms; `specs/` for feature specs; and `decisions/`
-for ADRs (001–008 are retroactive).
+installing; `terminology.md` domain terms; `manual-tests/` the manual user-journey
+suite; `specs/` for feature specs; and `decisions/` for ADRs (001–008 are retroactive).
 
 ## Project-Specific Notes
 

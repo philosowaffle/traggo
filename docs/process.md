@@ -87,8 +87,22 @@ follow but traggo has not adopted yet are marked **(target)**.
 - Postgres/MySQL: `test/integration/smoke_test.go` is env-gated
   (`TRAGGO_TEST_POSTGRES_DSN` / `TRAGGO_TEST_MYSQL_DSN`) and runs fresh-database
   startup, admin login, and tag/timespan CRUD in CI's `db-smoke` job (Postgres 16 and
-  MariaDB 11.4), but regular unit tests run on SQLite. There is no E2E browser suite
-  and no migration-upgrade test.
+  MariaDB 11.4), but regular unit tests run on SQLite. There is no E2E browser suite;
+  user journeys are covered manually by `docs/manual-tests/`. There is no
+  migration-upgrade test.
+
+## Manual test suite
+
+- `docs/manual-tests/` holds the happy-path user-journey suite; the `/manual-testing`
+  skill (`.claude/skills/manual-testing/SKILL.md`) runs cases and records results.
+- **Developers:** when a change adds, alters, or removes a user journey or UI surface,
+  update the suite in the same PR. A new journey gets a new case (next free ID) plus an
+  index row and coverage-map entry with `never` / `not_run`. A changed journey gets its
+  steps or expected outcome edited and its status reset to `not_run`. A removed journey
+  gets its file and index row deleted, and its ID added to Retired IDs. Never reuse an ID.
+- **Verification:** run the affected cases with the skill, commit the recorded results
+  to the PR branch, and list the results in the verification comment. A `fail` blocks
+  sign-off unless it is a known pre-existing failure noted in the PR.
 
 ## Known gaps
 
