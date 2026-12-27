@@ -62,6 +62,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
     const root = createRoot(container);
     const onSelectedEntriesChanged = vi.fn();
     const onEntryValueEdited = vi.fn().mockResolvedValue(undefined);
+    const onEntryDeleted = vi.fn().mockResolvedValue(undefined);
     act(() => {
         root.render(
             <StyledEngineProvider injectFirst>
@@ -72,6 +73,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
                             onSelectedEntriesChanged={onSelectedEntriesChanged}
                             editInPlace={true}
                             onEntryValueEdited={onEntryValueEdited}
+                            onEntryDeleted={onEntryDeleted}
                         />
                     </ApolloProvider>
                 </ThemeProvider>
@@ -84,7 +86,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
         });
         container.remove();
     };
-    return {container, onSelectedEntriesChanged, onEntryValueEdited, unmount};
+    return {container, onSelectedEntriesChanged, onEntryValueEdited, onEntryDeleted, unmount};
 };
 
 const chip = (label: string): HTMLElement => {
@@ -101,6 +103,14 @@ const editorInput = (): HTMLInputElement => {
         throw new Error('editor input not found');
     }
     return input;
+};
+
+const deleteTagButton = (key: string): HTMLButtonElement => {
+    const button = document.body.querySelector<HTMLButtonElement>(`button[aria-label="Delete tag ${key}"]`);
+    if (!button) {
+        throw new Error(`delete button for ${key} not found`);
+    }
+    return button;
 };
 
 it('saves only the edited value in place without calling onSelectedEntriesChanged', async () => {
@@ -203,6 +213,74 @@ it('shows a description under a suggestion only when non-empty', async () => {
         expect(betaItems).toHaveLength(1);
         expect(betaItems[0].textContent).toBe('beta:');
         expect(betaItems[0].querySelector('.MuiTypography-caption')).toBeNull();
+    } finally {
+        unmount();
+    }
+});
+
+it('passes the remaining tags to onEntryDeleted when deleting from the editor', async () => {
+    const {onEntryDeleted, onEntryValueEdited, onSelectedEntriesChanged, unmount} = mount();
+    try {
+        await flush();
+        await act(async () => {
+            chip('b:2').click();
+        });
+        await act(async () => {
+            deleteTagButton('b').click();
+        });
+        await flush();
+        expect(onSelectedEntriesChanged).not.toHaveBeenCalled();
+        expect(onEntryValueEdited).not.toHaveBeenCalled();
+        expect(onEntryDeleted).toHaveBeenCalledTimes(1);
+        const remaining = onEntryDeleted.mock.calls[0][0] as TagSelectorEntry[];
+        expect(remaining.map((e) => `${e.tag.key}:${e.value}`)).toEqual(['a:1', 'c:3']);
+    } finally {
+        unmount();
+    }
+});
+
+it('preserves typed draft text when deleting a tag from the editor', async () => {
+    const {onEntryDeleted, unmount} = mount();
+    try {
+        await flush();
+        const draftInput = document.body.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!draftInput) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            setInputValue(draftInput, 'draft');
+        });
+        await act(async () => {
+            chip('b:2').click();
+        });
+        expect(draftInput.value).toBe('draft');
+        await act(async () => {
+            deleteTagButton('b').click();
+        });
+        await flush();
+        expect(onEntryDeleted).toHaveBeenCalledTimes(1);
+        expect(draftInput.value).toBe('draft');
+    } finally {
+        unmount();
+    }
+});
+
+it('keeps the chip and the editor open when deleting fails', async () => {
+    const {onEntryDeleted, unmount} = mount();
+    try {
+        onEntryDeleted.mockRejectedValueOnce(new Error('delete failed'));
+        await flush();
+        await act(async () => {
+            chip('b:2').click();
+        });
+        await act(async () => {
+            deleteTagButton('b').click();
+        });
+        await flush();
+        expect(onEntryDeleted).toHaveBeenCalledTimes(1);
+        expect(chip('b:2')).toBeDefined();
+        expect(document.body.textContent).toContain('delete failed');
+        expect(editorInput().value).toBe('2');
     } finally {
         unmount();
     }

@@ -151,6 +151,23 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
             clearTimeout(note.current.handle);
             return updateTimeSpan({variables: {...variables, note: note.current.value}});
         };
+        const saveTagsConfirmed = (entries: TagSelectorEntry[], action: string): Promise<void> =>
+            noteAwareUpdateTimeSpan({
+                variables: {
+                    oldStart: oldFrom,
+                    id,
+                    start: inUserTz(from).format(),
+                    end: to && inUserTz(to).format(),
+                    tags: toInputTags(entries),
+                },
+            })
+                .then(() => {
+                    setSelectedEntries(entries);
+                })
+                .catch((e) => {
+                    handleError(action, enqueueSnackbar)(e);
+                    throw e;
+                });
         const continueTimer = () =>
             startTimer({
                 variables: {
@@ -236,22 +253,8 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                             dialogOpen={dateSelectorOpen}
                             selectedEntries={selectedEntries}
                             editInPlace={true}
-                            onEntryValueEdited={(entries) =>
-                                noteAwareUpdateTimeSpan({
-                                    variables: {
-                                        oldStart: oldFrom,
-                                        id,
-                                        start: inUserTz(from).format(),
-                                        end: to && inUserTz(to).format(),
-                                        tags: toInputTags(entries),
-                                    },
-                                })
-                                    .then(() => setSelectedEntries(entries))
-                                    .catch((e) => {
-                                        handleError('Edit tag', enqueueSnackbar)(e);
-                                        throw e;
-                                    })
-                            }
+                            onEntryValueEdited={(entries) => saveTagsConfirmed(entries, 'Edit tag')}
+                            onEntryDeleted={(entries) => saveTagsConfirmed(entries, 'Delete tag')}
                             onSelectedEntriesChanged={(entries) => {
                                 setSelectedEntries(entries);
                                 noteAwareUpdateTimeSpan({

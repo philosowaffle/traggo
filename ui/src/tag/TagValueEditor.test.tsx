@@ -27,7 +27,7 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
     input.dispatchEvent(new Event('input', {bubbles: true}));
 };
 
-const mount = (onSave: (value: string) => Promise<void>, values: string[] = []) => {
+const mount = (onSave: (value: string) => Promise<void>, values: string[] = [], onDelete?: () => Promise<void>) => {
     const client = new ApolloClient({
         cache: new InMemoryCache(),
         link: new ApolloLink(
@@ -52,7 +52,7 @@ const mount = (onSave: (value: string) => Promise<void>, values: string[] = []) 
     act(() => {
         root.render(
             <ApolloProvider client={client}>
-                <TagValueEditor anchorEl={anchor} entry={entry()} onSave={onSave} onClose={onClose} />
+                <TagValueEditor anchorEl={anchor} entry={entry()} onSave={onSave} onDelete={onDelete} onClose={onClose} />
             </ApolloProvider>
         );
     });
@@ -72,6 +72,17 @@ const editorInput = (): HTMLInputElement => {
         throw new Error('editor input not found');
     }
     return input;
+};
+
+const deleteButton = (): HTMLButtonElement | null =>
+    document.body.querySelector<HTMLButtonElement>('button[aria-label="Delete tag project"]');
+
+const buttonByText = (text: string): HTMLButtonElement => {
+    const button = [...document.body.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent === text);
+    if (!button) {
+        throw new Error(`button ${text} not found`);
+    }
+    return button;
 };
 
 it('prefills the current value and shows the key', () => {
@@ -187,6 +198,108 @@ it('offers suggestions that fill the field without saving', async () => {
         });
         expect(editorInput().value).toBe('alpha');
         expect(onSave).not.toHaveBeenCalled();
+    } finally {
+        unmount();
+    }
+});
+
+it('hides the Delete button when onDelete is omitted', () => {
+    const {unmount} = mount(vi.fn().mockResolvedValue(undefined));
+    try {
+        expect(deleteButton()).toBeNull();
+        expect(document.body.textContent).not.toContain('Delete tag');
+    } finally {
+        unmount();
+    }
+});
+
+it('calls onDelete once without saving and closes on success', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+    const {onClose, unmount} = mount(onSave, [], onDelete);
+    try {
+        const button = deleteButton();
+        expect(button).not.toBeNull();
+        expect(button?.textContent).toBe('Delete tag');
+        await act(async () => {
+            button?.click();
+        });
+        await flush();
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        expect(onSave).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalled();
+    } finally {
+        unmount();
+    }
+});
+
+it('disables controls and ignores Escape while deleting is pending', async () => {
+    let resolveDelete: () => void = () => {};
+    const onDelete = vi.fn(
+        () =>
+            new Promise<void>((resolve) => {
+                resolveDelete = resolve;
+            })
+    );
+    const {onClose, unmount} = mount(vi.fn().mockResolvedValue(undefined), [], onDelete);
+    try {
+        await act(async () => {
+            deleteButton()?.click();
+        });
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        expect(editorInput().disabled).toBe(true);
+        expect(deleteButton()?.disabled).toBe(true);
+        expect(buttonByText('Cancel').disabled).toBe(true);
+        expect(buttonByText('Save').disabled).toBe(true);
+
+        await act(async () => {
+            editorInput().dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
+        });
+        expect(onClose).not.toHaveBeenCalled();
+
+        await act(async () => {
+            resolveDelete();
+        });
+        await flush();
+        expect(onClose).toHaveBeenCalled();
+    } finally {
+        unmount();
+    }
+});
+
+it('stays open and shows the error when deleting fails', async () => {
+    const onDelete = vi.fn().mockRejectedValue(new Error('delete boom'));
+    const {onClose, unmount} = mount(vi.fn().mockResolvedValue(undefined), [], onDelete);
+    try {
+        await act(async () => {
+            deleteButton()?.click();
+        });
+        await flush();
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        expect(onClose).not.toHaveBeenCalled();
+        expect(document.body.textContent).toContain('delete boom');
+        expect(deleteButton()?.disabled).toBe(false);
+    } finally {
+        unmount();
+    }
+});
+
+it('deletes even when the value field holds an invalid or empty draft', async () => {
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const onDelete = vi.fn().mockResolvedValue(undefined);
+    const {onClose, unmount} = mount(onSave, [], onDelete);
+    try {
+        const input = editorInput();
+        await act(async () => {
+            setInputValue(input, 'a b');
+        });
+        await act(async () => {
+            deleteButton()?.click();
+        });
+        await flush();
+        expect(onDelete).toHaveBeenCalledTimes(1);
+        expect(onSave).not.toHaveBeenCalled();
+        expect(onClose).toHaveBeenCalled();
     } finally {
         unmount();
     }

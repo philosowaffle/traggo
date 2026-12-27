@@ -1,4 +1,4 @@
-import {replaceEntryValue, TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
+import {removeEntry, replaceEntryValue, TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
 
 const tag = (key: string): TagSelectorEntry['tag'] => ({
     __typename: 'TagDefinition',
@@ -47,5 +47,30 @@ describe('replaceEntryValue', () => {
             }
         });
         expect(original[index].value).toBe(String(index + 1));
+    });
+});
+
+describe('removeEntry', () => {
+    it.each([
+        {name: 'first', index: 0, emitted: [1, 2]},
+        {name: 'middle', index: 1, emitted: [0, 2]},
+        {name: 'last', index: 2, emitted: [0, 1]},
+    ])('removes only the entry at the $name index and keeps order', ({index, emitted}) => {
+        const original = entries();
+        const updated = removeEntry(original, index);
+
+        expect(updated).toHaveLength(2);
+        expect(updated).toEqual(emitted.map((i) => original[i]));
+        updated.forEach((entry, i) => {
+            expect(entry).toBe(original[emitted[i]]);
+        });
+        expect(original).toHaveLength(3);
+        expect(original.map((entry) => entry.tag.key)).toEqual(['a', 'b', 'c']);
+    });
+
+    it('returns an empty list when the only entry is removed', () => {
+        const original = entries().slice(0, 1);
+        expect(removeEntry(original, 0)).toEqual([]);
+        expect(original).toHaveLength(1);
     });
 });
