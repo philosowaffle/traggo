@@ -124,6 +124,12 @@ type PagedTimeSpans struct {
 	Cursor    *Cursor     `json:"cursor"`
 }
 
+type QuickAddTagSet struct {
+	ID   int            `json:"id"`
+	Name string         `json:"name"`
+	Tags []*TimeSpanTag `json:"tags"`
+}
+
 type Range struct {
 	Start model.Time `json:"start"`
 	End   model.Time `json:"end"`

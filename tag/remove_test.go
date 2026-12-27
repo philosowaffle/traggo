@@ -3,6 +3,7 @@ package tag
 import (
 	"testing"
 
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
@@ -80,6 +81,21 @@ func TestGQL_RemoveTag_fails_notPermission(t *testing.T) {
 	resolver := ResolverForTag{DB: db.DB}
 	_, err := resolver.RemoveTag(fake.User(5), "existing")
 	require.EqualError(t, err, "tag with key 'existing' does not exist")
+}
+
+func TestRemoveTag_keepsQuickAddTagSets(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(3)
+	user.NewTagDefinition("project")
+	tagSet := user.QuickAddTagSet("item", model.QuickAddTagSetTag{Key: "project", StringValue: "a"})
+
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.RemoveTag(fake.User(3), "project")
+	require.NoError(t, err)
+
+	user.AssertHasTagDefinition("project", false)
+	tagSet.AssertExists(true).AssertHasTag("project", "a", true)
 }
 
 func TestRemove_crossUserIsolation(t *testing.T) {

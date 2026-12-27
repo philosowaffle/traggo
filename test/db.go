@@ -147,6 +147,54 @@ func (d *UserWithDatabase) Dashboard(name string) *DashboardWithDatabase {
 	}
 }
 
+// QuickAddTagSet adds a quick-add tag set.
+func (d *UserWithDatabase) QuickAddTagSet(name string, tags ...model.QuickAddTagSetTag) *QuickAddTagSetWithDatabase {
+	set := model.QuickAddTagSet{
+		UserID: d.User.ID,
+		Name:   name,
+	}
+	d.DB.Create(&set)
+	for i := range tags {
+		tags[i].QuickAddTagSetID = set.ID
+		d.DB.Create(&tags[i])
+		set.Tags = append(set.Tags, tags[i])
+	}
+	return &QuickAddTagSetWithDatabase{
+		User:           d.User,
+		QuickAddTagSet: set,
+		DB:             d.DB,
+		t:              d.t,
+	}
+}
+
+// QuickAddTagSetWithDatabase wraps gorm.DB and provides helper methods
+type QuickAddTagSetWithDatabase struct {
+	User           model.User
+	QuickAddTagSet model.QuickAddTagSet
+	t              assert.TestingT
+	*gorm.DB
+}
+
+// AssertExists asserts if the quick-add tag set exists or not.
+func (d *QuickAddTagSetWithDatabase) AssertExists(exist bool) *QuickAddTagSetWithDatabase {
+	existActual := !d.DB.
+		Where(&model.QuickAddTagSet{ID: d.QuickAddTagSet.ID}).
+		Find(new(model.QuickAddTagSet)).
+		RecordNotFound()
+	assert.True(d.t, exist == existActual)
+	return d
+}
+
+// AssertHasTag asserts if the tag exists on the item or not.
+func (d *QuickAddTagSetWithDatabase) AssertHasTag(key, value string, exist bool) *QuickAddTagSetWithDatabase {
+	existActual := !d.DB.
+		Where(&model.QuickAddTagSetTag{QuickAddTagSetID: d.QuickAddTagSet.ID, Key: key, StringValue: value}).
+		Find(new(model.QuickAddTagSetTag)).
+		RecordNotFound()
+	assert.True(d.t, exist == existActual)
+	return d
+}
+
 // Range adds a range to the dashboard.
 func (d *DashboardWithDatabase) Range(name string) *DashboardWithDatabase {
 	dbRange := model.DashboardRange{

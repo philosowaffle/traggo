@@ -4,6 +4,7 @@ import makeStyles from '@mui/styles/makeStyles';
 import {useMutation, useQuery} from '@apollo/client';
 import * as gqlTag from '../gql/tags';
 import * as gqlDashboard from '../gql/dashboard';
+import * as gqlQuickAdd from '../gql/quickAdd';
 import {CenteredSpinner} from '../common/CenteredSpinner';
 import Table from '@mui/material/Table';
 import TableBody from '@mui/material/TableBody';
@@ -61,7 +62,9 @@ export const TagPage = () => {
     const classes = useStyles();
     const {data, loading} = useQuery<TagsQuery>(gqlTag.Tags);
     const [removeTagConfirm, setRemoveTagConfirm] = React.useState('');
-    const refetch = {refetchQueries: [{query: gqlTag.Tags}, {query: gqlDashboard.Dashboards}]};
+    const refetch = {
+        refetchQueries: [{query: gqlTag.Tags}, {query: gqlDashboard.Dashboards}, {query: gqlQuickAdd.QuickAddTagSets}],
+    };
     const {enqueueSnackbar} = useSnackbar();
     const [removeTag] = useMutation<RemoveTagMutation, RemoveTagMutationVariables>(gqlTag.RemoveTag, refetch);
     const [editing, setEditing] = React.useState<EditState>(emptyEdit);

@@ -15,7 +15,7 @@ func (r *ResolverForTimeSpan) CreateTimeSpan(ctx context.Context, start model.Ti
 		return nil, err
 	}
 
-	if err := tagsExist(r.DB, auth.GetUser(ctx).ID, timeSpan.Tags); err != nil {
+	if err := TagsExist(r.DB, auth.GetUser(ctx).ID, timeSpan.Tags); err != nil {
 		return nil, err
 	}
 

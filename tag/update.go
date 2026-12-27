@@ -57,6 +57,19 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 			tx.Rollback()
 			return nil, err
 		}
+		quickAddSetIdsOfUser := tx.Model(new(model.QuickAddTagSet)).
+			Select("id").
+			Where(&model.QuickAddTagSet{UserID: userID}).
+			SubQuery()
+
+		if err := tx.
+			Model(new(model.QuickAddTagSetTag)).
+			Where("quick_add_tag_set_id in ?", quickAddSetIdsOfUser).
+			Where(&model.QuickAddTagSetTag{Key: key}).
+			Updates(&model.QuickAddTagSetTag{Key: *newKey}).Error; err != nil {
+			tx.Rollback()
+			return nil, err
+		}
 		usedInEntries, err := entriesUsingTag(tx, userID, key)
 		if err != nil {
 			tx.Rollback()

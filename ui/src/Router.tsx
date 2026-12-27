@@ -16,6 +16,7 @@ import {UsersPage} from './user/UsersPage';
 import {DashboardPage} from './dashboard/DashboardPage';
 import {DashboardsPage} from './dashboard/DashboardsPage';
 import {TagPage} from './tag/TagPage';
+import {QuickAddSettingsPage} from './quickadd/QuickAddSettingsPage';
 import {SettingsPage} from './setting/SettingsPage';
 import {CalendarPage} from './timespan/calendar/CalendarPage';
 import {useResetSession, useSessionExpired} from './provider/ApolloProvider';
@@ -73,6 +74,7 @@ export const Router = () => {
                                 <Route path="user/settings" element={<SettingsPage />} />
                                 <Route path="user/devices" element={<DevicesPage />} />
                                 <Route path="user/tags" element={<TagPage />} />
+                                <Route path="user/quick-add" element={<QuickAddSettingsPage />} />
                                 {admin ? <Route path="admin/users" element={<UsersPage />} /> : null}
                                 <Route path="/" element={<Navigate to="/timesheet/list" replace />} />
                             </Routes>

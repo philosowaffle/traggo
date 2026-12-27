@@ -16,10 +16,10 @@ func (r *ResolverForTimeSpan) ReplaceTimeSpanTags(ctx context.Context, fromExter
 	from := tagToInternal(fromExternal)
 	to := tagToInternal(toExternal)
 
-	if err := tagsExist(r.DB, userID, []model.TimeSpanTag{from}); err != nil {
+	if err := TagsExist(r.DB, userID, []model.TimeSpanTag{from}); err != nil {
 		return nil, err
 	}
-	if err := tagsExist(r.DB, userID, []model.TimeSpanTag{to}); err != nil {
+	if err := TagsExist(r.DB, userID, []model.TimeSpanTag{to}); err != nil {
 		return nil, err
 	}
 
