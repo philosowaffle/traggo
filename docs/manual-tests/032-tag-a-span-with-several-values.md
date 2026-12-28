@@ -2,10 +2,10 @@
 id: MT-032
 title: Tag a span with several values of one key
 area: timespans
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-28
+status: pass
+last_run_by: Go Verification Engineer
+notes: Dashboard showed both current values with the span's full 1h duration (pet:a/pet:b before the step 4 edit, pet:b/pet:c after it).
 ---
 
 ## Goal
