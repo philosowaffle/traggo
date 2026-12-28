@@ -75,6 +75,7 @@ Things to know while testing:
 | [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |
 | [MT-030](./030-merge-an-account-into-a-profile.md) | Merge an account into a profile | Merge a second account into a new or existing profile with conflict handling, then use the admin merge. | profiles | never | not_run |
 | [MT-031](./031-create-and-edit-a-quick-add-item.md) | Create and edit a quick-add item | Create, edit, and remove a quick-add item and confirm the Tags field and suggestion list work. | quickadd | never | not_run |
+| [MT-032](./032-export-time-spans.md) | Export time spans | Download CSV and JSON exports of a date range from Settings and verify tags, notes, and running timers. | settings | 2026-12-28 | pass |
 
 ## Coverage map
 
@@ -92,7 +93,7 @@ Things to know while testing:
 | Dashboard detail and statistics | `#/dashboard/:id` | MT-015, MT-016, MT-017, MT-018, MT-019, MT-027 |
 | Devices | `#/user/devices` | MT-020, MT-021 |
 | Users (admin) | `#/admin/users` | MT-022, MT-023, MT-024, MT-030 |
-| Settings | `#/user/settings` | MT-025, MT-026, MT-027 |
+| Settings | `#/user/settings` | MT-025, MT-026, MT-027, MT-032 |
 | Navigation shell (sidebar, profile switcher, user menu, version) | all pages | MT-001, MT-002, MT-014, MT-024, MT-029 |
 
 ## Retired IDs
