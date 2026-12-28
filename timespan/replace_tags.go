@@ -33,53 +33,70 @@ func (r *ResolverForTimeSpan) ReplaceTimeSpanTags(ctx context.Context, fromExter
 		return nil, err
 	}
 
+	if from.Key == to.Key && from.StringValue == to.StringValue {
+		return nil, nil
+	}
+
 	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
 
-	hasToKey := tx.Table("time_span_tags as innertst").
-		Where(database.QuoteIdent(tx, "innertst.key")+" = ?", to.Key).
-		Where("innerts.id = innertst.time_span_id").
-		SubQuery()
+	spanIDsWith := func(tag model.TimeSpanTag) ([]int, error) {
+		var ids []int
+		err := tx.Table("time_spans as tss").
+			Joins("JOIN time_span_tags AS tst ON tst.time_span_id = tss.id").
+			Where("tss.user_id = ? AND tss.profile_id = ?", userID, profileID).
+			Where(database.QuoteIdent(tx, "tst.key")+" = ? AND tst.string_value = ?", tag.Key, tag.StringValue).
+			Pluck("tss.id", &ids).Error
+		return ids, err
+	}
 
-	if opt.Override == gqlmodel.OverrideModeOverride {
-		timeSpanIdsWithExistingToKey := tx.Table("time_spans as innerts").
-			Select("id").
-			Where("innerts.user_id = ?", userID).
-			Where("innerts.profile_id = ?", profileID).
-			Where("EXISTS ?", hasToKey).
-			SubQuery()
+	fromIDs, err := spanIDsWith(from)
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	toIDs, err := spanIDsWith(to)
+	if err != nil {
+		tx.Rollback()
+		return nil, err
+	}
 
-		if err := tx.Where("time_span_id in ?", timeSpanIdsWithExistingToKey).
-			Where(database.QuoteIdent(tx, "key")+" = ?", to.Key).
+	hasTo := make(map[int]struct{}, len(toIDs))
+	for _, id := range toIDs {
+		hasTo[id] = struct{}{}
+	}
+
+	seen := make(map[int]struct{}, len(fromIDs))
+	var deleteIDs []int
+	var updateIDs []int
+	for _, id := range fromIDs {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		if _, ok := hasTo[id]; ok {
+			deleteIDs = append(deleteIDs, id)
+		} else {
+			updateIDs = append(updateIDs, id)
+		}
+	}
+
+	if len(deleteIDs) > 0 {
+		if err := tx.Where("time_span_id IN (?)", deleteIDs).
+			Where(database.QuoteIdent(tx, "key")+" = ? AND string_value = ?", from.Key, from.StringValue).
 			Delete(new(model.TimeSpanTag)).Error; err != nil {
 			tx.Rollback()
 			return nil, err
 		}
 	}
 
-	timeSpansIdsOfProfile := tx.Table("time_spans as innerts").
-		Select("id").
-		Where("innerts.user_id = ?", userID).
-		Where("innerts.profile_id = ?", profileID).
-		Where("NOT(EXISTS ?)", hasToKey).
-		SubQuery()
-
-	update := tx.Model(&model.TimeSpanTag{}).
-		Where("time_span_id in ?", timeSpansIdsOfProfile).
-		Where(database.QuoteIdent(tx, "key")+" = ? AND string_value = ?", from.Key, from.StringValue).
-		Updates(map[string]interface{}{"key": to.Key, "string_value": to.StringValue})
-	if update.Error != nil {
-		tx.Rollback()
-		return nil, update.Error
-	}
-
-	if opt.Override == gqlmodel.OverrideModeDiscard {
-		profileSpans := tx.Model(new(model.TimeSpan)).
-			Select("id").
-			Where("user_id = ? AND profile_id = ?", userID, profileID).
-			SubQuery()
-		if err := tx.Where("time_span_id in ?", profileSpans).
+	if len(updateIDs) > 0 {
+		if err := tx.Model(&model.TimeSpanTag{}).
+			Where("time_span_id IN (?)", updateIDs).
 			Where(database.QuoteIdent(tx, "key")+" = ? AND string_value = ?", from.Key, from.StringValue).
-			Delete(new(model.TimeSpanTag)).Error; err != nil {
+			Updates(map[string]interface{}{"key": to.Key, "string_value": to.StringValue}).Error; err != nil {
 			tx.Rollback()
 			return nil, err
 		}

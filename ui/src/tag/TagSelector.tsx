@@ -524,7 +524,7 @@ const toChips = (
 ) => {
     return entries.map((entry, index) => (
         <TagChip
-            key={itemLabel(entry, onlySelectKeys)}
+            key={`${index}-${itemLabel(entry, onlySelectKeys)}`}
             label={itemLabel(entry, onlySelectKeys)}
             color={entry.tag.color}
             focusable={focusable}

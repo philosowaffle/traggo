@@ -140,6 +140,27 @@ func Test_Create_fail_tagAddedMultipleTimes(t *testing.T) {
 	timeSpan, err := resolver.CreateTimeSpan(fake.User(5), test.ModelTime("2019-06-10T18:30:00+02:00"),
 		test.ModelTimeP("2019-06-10T18:35:00+02:00"), []*gqlmodel.InputTimeSpanTag{{Key: "test"}, {Key: "test"}}, "")
 	require.Nil(t, timeSpan)
-	require.EqualError(t, err, "tag 'test' is present multiple times")
+	require.EqualError(t, err, "tag 'test:' is present multiple times")
 	assertTimeSpanCount(t, db, 0)
+}
+
+func Test_Create_withMultipleValuesForSameKey(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.Create(&model.TagDefinition{Key: "pet", UserID: 5, ProfileID: 1})
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.CreateTimeSpan(fake.User(5), test.ModelTime("2019-06-10T18:30:00+02:00"),
+		test.ModelTimeP("2019-06-10T19:30:00+02:00"), []*gqlmodel.InputTimeSpanTag{
+			{Key: "pet", Value: "a"},
+			{Key: "pet", Value: "b"},
+		}, "")
+	require.NoError(t, err)
+	require.NotNil(t, timeSpan)
+	require.Equal(t, []*gqlmodel.TimeSpanTag{
+		{Key: "pet", Value: "a"},
+		{Key: "pet", Value: "b"},
+	}, timeSpan.Tags)
+	assertTimeSpanCount(t, db, 1)
 }

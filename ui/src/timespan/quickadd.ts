@@ -39,10 +39,11 @@ export const topTagSets = (spans: QuickAddSpan[], knownKeys: ReadonlySet<string>
         const seen = new Set<string>();
         const deduped: InputTag[] = [];
         for (const tag of span.tags || []) {
-            if (seen.has(tag.key)) {
+            const pair = tag.key + '\u0000' + tag.value;
+            if (seen.has(pair)) {
                 continue;
             }
-            seen.add(tag.key);
+            seen.add(pair);
             deduped.push({key: tag.key, value: tag.value});
         }
         if (deduped.length === 0 || deduped.some((tag) => !knownKeys.has(tag.key))) {

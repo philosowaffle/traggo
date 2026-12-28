@@ -91,6 +91,7 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
                         selectedEntries={selectedEntries}
                         onSelectedEntriesChanged={setSelectedEntries}
                         onCtrlEnter={submit}
+                        allowDuplicateKeys
                     />
                 </div>
                 {type === Type.Manual ? (

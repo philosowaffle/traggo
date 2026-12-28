@@ -62,17 +62,19 @@ describe('topTagSets', () => {
         ).toEqual([]);
     });
 
-    it('collapses duplicate tag keys within a span and merges with a clean matching set', () => {
+    it('keeps distinct values for the same key and collapses exact duplicates within a span', () => {
         const sets = topTagSets(
             [
                 span('2026-12-25T10:00:00', [
                     {key: 'a', value: '1'},
                     {key: 'a', value: '2'},
+                    {key: 'a', value: '1'},
                     {key: 'b', value: '3'},
                 ]),
                 span('2026-12-25T11:00:00', [
                     {key: 'b', value: '3'},
                     {key: 'a', value: '1'},
+                    {key: 'a', value: '2'},
                 ]),
             ],
             known
@@ -80,9 +82,10 @@ describe('topTagSets', () => {
 
         expect(sets).toHaveLength(1);
         expect(sets[0].count).toBe(2);
-        expect(sets[0].label).toBe('a:1 b:3');
+        expect(sets[0].label).toBe('a:1 a:2 b:3');
         expect(sets[0].tags).toEqual([
             {key: 'a', value: '1'},
+            {key: 'a', value: '2'},
             {key: 'b', value: '3'},
         ]);
     });

@@ -75,6 +75,7 @@ Things to know while testing:
 | [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |
 | [MT-030](./030-merge-an-account-into-a-profile.md) | Merge an account into a profile | Merge a second account into a new or existing profile with conflict handling, then use the admin merge. | profiles | never | not_run |
 | [MT-031](./031-create-and-edit-a-quick-add-item.md) | Create and edit a quick-add item | Create, edit, and remove a quick-add item and confirm the Tags field and suggestion list work. | quickadd | never | not_run |
+| [MT-032](./032-tag-a-span-with-several-values.md) | Tag a span with several values of one key | Tag a span with two values for the same key, check duplicate rejection, edit a value, and see both in a dashboard. | timespans | never | not_run |
 
 ## Coverage map
 
@@ -83,13 +84,13 @@ Things to know while testing:
 | Login | `#/user/login` | MT-001, MT-002, MT-003 |
 | Deployment: first run / default admin | server start with empty database | MT-001 |
 | Deployment: OIDC | `/auth/oidc/*`, `#/user/login` | MT-003 |
-| Timesheet list | `#/timesheet/list` | MT-004, MT-005, MT-006, MT-007, MT-008, MT-029 |
+| Timesheet list | `#/timesheet/list` | MT-004, MT-005, MT-006, MT-007, MT-008, MT-029, MT-032 |
 | Calendar | `#/timesheet/calendar` | MT-009, MT-010 |
 | Profiles | `#/user/profiles` | MT-028, MT-029, MT-030 |
 | Tags | `#/user/tags` | MT-011, MT-012, MT-013 |
 | Quick-add | `#/user/quick-add` | MT-031 |
 | Dashboards list | `#/dashboards` | MT-014 |
-| Dashboard detail and statistics | `#/dashboard/:id` | MT-015, MT-016, MT-017, MT-018, MT-019, MT-027 |
+| Dashboard detail and statistics | `#/dashboard/:id` | MT-015, MT-016, MT-017, MT-018, MT-019, MT-027, MT-032 |
 | Devices | `#/user/devices` | MT-020, MT-021 |
 | Users (admin) | `#/admin/users` | MT-022, MT-023, MT-024, MT-030 |
 | Settings | `#/user/settings` | MT-025, MT-026, MT-027 |

@@ -1,4 +1,6 @@
-import {removeEntry, replaceEntryValue, TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
+import {addValues, removeEntry, replaceEntryValue, TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
+import {QueryResult} from '@apollo/client';
+import {TagsQuery} from '../gql/__generated__';
 
 const tag = (key: string): TagSelectorEntry['tag'] => ({
     __typename: 'TagDefinition',
@@ -73,5 +75,56 @@ describe('removeEntry', () => {
         const original = entries().slice(0, 1);
         expect(removeEntry(original, 0)).toEqual([]);
         expect(original).toHaveLength(1);
+    });
+});
+
+const tagsResult = (keys: string[]): QueryResult<TagsQuery, {}> =>
+    ({
+        data: {
+            tags: keys.map((key) => ({
+                __typename: 'TagDefinition',
+                key,
+                color: 'red',
+                description: '',
+                profileId: 1,
+                usages: 0,
+            })),
+        },
+    }) as unknown as QueryResult<TagsQuery, {}>;
+
+const selected = (key: string, value: string): TagSelectorEntry => ({tag: tag(key), value});
+
+describe('addValues with duplicate keys allowed', () => {
+    const result = tagsResult(['pet']);
+
+    it('accepts a second distinct value for the same key', () => {
+        const added = addValues('pet:b ', result, [selected('pet', 'a')], false, true);
+        expect(added.errors).toEqual([]);
+        expect(added.entries.map((entry) => `${entry.tag.key}:${entry.value}`)).toEqual(['pet:b']);
+        expect(added.usedTags).toEqual(['pet', 'pet']);
+    });
+
+    it('accepts distinct values for the same key in one paste', () => {
+        const added = addValues('pet:a pet:b ', result, [], false, true);
+        expect(added.errors).toEqual([]);
+        expect(added.entries.map((entry) => `${entry.tag.key}:${entry.value}`)).toEqual(['pet:a', 'pet:b']);
+    });
+
+    it('rejects an exact duplicate already selected', () => {
+        const added = addValues('pet:a ', result, [selected('pet', 'a')], false, true);
+        expect(added.entries).toEqual([]);
+        expect(added.errors).toEqual([{value: 'pet:a', error: "'pet:a' is already defined"}]);
+    });
+
+    it('rejects an exact duplicate within one paste', () => {
+        const added = addValues('pet:a pet:a ', result, [], false, true);
+        expect(added.entries.map((entry) => `${entry.tag.key}:${entry.value}`)).toEqual(['pet:a']);
+        expect(added.errors).toEqual([{value: 'pet:a', error: "'pet:a' is already defined"}]);
+    });
+
+    it('keeps key-level rejection when duplicate keys are not allowed', () => {
+        const added = addValues('pet:b ', result, [selected('pet', 'a')], false, false);
+        expect(added.entries).toEqual([]);
+        expect(added.errors).toEqual([{value: 'pet:b', error: "'pet' is already defined"}]);
     });
 });

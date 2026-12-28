@@ -12,7 +12,7 @@ Traggo's product model is deliberately built on tags rather than tasks or projec
 Store tags as string key/value pairs bound by key name in application code, and denormalize dashboard configuration onto rows.
 
 - `TimeSpanTag` rows hold `TimeSpanID`, `Key`, and `StringValue` with no foreign key to `TagDefinition`.
-- `TagDefinition` records per-user `Key` and `Color`; `Usages` is computed (`gorm:"-"`). Uniqueness of `(UserID, Key)`, lowercasing, space validation, duplicate-tag checks, and known-tag checks are enforced in resolver code (`timespan/tagcheck.go`, `tag/create.go`).
+- `TagDefinition` records per-user `Key` and `Color`; `Usages` is computed (`gorm:"-"`). Uniqueness of `(UserID, Key)`, lowercasing, space validation, duplicate-tag checks, and known-tag checks are enforced in resolver code (`timespan/tagcheck.go`, `tag/create.go`). Since FOUND-150, duplicate-tag checks are per `key:value` pair rather than per key, so a time span may have several distinct values for one key; there is still no database constraint against exact duplicate rows.
 - Renaming a tag cascades in a transaction through `TagDefinition`, `TimeSpanTag.Key`, and the comma-separated `DashboardEntry.Keys` strings (`tag/update.go`). Deleting a tag removes its span tags and is blocked while a dashboard entry references the key (`tag/remove.go`).
 - Dashboard entries store `Keys` as a comma-separated string, relative/static range strings, `RangeID` (or `-1` for inline ranges), tag filters as include/exclude rows (`DashboardTagFilter`), and desktop/mobile positions as JSON strings (`dashboard/convert/position.go`).
 

@@ -105,3 +105,32 @@ func TestCopy_notFound(t *testing.T) {
 	require.EqualError(t, err, "time span with id 3 does not exist")
 	assertTimeSpanCount(t, db, 0)
 }
+
+func TestCopy_withMultipleValuesForSameKey(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(3)
+	db.Create(&model.TagDefinition{Key: "pet", UserID: 3, ProfileID: 1})
+	db.Create(&model.TimeSpan{
+		ID:            3,
+		UserID:        3,
+		ProfileID:     1,
+		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
+		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
+		EndUserTime:   test.TimeP("2019-06-10T18:30:00Z"),
+		EndUTC:        test.TimeP("2019-06-10T16:30:00Z"),
+		OffsetUTC:     7200,
+		Tags: []model.TimeSpanTag{
+			{Key: "pet", StringValue: "a", TimeSpanID: 3},
+			{Key: "pet", StringValue: "b", TimeSpanID: 3},
+		},
+	})
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.CopyTimeSpan(fake.User(3), 3, test.ModelTime("2019-06-15T10:30:00+02:00"), nil)
+	require.NoError(t, err)
+	require.Equal(t, []*gqlmodel.TimeSpanTag{
+		{Key: "pet", Value: "a"},
+		{Key: "pet", Value: "b"},
+	}, timeSpan.Tags)
+}

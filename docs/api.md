@@ -214,7 +214,7 @@ curl -s "$TRAGGO_URL/graphql" \
 
 - Time values are RFC3339 timestamps with an offset, for example `2026-12-25T09:00:00Z`.
 - `note` is required on `createTimeSpan` and `updateTimeSpan`; pass `""` when you don't want one.
-- Tags must exist before you can attach them to a time span. Keys are lowercase and cannot contain spaces; creating a duplicate key errors, and a span cannot repeat the same tag key.
+- Tags must exist before you can attach them to a time span. Keys are lowercase and cannot contain spaces; creating a duplicate key errors. A span can have several values for the same key (for example `pet:a` and `pet:b`), but the exact same `key:value` pair cannot be repeated. `replaceTimeSpanTags` works on exact `key:value` pairs: it preserves other values of the same key, creates no duplicate when the `to` pair already exists, is a no-op when `from` and `to` are equal, and the `override` mode no longer changes the result.
 - `timers` returns running spans, and `timeSpans` returns only ended spans.
 - A range is inclusive, returns spans that overlap it, and compares wall-clock time (the offset in the query arguments is ignored). Results come back newest first, and each span keeps its original offset.
 - Pagination: `pageSize` defaults to 100 and is capped at 100. Pass back the returned `offset`, `startId`, and `pageSize` to get the next page. `hasMore` is currently unreliable; stop when a page has fewer than `pageSize` items.

@@ -8,7 +8,7 @@ A time span with no end is a running timer. You can have several timers running 
 
 ## Tag
 
-A tag is a key/value pair attached to a time span, displayed as `key:value`. Keys are lowercase and cannot contain spaces; values are free-form strings. For example, you might use a `project` tag with values like `traggo`, or a `type` tag with values like `email`, `programming`, and `meeting`.
+A tag is a key/value pair attached to a time span, displayed as `key:value`. Keys are lowercase and cannot contain spaces; values are free-form strings. For example, you might use a `project` tag with values like `traggo`, or a `type` tag with values like `email`, `programming`, and `meeting`. A time span can have several values for the same key (for example `pet:a` and `pet:b`), but not the same `key:value` twice.
 
 Each user defines their own tag keys and colours. A tag definition can have an optional description, shown in tag settings and in tag suggestions. Tag definitions provide suggestions for tag keys and values, and colours are used in the UI and dashboards. Renaming a tag updates its time spans, its definition, and dashboard entries that reference it. Deleting a tag removes it from time spans and is blocked while a dashboard entry still references the key.
 
@@ -16,7 +16,7 @@ Each user defines their own tag keys and colours. A tag definition can have an o
 
 A dashboard is a collection of entries (charts or tables) and optional named date ranges. An entry selects tag keys, optional include/exclude tag filters, an aggregation interval, and a date range. Entries have a title and can optionally show a total row.
 
-Chart types are `PieChart`, `BarChart`, `StackedBarChart`, `LineChart`, `VerticalTable`, and `HorizontalTable`. Aggregation intervals are `hourly`, `daily`, `weekly`, `monthly`, `yearly`, and `single` (one total for the whole range). Entries can use a named range or an inline range.
+Chart types are `PieChart`, `BarChart`, `StackedBarChart`, `LineChart`, `VerticalTable`, and `HorizontalTable`. Aggregation intervals are `hourly`, `daily`, `weekly`, `monthly`, `yearly`, and `single` (one total for the whole range). Entries can use a named range or an inline range. A span with several values of a selected key counts its full duration toward each value, so totals across that key can be more than the tracked time.
 
 ## Date ranges
 
