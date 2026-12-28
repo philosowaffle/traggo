@@ -173,6 +173,8 @@ it('deletes an empty profile with a simple confirmation', async () => {
         });
         await waitFor(() => expect(dialog().textContent).toContain("Delete profile 'Work'?"));
         expect(dialog().textContent).toContain('tags, dashboards and quick-add items are deleted too');
+        expect(buttonByText(dialog(), 'Delete').classList.contains('MuiButton-containedError')).toBe(true);
+        expect(buttonByText(dialog(), 'Cancel').classList.contains('MuiButton-outlined')).toBe(true);
         await act(async () => {
             buttonByText(dialog(), 'Delete').click();
         });

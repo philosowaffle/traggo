@@ -1,5 +1,4 @@
 import * as React from 'react';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -16,6 +15,7 @@ import {TagSelectorEntry} from './tagSelectorEntry';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
 import {profileHeaders} from '../provider/profileHeader';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 
 interface AddTagDialogProps {
     initialName: string;
@@ -86,12 +86,10 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
                     </FormControl>
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={close} color="primary">
-                        Cancel
-                    </Button>
-                    <Button type="submit" onClick={submit} color="primary">
+                    <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
+                    <DialogConfirmButton type="submit" onClick={submit}>
                         Create Tag
-                    </Button>
+                    </DialogConfirmButton>
                 </DialogActions>
             </form>
         </Dialog>

@@ -11,8 +11,8 @@ fork of the archived upstream `traggo/server` (GPL-3.0).
 Stack: Go backend (`go 1.26.0`; module `github.com/philosowaffle/traggo`) serving a
 schema-first GraphQL API via gqlgen (`schema.graphql`, `gqlgen.yml`, generated code in
 `generated/`); GORM v1 with SQLite as the supported database (`data/traggo.db`);
-a React 16 + TypeScript 3.7 + Material-UI v4 SPA in `ui/` built with Vite 6 and
-tested with Vitest 3, embedded into the Go binary when built with the `ui` build tag
+a React 18 + TypeScript 5 + Material-UI v5 SPA in `ui/` built with Vite 6 and
+tested with Vitest 5, embedded into the Go binary when built with the `ui` build tag
 (`ui/serve.go`). The task runner is `make`; the UI uses Yarn 1 inside `ui/`.
 
 See `docs/` for full context: `README.md` indexes the docs; `process.md` (imported
@@ -77,7 +77,12 @@ suite; `specs/` for feature specs; and `decisions/` for ADRs (001–008 are retr
   `manifest.json` and the favicons come from `ui/public/`.
 - **Yarn 1 only.** Use `yarn` (not npm) inside `ui/`; `ui/yarn.lock` is v1 format and
   `ui/.yarnrc` sets `--install.ignore-engines true`. The UI builds with Vite 6 (`vite
-  build` -> `ui/build`) and tests with Vitest 3 (`vitest run`); TypeScript 3.7 is strict.
+  build` -> `ui/build`) and tests with Vitest 5 (`vitest run`); TypeScript 5 is strict.
+- **Dialog actions and theme tokens.** Dialog actions use `DialogCancelButton` (outlined)
+  and `DialogConfirmButton` (contained; pass `destructive` for deletes) from
+  `ui/src/common/DialogButtons.tsx`. Theme tokens and component defaults live in
+  `ui/src/provider/ThemeProvider.tsx`; put contrast and affordance fixes there rather
+  than in per-component overrides.
 - **Database.** SQLite (`TRAGGO_DATABASE_DIALECT=sqlite3`, default
   `data/traggo.db`) is the supported path and the only backend for statistics. MySQL
   and Postgres dialects are imported in `database/database.go`; fresh-database startup,

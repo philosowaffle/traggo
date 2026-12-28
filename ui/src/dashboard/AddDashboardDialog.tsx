@@ -1,5 +1,4 @@
 import * as React from 'react';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -10,6 +9,7 @@ import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
 import * as gqlDashboard from '../gql/dashboard';
 import {CreateDashboardMutation, CreateDashboardMutationVariables} from '../gql/__generated__';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 
 interface AddTagDialogProps {
     open: boolean;
@@ -50,12 +50,10 @@ export const AddDashboardDialog: React.FC<AddTagDialogProps> = ({close, open}) =
                     />
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={close} color="primary">
-                        Cancel
-                    </Button>
-                    <Button type="submit" onClick={submit} color="primary">
+                    <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
+                    <DialogConfirmButton type="submit" onClick={submit}>
                         Create Dashboard
-                    </Button>
+                    </DialogConfirmButton>
                 </DialogActions>
             </form>
         </Dialog>

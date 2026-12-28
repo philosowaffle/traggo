@@ -1,5 +1,4 @@
 import * as React from 'react';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -12,6 +11,7 @@ import {handleError} from '../utils/errors';
 import {Checkbox} from '@mui/material';
 import {CreateUserMutation, CreateUserMutationVariables} from '../gql/__generated__';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 
 interface AddTagDialogProps {
     open: boolean;
@@ -66,12 +66,10 @@ export const AddUserDialog: React.FC<AddTagDialogProps> = ({close, open}) => {
                     />
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={close} color="primary">
-                        Cancel
-                    </Button>
-                    <Button type="submit" onClick={submit} color="primary">
+                    <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
+                    <DialogConfirmButton type="submit" onClick={submit}>
                         Create User
-                    </Button>
+                    </DialogConfirmButton>
                 </DialogActions>
             </form>
         </Dialog>

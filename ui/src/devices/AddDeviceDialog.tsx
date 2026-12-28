@@ -1,5 +1,4 @@
 import * as React from 'react';
-import Button from '@mui/material/Button';
 import TextField from '@mui/material/TextField';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
@@ -15,6 +14,7 @@ import {deviceTypeToString} from './typeutils';
 import Select from '@mui/material/NativeSelect';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 
 interface AddTagDialogProps {
     initialName: string;
@@ -78,12 +78,10 @@ export const AddDeviceDialog: React.FC<AddTagDialogProps> = ({close, open, initi
                         </FormControl>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={close} color="primary">
-                            Cancel
-                        </Button>
-                        <Button type="submit" onClick={submit} color="primary">
+                        <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
+                        <DialogConfirmButton type="submit" onClick={submit}>
                             Create Device
-                        </Button>
+                        </DialogConfirmButton>
                     </DialogActions>
                 </form>
             ) : (
@@ -97,9 +95,7 @@ export const AddDeviceDialog: React.FC<AddTagDialogProps> = ({close, open, initi
                         </DialogContentText>
                     </DialogContent>
                     <DialogActions>
-                        <Button onClick={close} color="primary">
-                            Close
-                        </Button>
+                        <DialogConfirmButton onClick={close}>Close</DialogConfirmButton>
                     </DialogActions>
                 </>
             )}

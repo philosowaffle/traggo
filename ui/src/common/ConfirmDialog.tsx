@@ -1,18 +1,25 @@
-import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
 import React from 'react';
+import {DialogCancelButton, DialogConfirmButton} from './DialogButtons';
 
 interface Props {
     title: string;
     fClose: () => void;
     fOnSubmit: () => void;
+    destructive?: boolean;
 }
 
-export const ConfirmDialog: React.FC<React.PropsWithChildren<Props>> = ({children, title, fClose, fOnSubmit}) => {
+export const ConfirmDialog: React.FC<React.PropsWithChildren<Props>> = ({
+    children,
+    title,
+    fClose,
+    fOnSubmit,
+    destructive = true,
+}) => {
     const submitAndClose = () => {
         fOnSubmit();
         fClose();
@@ -24,12 +31,12 @@ export const ConfirmDialog: React.FC<React.PropsWithChildren<Props>> = ({childre
                 <DialogContentText>{children}</DialogContentText>
             </DialogContent>
             <DialogActions>
-                <Button onClick={fClose} className="cancel">
+                <DialogCancelButton onClick={fClose} className="cancel">
                     No
-                </Button>
-                <Button onClick={submitAndClose} autoFocus color="primary" variant="contained" className="confirm">
+                </DialogCancelButton>
+                <DialogConfirmButton destructive={destructive} onClick={submitAndClose} autoFocus className="confirm">
                     Yes
-                </Button>
+                </DialogConfirmButton>
             </DialogActions>
         </Dialog>
     );

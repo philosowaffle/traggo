@@ -41,6 +41,7 @@ import {
     UpdateProfileMutationVariables,
 } from '../gql/__generated__';
 import {CenteredSpinner} from '../common/CenteredSpinner';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 import {handleError} from '../utils/errors';
 import {useProfile} from '../provider/profile';
 
@@ -303,15 +304,15 @@ export const ProfilesPage: React.FC = () => {
                     )}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setDeleteTarget(null)}>Cancel</Button>
-                    <Button
-                        color="error"
+                    <DialogCancelButton onClick={() => setDeleteTarget(null)}>Cancel</DialogCancelButton>
+                    <DialogConfirmButton
+                        destructive
                         onClick={confirmDelete}
                         disabled={
                             deleteTarget !== null && deleteTarget.count > 0 && deleteMode === 'move' && moveTargetId === ''
                         }>
                         Delete
-                    </Button>
+                    </DialogConfirmButton>
                 </DialogActions>
             </Dialog>
         </Paper>
