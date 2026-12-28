@@ -12,10 +12,13 @@ import {useSuggest} from './suggest';
 import {profileHeaders} from '../provider/profileHeader';
 import {TagValueEditor} from './TagValueEditor';
 import Paper from '@mui/material/Paper';
+import Popper from '@mui/material/Popper';
 import ClickAwayListener from '@mui/material/ClickAwayListener';
 import Input from '@mui/material/Input';
+import OutlinedInput from '@mui/material/OutlinedInput';
 import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
 import {TagChip} from '../common/TagChip';
+import {zIndexLayers} from '../common/zIndex';
 import {Theme} from '@mui/material/styles';
 
 import makeStyles from '@mui/styles/makeStyles';
@@ -26,10 +29,21 @@ const useStyles = makeStyles((theme: Theme) => ({
     },
     inputRoot: {display: 'flex', flexWrap: 'wrap', cursor: 'text', width: '100%'},
     inputInput: {height: 40, minWidth: 150, flexGrow: 1},
-    paper: {
-        position: 'absolute',
-        zIndex: 1,
-        marginTop: theme.spacing(1),
+    outlinedRoot: {
+        flexWrap: 'wrap',
+        cursor: 'text',
+        padding: theme.spacing(1.125),
+    },
+    outlinedInput: {
+        minWidth: 150,
+        flexGrow: 1,
+        width: 0,
+        padding: '7.5px 4px 7.5px 5px',
+    },
+    outlinedPlaceholderHidden: {
+        '& input::placeholder': {
+            opacity: 0,
+        },
     },
 }));
 
@@ -50,6 +64,9 @@ export interface TagSelectorProps {
     onEntryValueEdited?: (entries: TagSelectorEntry[]) => Promise<void>;
     onEntryDeleted?: (entries: TagSelectorEntry[]) => Promise<void>;
     profileId?: number;
+    variant?: 'inline' | 'outlined';
+    label?: React.ReactNode;
+    inputId?: string;
 }
 
 export const TagSelector: React.FC<TagSelectorProps> = ({
@@ -64,18 +81,22 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     onEntryValueEdited,
     onEntryDeleted,
     profileId,
+    variant = 'inline',
+    label: fieldLabel,
+    inputId,
 }) => {
     const classes = useStyles();
     const [tooltipErrorActive, tooltipError, showTooltipError] = useError(4000);
     const [open, setOpen] = React.useState(false);
+    const [focused, setFocused] = React.useState(false);
     const [currentValue, setCurrentValueInternal] = React.useState('');
     const [highlightedIndex, setHighlightedIndex] = React.useState<number>(0);
     const [addDialogOpen, setAddDialogOpen] = useStateAndDelegateWithDelayOnChange<boolean>(false, dialogOpen);
     const [, setValueEditorOpen] = useStateAndDelegateWithDelayOnChange<boolean>(false, dialogOpen);
     const [editing, setEditing] = React.useState<{index: number; anchor: HTMLElement} | null>(null);
     const editInPlaceEnabled = editInPlace && onEntryValueEdited !== undefined && !onlySelectKeys;
-    const input = React.useRef<null | HTMLDivElement>(null);
-    const container = React.useRef<null | HTMLDivElement>(null);
+    const input = React.useRef<null | HTMLInputElement>(null);
+    const container = React.useRef<null | HTMLElement>(null);
 
     const tagsResult = useQuery<TagsQuery>(gqlTags.Tags, tagsQueryOptions(profileId));
 
@@ -111,13 +132,16 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                     showTooltipError('skipped tags because:\n' + errors.map((e) => e.error).join('\n'));
                 }
                 setCurrentValueInternal(errors[errors.length - 1].value);
+                setOpen(true);
             } else {
                 setCurrentValueInternal('');
+                setOpen(false);
             }
             return;
         }
 
         setCurrentValueInternal(newValue);
+        setOpen(true);
     };
 
     const focusInput = () => {
@@ -150,6 +174,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
 
         setSelectedEntries([...selectedEntries, entry]);
         setCurrentValue('');
+        setOpen(false);
     };
 
     const onTagClicked = (entry: TagSelectorEntry, edit: boolean) => {
@@ -226,6 +251,14 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
         }
     };
 
+    const chips = toChips(
+        selectedEntries,
+        onlySelectKeys,
+        onTagClicked,
+        editInPlaceEnabled ? openValueEditor : undefined,
+        editInPlaceEnabled
+    );
+
     return (
         <ClickAwayListener onClickAway={() => setOpen(false)}>
             <div className={classes.root}>
@@ -234,51 +267,42 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                     disableHoverListener
                     disableTouchListener
                     open={tooltipErrorActive}
-                    PopperProps={{style: {zIndex: 100000}}}
+                    PopperProps={{style: {zIndex: zIndexLayers.tagErrorTooltip}}}
                     placement={'top'}
                     title={
                         <Typography color="inherit" style={{whiteSpace: 'pre-line'}}>
                             {tooltipError}
                         </Typography>
                     }>
-                    <div ref={(ref) => (container.current = ref)} className={classes.inputRoot} onClick={focusInput}>
-                        {toChips(
-                            selectedEntries,
-                            onlySelectKeys,
-                            onTagClicked,
-                            editInPlaceEnabled ? openValueEditor : undefined,
-                            editInPlaceEnabled
-                        )}
-                        <Input
-                            margin="none"
-                            value={currentValue}
-                            inputRef={(ref) => (input.current = ref)}
-                            onFocus={() => setOpen(true)}
-                            onKeyDown={onKeyDown}
-                            disableUnderline={true}
-                            onChange={(e) => setCurrentValue(e.target.value)}
-                            placeholder="Enter Tags"
-                            className={classes.inputInput}
-                        />
-                    </div>
+                    <TagField
+                        variant={variant}
+                        hasChips={selectedEntries.length > 0}
+                        chips={chips}
+                        containerRef={container}
+                        inputRef={input}
+                        value={currentValue}
+                        focused={focused}
+                        onFocus={() => {
+                            setFocused(true);
+                            setOpen(true);
+                        }}
+                        onBlur={() => setFocused(false)}
+                        onKeyDown={onKeyDown}
+                        onChange={setCurrentValue}
+                        onClick={focusInput}
+                        inputId={inputId}
+                        label={fieldLabel}
+                    />
                 </Tooltip>
 
-                {open ? (
-                    <Paper
-                        className={classes.paper}
-                        style={{width: (container.current && container.current.clientWidth) || 300}}
-                        square>
-                        {suggestions.map((entry, index) => (
-                            <Item
-                                key={label(entry)}
-                                entry={entry}
-                                onClick={trySubmit}
-                                selected={index === highlightedIndex}
-                                onlySelectKeys={onlySelectKeys}
-                            />
-                        ))}
-                    </Paper>
-                ) : null}
+                <SuggestionList
+                    open={open && !addDialogOpen && !editing}
+                    anchorEl={container.current}
+                    suggestions={suggestions}
+                    highlightedIndex={highlightedIndex}
+                    onlySelectKeys={onlySelectKeys}
+                    onSelect={trySubmit}
+                />
                 {editing && editInPlaceEnabled && selectedEntries[editing.index] ? (
                     <TagValueEditor
                         key={editing.index}
@@ -308,6 +332,150 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                 )}
             </div>
         </ClickAwayListener>
+    );
+};
+
+interface TagFieldProps extends Omit<
+    React.HTMLAttributes<HTMLElement>,
+    'onChange' | 'onClick' | 'onFocus' | 'onKeyDown' | 'onBlur'
+> {
+    variant: 'inline' | 'outlined';
+    hasChips: boolean;
+    chips: React.ReactNode;
+    containerRef: React.MutableRefObject<HTMLElement | null>;
+    inputRef: React.MutableRefObject<HTMLInputElement | null>;
+    value: string;
+    focused: boolean;
+    onFocus: () => void;
+    onBlur: () => void;
+    onKeyDown: (event: React.KeyboardEvent) => void;
+    onChange: (value: string) => void;
+    onClick: () => void;
+    inputId?: string;
+    label?: React.ReactNode;
+}
+
+const TagField = React.forwardRef<HTMLElement, TagFieldProps>(function TagFieldImpl(
+    {
+        variant,
+        hasChips,
+        chips,
+        containerRef,
+        inputRef,
+        value,
+        focused,
+        onFocus,
+        onBlur,
+        onKeyDown,
+        onChange,
+        onClick,
+        inputId,
+        label: inputLabel,
+        ...rest
+    },
+    forwardedRef
+) {
+    const classes = useStyles();
+    const setFieldRef = (node: HTMLElement | null) => {
+        containerRef.current = node;
+        if (typeof forwardedRef === 'function') {
+            forwardedRef(node);
+        } else if (forwardedRef) {
+            forwardedRef.current = node;
+        }
+    };
+    const className = [rest.className, variant === 'outlined' ? classes.outlinedRoot : classes.inputRoot]
+        .filter(Boolean)
+        .join(' ');
+    if (variant === 'outlined') {
+        const showPlaceholder = focused || hasChips || value.length > 0;
+        return (
+            <OutlinedInput
+                {...(rest as Partial<React.ComponentProps<typeof OutlinedInput>>)}
+                ref={(ref) => setFieldRef(ref as HTMLElement | null)}
+                id={inputId}
+                label={inputLabel}
+                fullWidth
+                notched={hasChips ? true : undefined}
+                startAdornment={hasChips ? chips : undefined}
+                value={value}
+                inputRef={(ref) => (inputRef.current = ref)}
+                onFocus={onFocus}
+                onBlur={onBlur}
+                onKeyDown={onKeyDown}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="Enter Tags"
+                onClick={onClick}
+                className={[className, !showPlaceholder && classes.outlinedPlaceholderHidden].filter(Boolean).join(' ')}
+                classes={{input: classes.outlinedInput}}
+            />
+        );
+    }
+    return (
+        <div {...rest} ref={setFieldRef} className={className} onClick={onClick}>
+            {chips}
+            <Input
+                margin="none"
+                value={value}
+                inputRef={(ref) => (inputRef.current = ref)}
+                onFocus={onFocus}
+                onBlur={onBlur}
+                onKeyDown={onKeyDown}
+                disableUnderline={true}
+                onChange={(e) => onChange(e.target.value)}
+                placeholder="Enter Tags"
+                className={classes.inputInput}
+            />
+        </div>
+    );
+});
+
+interface SuggestionListProps {
+    open: boolean;
+    anchorEl: HTMLElement | null;
+    suggestions: TagSelectorEntry[];
+    highlightedIndex: number;
+    onlySelectKeys: boolean;
+    onSelect: (entry: TagSelectorEntry) => void;
+}
+
+const SuggestionList: React.FC<SuggestionListProps> = ({
+    open,
+    anchorEl,
+    suggestions,
+    highlightedIndex,
+    onlySelectKeys,
+    onSelect,
+}) => {
+    if (!anchorEl) {
+        return null;
+    }
+    return (
+        <Popper
+            open={open}
+            anchorEl={anchorEl}
+            placement="bottom-start"
+            style={{zIndex: zIndexLayers.tagSuggestions, width: anchorEl.clientWidth || 300}}
+            modifiers={[
+                {name: 'flip', enabled: true},
+                {name: 'preventOverflow', options: {padding: 8}},
+            ]}>
+            <Paper
+                square
+                data-testid="tag-suggestions"
+                onMouseDown={(e) => e.preventDefault()}
+                sx={{mt: 1, maxHeight: 'min(320px, 40vh)', overflowY: 'auto'}}>
+                {suggestions.map((entry, index) => (
+                    <Item
+                        key={label(entry)}
+                        entry={entry}
+                        onClick={onSelect}
+                        selected={index === highlightedIndex}
+                        onlySelectKeys={onlySelectKeys}
+                    />
+                ))}
+            </Paper>
+        </Popper>
     );
 };
 

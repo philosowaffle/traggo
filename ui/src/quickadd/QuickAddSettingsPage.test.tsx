@@ -253,6 +253,17 @@ it('creates an item with a friendly name and tags', async () => {
             throw new Error('tag input not found');
         }
         await act(async () => {
+            tagInput.focus();
+        });
+        await act(async () => {
+            setInputValue(tagInput, 'proj');
+        });
+        await flush();
+        const list = document.body.querySelector<HTMLElement>('[data-testid="tag-suggestions"]');
+        expect(list).not.toBeNull();
+        expect(list?.closest('.MuiDialogContent-root')).toBeNull();
+        expect(list?.closest('[role="dialog"]')).toBeNull();
+        await act(async () => {
             setInputValue(tagInput, 'project:traggo ');
         });
         await flush();

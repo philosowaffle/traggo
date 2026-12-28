@@ -7,6 +7,7 @@ import {isSameDate} from '../utils/time';
 import moment from 'moment';
 import {Fab, Zoom} from '@mui/material';
 import RefreshIcon from '@mui/icons-material/Refresh';
+import {zIndexLayers} from '../common/zIndex';
 
 export const RefreshTimeSpans: React.FC = () => {
     const {refetch, data} = useQuery<TimeSpansQuery, TimeSpansQueryVariables>(gqlTimeSpan.TimeSpans, {
@@ -55,7 +56,7 @@ export const RefreshTimeSpans: React.FC = () => {
                             enqueueSnackbar('Refreshed messages', {variant: 'success'});
                         });
                 }}
-                style={{position: 'fixed', bottom: '30px', right: '30px', zIndex: 100000}}
+                style={{position: 'fixed', bottom: '30px', right: '30px', zIndex: zIndexLayers.refreshButton}}
                 color="primary">
                 <RefreshIcon />
             </Fab>
