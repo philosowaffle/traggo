@@ -1,5 +1,10 @@
 # Changelog
-## [Unreleased]
+## [0.22.0] - 2026-12-28
+
+### Features
+- **export:** export time spans as CSV and JSON (FOUND-109) (#73)
+- **tags:** allow multiple values for one tag key on a span (FOUND-150) (#72)
+
 
 ### Bug Fixes
 - **tags:** use outlined form fields and portal tag suggestions (#69)
