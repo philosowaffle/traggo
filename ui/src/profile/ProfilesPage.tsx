@@ -44,6 +44,8 @@ import {CenteredSpinner} from '../common/CenteredSpinner';
 import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 import {handleError} from '../utils/errors';
 import {useProfile} from '../provider/profile';
+import {useOidcInfo} from '../login/oidc';
+import {MergeAccountDialog} from '../merge/MergeAccountDialog';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -67,6 +69,7 @@ export const ProfilesPage: React.FC = () => {
     const classes = useStyles();
     const {enqueueSnackbar} = useSnackbar();
     const client = useApolloClient();
+    const oidc = useOidcInfo();
     const {active, switchTo} = useProfile();
     const {
         data,
@@ -80,6 +83,7 @@ export const ProfilesPage: React.FC = () => {
     const [deleteTarget, setDeleteTarget] = React.useState<DeleteTarget | null>(null);
     const [deleteMode, setDeleteMode] = React.useState<'move' | 'delete'>('move');
     const [moveTargetId, setMoveTargetId] = React.useState<number | ''>('');
+    const [mergeOpen, setMergeOpen] = React.useState(false);
 
     const refetch = {refetchQueries: [{query: gqlProfile.Profiles}]};
     const [createProfile] = useMutation<CreateProfileMutation, CreateProfileMutationVariables>(gqlProfile.CreateProfile, refetch);
@@ -191,6 +195,13 @@ export const ProfilesPage: React.FC = () => {
                     Create profile
                 </Button>
             </div>
+            {oidc?.passwordLogin === false ? null : (
+                <div style={{marginBottom: 16}}>
+                    <Button variant="outlined" onClick={() => setMergeOpen(true)}>
+                        Merge another account
+                    </Button>
+                </div>
+            )}
             <Table>
                 <TableHead>
                     <TableRow>
@@ -315,6 +326,16 @@ export const ProfilesPage: React.FC = () => {
                     </DialogConfirmButton>
                 </DialogActions>
             </Dialog>
+            {mergeOpen ? (
+                <MergeAccountDialog
+                    open={true}
+                    mode="self"
+                    close={() => setMergeOpen(false)}
+                    onMerged={() => {
+                        refetchProfiles().catch(() => undefined);
+                    }}
+                />
+            ) : null}
         </Paper>
     );
 };

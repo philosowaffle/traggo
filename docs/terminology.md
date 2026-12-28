@@ -44,6 +44,10 @@ A profile is a partition of one user's time spans, tag definitions, dashboards a
 
 The UI shows a profile switcher when a user has two or more profiles and remembers the last concrete profile chosen; **All profiles** is a transient view that shows spans, calendar and totals across profiles and does not allow creating time. API clients select a profile per request with the `X-Traggo-Profile` header (`<profile id>` or `all`); when it is absent the user's oldest profile is used.
 
+## Account merge
+
+Account merge moves an existing Traggo account into one or more profiles of another account in one transaction: its time entries (running timers included), tag definitions, dashboards and quick-add sets move, and the source account is deleted with its devices and API tokens revoked and its settings dropped. A user can merge a source account into their own account from Profiles by entering the source account's username and password; an admin can merge any two accounts from Users (except using the signed-in account as the source). Each source profile goes to a new profile (named after the source account by default) or an existing profile. On a tag-key conflict the destination's definition wins and the conflicting keys are reported; colliding dashboard, quick-add and new-profile names get a numbered suffix. A merge can be previewed with a dry run before it is committed.
+
 ## User settings
 
 Each user can change these settings at `/user/settings`:

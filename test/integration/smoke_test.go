@@ -12,11 +12,13 @@ import (
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/merge"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/quickadd"
 	"github.com/philosowaffle/traggo/tag"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/philosowaffle/traggo/timespan"
+	"github.com/philosowaffle/traggo/user/password"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -192,6 +194,41 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 
 	_, err = timespanResolver.RemoveTimeSpan(ctx, span.ID)
 	require.NoError(t, err)
+
+	// Account merge: move another account's rows into a new profile of the admin account.
+	sourceUser := model.User{Name: "merge-source", Pass: password.CreatePassword("merge-pass", 4)}
+	require.NoError(t, db.Create(&sourceUser).Error)
+	sourceProfile, err := database.EnsureDefaultProfile(db, sourceUser.ID)
+	require.NoError(t, err)
+	require.NoError(t, db.Create(&model.TagDefinition{
+		Key: "merge-tag", UserID: sourceUser.ID, ProfileID: sourceProfile.ID, Color: "#123", Description: "merge",
+	}).Error)
+	require.NoError(t, db.Create(&model.TimeSpan{
+		UserID: sourceUser.ID, ProfileID: sourceProfile.ID,
+		StartUTC: time.Date(2024, 1, 3, 10, 0, 0, 0, time.UTC), Note: "merge span",
+	}).Error)
+	require.NoError(t, db.Create(&model.Dashboard{
+		UserID: sourceUser.ID, ProfileID: sourceProfile.ID, Name: "merge dashboard",
+	}).Error)
+	mergeResolver := merge.ResolverForMerge{DB: db, LoginLimiter: device.NewLoginLimiter(10, time.Minute)}
+	mergeResult, err := mergeResolver.MergeAccount(ctx, "merge-source", "merge-pass", nil, false)
+	require.NoError(t, err)
+	assert.Equal(t, 1, mergeResult.TimeSpans)
+	assert.Equal(t, 1, mergeResult.Tags)
+	assert.Equal(t, 1, mergeResult.Dashboards)
+	require.Len(t, mergeResult.Profiles, 1)
+	assert.Equal(t, "merge-source", mergeResult.Profiles[0].TargetProfileName)
+	require.NotNil(t, mergeResult.Profiles[0].TargetProfileID)
+	mergeProfileID := *mergeResult.Profiles[0].TargetProfileID
+	var mergedSpans, mergedTags, mergedDashboards, sourceUsers int
+	db.Model(new(model.TimeSpan)).Where("user_id = ? AND profile_id = ?", login.User.ID, mergeProfileID).Count(&mergedSpans)
+	db.Model(new(model.TagDefinition)).Where("user_id = ? AND profile_id = ?", login.User.ID, mergeProfileID).Count(&mergedTags)
+	db.Model(new(model.Dashboard)).Where("user_id = ? AND profile_id = ?", login.User.ID, mergeProfileID).Count(&mergedDashboards)
+	db.Model(new(model.User)).Where("id = ?", sourceUser.ID).Count(&sourceUsers)
+	assert.Equal(t, 1, mergedSpans)
+	assert.Equal(t, 1, mergedTags)
+	assert.Equal(t, 1, mergedDashboards)
+	assert.Equal(t, 0, sourceUsers)
 
 	// Migration backfill on a row whose profile_id is NULL (upgrade path).
 	backfillStart := model.Time(time.Date(2024, 2, 2, 10, 0, 0, 0, time.UTC))

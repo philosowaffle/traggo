@@ -11,6 +11,19 @@ import (
 	"github.com/philosowaffle/traggo/model"
 )
 
+type AccountMergeResult struct {
+	DryRun          bool                  `json:"dryRun"`
+	SourceUsername  string                `json:"sourceUsername"`
+	TargetUsername  string                `json:"targetUsername"`
+	TimeSpans       int                   `json:"timeSpans"`
+	Tags            int                   `json:"tags"`
+	Dashboards      int                   `json:"dashboards"`
+	QuickAddTagSets int                   `json:"quickAddTagSets"`
+	DevicesRevoked  int                   `json:"devicesRevoked"`
+	Profiles        []*ProfileMergeResult `json:"profiles"`
+	TargetProfiles  []*Profile            `json:"targetProfiles"`
+}
+
 type Cursor struct {
 	HasMore  bool `json:"hasMore"`
 	Offset   int  `json:"offset"`
@@ -71,6 +84,12 @@ type InputNamedDateRange struct {
 	Range    *InputRelativeOrStaticRange `json:"range"`
 }
 
+type InputProfileMergeMapping struct {
+	SourceProfileID int     `json:"sourceProfileId"`
+	TargetProfileID *int    `json:"targetProfileId,omitempty"`
+	NewProfileName  *string `json:"newProfileName,omitempty"`
+}
+
 type InputRelativeOrStaticRange struct {
 	From string `json:"from"`
 	To   string `json:"to"`
@@ -113,6 +132,11 @@ type Login struct {
 	Device *Device `json:"device"`
 }
 
+type MergeRename struct {
+	From string `json:"from"`
+	To   string `json:"to"`
+}
+
 type NamedDateRange struct {
 	ID       int                    `json:"id"`
 	Name     string                 `json:"name"`
@@ -129,6 +153,21 @@ type Profile struct {
 	ID            int    `json:"id"`
 	Name          string `json:"name"`
 	TimeSpanCount int    `json:"timeSpanCount"`
+}
+
+type ProfileMergeResult struct {
+	SourceProfileID        int            `json:"sourceProfileId"`
+	SourceProfileName      string         `json:"sourceProfileName"`
+	TargetProfileID        *int           `json:"targetProfileId,omitempty"`
+	TargetProfileName      string         `json:"targetProfileName"`
+	NewProfile             bool           `json:"newProfile"`
+	TimeSpans              int            `json:"timeSpans"`
+	Tags                   int            `json:"tags"`
+	Dashboards             int            `json:"dashboards"`
+	QuickAddTagSets        int            `json:"quickAddTagSets"`
+	ConflictingTagKeys     []string       `json:"conflictingTagKeys"`
+	RenamedDashboards      []*MergeRename `json:"renamedDashboards"`
+	RenamedQuickAddTagSets []*MergeRename `json:"renamedQuickAddTagSets"`
 }
 
 type QuickAddTagSet struct {

@@ -27,6 +27,8 @@ import Button from '@mui/material/Button';
 import {AddUserDialog} from './AddUserDialog';
 import makeStyles from '@mui/styles/makeStyles';
 import {ConfirmDialog} from '../common/ConfirmDialog';
+import MergeIcon from '@mui/icons-material/CallMerge';
+import {MergeAccountDialog} from '../merge/MergeAccountDialog';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -48,8 +50,9 @@ const NoEdit = [-1, '', '', false] as const;
 
 export const UsersPage = () => {
     const classes = useStyles();
-    const {data, loading} = useQuery<UsersQuery>(gqlUser.Users);
+    const {data, loading, refetch: refetchUsers} = useQuery<UsersQuery>(gqlUser.Users);
     const [addUser, setAddUser] = React.useState(false);
+    const [mergeSource, setMergeSource] = React.useState<{id: number; name: string} | null>(null);
     const refetch = {refetchQueries: [{query: gqlUser.Users}, {query: gqlUser.CurrentUser}]};
     const {enqueueSnackbar} = useSnackbar();
     const [removeUserConfirmation, setRemoveUserConfirmation] = React.useState<false | [number, string]>(false);
@@ -146,6 +149,13 @@ export const UsersPage = () => {
                                 size="large">
                                 <DeleteIcon />
                             </IconButton>
+                            <IconButton
+                                onClick={() => setMergeSource({id: user.id, name: user.name})}
+                                title="Merge into…"
+                                disabled={isCurrent}
+                                size="large">
+                                <MergeIcon />
+                            </IconButton>
                         </>
                     )}
                 </TableCell>
@@ -185,6 +195,18 @@ export const UsersPage = () => {
                     <b>This operation cannot be undone.</b> Deleting the user includes deleting dashboards, time spans, tags and
                     devices of that user.
                 </ConfirmDialog>
+            ) : null}
+            {mergeSource ? (
+                <MergeAccountDialog
+                    open={true}
+                    mode="admin"
+                    users={data.users}
+                    initialSourceId={mergeSource.id}
+                    close={() => setMergeSource(null)}
+                    onMerged={() => {
+                        refetchUsers().catch(() => undefined);
+                    }}
+                />
             ) : null}
         </Paper>
     );
