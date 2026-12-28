@@ -17,6 +17,7 @@ import InputLabel from '@mui/material/InputLabel';
 import Select from '@mui/material/NativeSelect';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
+import {ExportCard} from './ExportCard';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -41,156 +42,162 @@ export const SettingsPage: React.FC = () => {
         refetchQueries: [{query: SettingsGQL}],
     });
     return (
-        <Paper elevation={1} className={classes.root}>
-            <FormControl margin={'normal'} fullWidth>
-                <InputLabel>Date Locale</InputLabel>
-                <Select
-                    fullWidth
-                    value={settings.dateLocale}
-                    onChange={(e) => {
-                        setSettings({
-                            variables: {
-                                settings: {
-                                    ...settings,
-                                    dateLocale: e.target.value as DateLocale,
+        <>
+            <Paper elevation={1} className={classes.root}>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>Date Locale</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.dateLocale}
+                        onChange={(e) => {
+                            setSettings({
+                                variables: {
+                                    settings: {
+                                        ...settings,
+                                        dateLocale: e.target.value as DateLocale,
+                                    },
                                 },
-                            },
-                        })
-                            .then(() => {
-                                enqueueSnackbar('date locale changed', {
-                                    variant: 'success',
-                                });
-                                enqueueSnackbar('a reload of the page is required for the new date locale to fully function', {
-                                    variant: 'info',
-                                    preventDuplicate: true,
-                                    persist: true,
-                                });
                             })
-                            .catch(handleError('set date locale', enqueueSnackbar));
-                    }}>
-                    {Object.values(DateLocale).map((type) => (
-                        <option key={type} value={type}>
-                            {type}
-                        </option>
-                    ))}
-                </Select>
-            </FormControl>
-            <FormControl margin={'normal'} fullWidth>
-                <InputLabel>Theme</InputLabel>
-                <Select
-                    fullWidth
-                    value={settings.theme}
-                    onChange={(e) => {
-                        setSettings({variables: {settings: {...settings, theme: e.target.value as Theme}}})
-                            .then(() =>
-                                enqueueSnackbar('theme changed', {
-                                    variant: 'success',
+                                .then(() => {
+                                    enqueueSnackbar('date locale changed', {
+                                        variant: 'success',
+                                    });
+                                    enqueueSnackbar(
+                                        'a reload of the page is required for the new date locale to fully function',
+                                        {
+                                            variant: 'info',
+                                            preventDuplicate: true,
+                                            persist: true,
+                                        }
+                                    );
                                 })
-                            )
-                            .catch(handleError('set theme', enqueueSnackbar));
-                    }}>
-                    {Object.values(Theme).map((type) => (
-                        <option key={type} value={type}>
-                            {type}
-                        </option>
-                    ))}
-                </Select>
-            </FormControl>
-            <FormControl margin={'normal'} fullWidth>
-                <InputLabel>First day of the week</InputLabel>
-                <Select
-                    fullWidth
-                    value={settings.firstDayOfTheWeek}
-                    onChange={(e) => {
-                        setSettings({
-                            variables: {
-                                settings: {
-                                    ...settings,
-                                    firstDayOfTheWeek: e.target.value as WeekDay,
+                                .catch(handleError('set date locale', enqueueSnackbar));
+                        }}>
+                        {Object.values(DateLocale).map((type) => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>Theme</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.theme}
+                        onChange={(e) => {
+                            setSettings({variables: {settings: {...settings, theme: e.target.value as Theme}}})
+                                .then(() =>
+                                    enqueueSnackbar('theme changed', {
+                                        variant: 'success',
+                                    })
+                                )
+                                .catch(handleError('set theme', enqueueSnackbar));
+                        }}>
+                        {Object.values(Theme).map((type) => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>First day of the week</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.firstDayOfTheWeek}
+                        onChange={(e) => {
+                            setSettings({
+                                variables: {
+                                    settings: {
+                                        ...settings,
+                                        firstDayOfTheWeek: e.target.value as WeekDay,
+                                    },
                                 },
-                            },
-                        })
-                            .then(() =>
-                                enqueueSnackbar('first day of the week changed', {
-                                    variant: 'success',
-                                })
-                            )
-                            .catch(handleError('set first day of the week', enqueueSnackbar));
-                    }}>
-                    {[
-                        WeekDay.Sunday,
-                        WeekDay.Monday,
-                        WeekDay.Tuesday,
-                        WeekDay.Wednesday,
-                        WeekDay.Thursday,
-                        WeekDay.Friday,
-                        WeekDay.Saturday,
-                    ].map((type) => (
-                        <option key={type} value={type}>
-                            {type}
-                        </option>
-                    ))}
-                </Select>
-            </FormControl>
-            <FormControl margin={'normal'} fullWidth>
-                <InputLabel>Datetime input style</InputLabel>
-                <Select
-                    fullWidth
-                    value={settings.dateTimeInputStyle}
-                    onChange={(e) => {
-                        setSettings({
-                            variables: {
-                                settings: {
-                                    ...settings,
-                                    dateTimeInputStyle: e.target.value as DateTimeInputStyle,
+                            })
+                                .then(() =>
+                                    enqueueSnackbar('first day of the week changed', {
+                                        variant: 'success',
+                                    })
+                                )
+                                .catch(handleError('set first day of the week', enqueueSnackbar));
+                        }}>
+                        {[
+                            WeekDay.Sunday,
+                            WeekDay.Monday,
+                            WeekDay.Tuesday,
+                            WeekDay.Wednesday,
+                            WeekDay.Thursday,
+                            WeekDay.Friday,
+                            WeekDay.Saturday,
+                        ].map((type) => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>Datetime input style</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.dateTimeInputStyle}
+                        onChange={(e) => {
+                            setSettings({
+                                variables: {
+                                    settings: {
+                                        ...settings,
+                                        dateTimeInputStyle: e.target.value as DateTimeInputStyle,
+                                    },
                                 },
-                            },
-                        })
-                            .then(() =>
-                                enqueueSnackbar('datetime input style changed', {
-                                    variant: 'success',
-                                })
-                            )
-                            .catch(handleError('set datetime input style', enqueueSnackbar));
-                    }}>
-                    {[DateTimeInputStyle.Fancy, DateTimeInputStyle.Native].map((type) => (
-                        <option key={type} value={type}>
-                            {type}
-                        </option>
-                    ))}
-                </Select>
-            </FormControl>
-            <FormControl margin={'normal'} fullWidth>
-                <InputLabel>Dashboard duration format</InputLabel>
-                <Select
-                    fullWidth
-                    value={settings.durationFormat}
-                    onChange={(e) => {
-                        setSettings({
-                            variables: {
-                                settings: {
-                                    ...settings,
-                                    durationFormat: e.target.value as DurationFormat,
+                            })
+                                .then(() =>
+                                    enqueueSnackbar('datetime input style changed', {
+                                        variant: 'success',
+                                    })
+                                )
+                                .catch(handleError('set datetime input style', enqueueSnackbar));
+                        }}>
+                        {[DateTimeInputStyle.Fancy, DateTimeInputStyle.Native].map((type) => (
+                            <option key={type} value={type}>
+                                {type}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>Dashboard duration format</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.durationFormat}
+                        onChange={(e) => {
+                            setSettings({
+                                variables: {
+                                    settings: {
+                                        ...settings,
+                                        durationFormat: e.target.value as DurationFormat,
+                                    },
                                 },
-                            },
-                        })
-                            .then(() =>
-                                enqueueSnackbar('duration format changed', {
-                                    variant: 'success',
-                                })
-                            )
-                            .catch(handleError('set duration format', enqueueSnackbar));
-                    }}>
-                    {[
-                        {value: DurationFormat.Days, label: 'Days (3d 19h 18m)'},
-                        {value: DurationFormat.Hours, label: 'Hours (91h 18m)'},
-                    ].map(({value, label}) => (
-                        <option key={value} value={value}>
-                            {label}
-                        </option>
-                    ))}
-                </Select>
-            </FormControl>
-        </Paper>
+                            })
+                                .then(() =>
+                                    enqueueSnackbar('duration format changed', {
+                                        variant: 'success',
+                                    })
+                                )
+                                .catch(handleError('set duration format', enqueueSnackbar));
+                        }}>
+                        {[
+                            {value: DurationFormat.Days, label: 'Days (3d 19h 18m)'},
+                            {value: DurationFormat.Hours, label: 'Hours (91h 18m)'},
+                        ].map(({value, label}) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+            </Paper>
+            <ExportCard />
+        </>
     );
 };

@@ -2,7 +2,6 @@ package timespan
 
 import (
 	"fmt"
-	"time"
 
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
@@ -34,19 +33,16 @@ func timespanToInternal(userID int, profileID int, start model.Time, end *model.
 }
 
 func timeSpanToExternal(span model.TimeSpan) *gqlmodel.TimeSpan {
-	location := time.FixedZone("unknown", span.OffsetUTC)
-
 	result := gqlmodel.TimeSpan{
-		Start:     model.Time(span.StartUTC.In(location)),
+		Start:     model.Time(span.StartInOffset()),
 		End:       nil,
 		ID:        span.ID,
 		Tags:      tagsToExternal(span.Tags),
 		Note:      span.Note,
 		ProfileID: span.ProfileID,
 	}
-	if span.EndUTC != nil && !span.EndUTC.IsZero() {
-		end := *span.EndUTC
-		endModel := model.Time(end.In(location))
+	if end := span.EndInOffset(); end != nil {
+		endModel := model.Time(*end)
 		result.End = &endModel
 	}
 

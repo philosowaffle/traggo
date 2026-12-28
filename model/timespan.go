@@ -16,6 +16,20 @@ type TimeSpan struct {
 	Note          string
 }
 
+// StartInOffset returns the span start in its stored user offset.
+func (t TimeSpan) StartInOffset() time.Time {
+	return t.StartUTC.In(time.FixedZone("unknown", t.OffsetUTC))
+}
+
+// EndInOffset returns the span end in its stored user offset, or nil for a running timer.
+func (t TimeSpan) EndInOffset() *time.Time {
+	if t.EndUTC == nil || t.EndUTC.IsZero() {
+		return nil
+	}
+	end := t.EndUTC.In(time.FixedZone("unknown", t.OffsetUTC))
+	return &end
+}
+
 // BeforeCreate rejects time spans without a profile.
 func (t *TimeSpan) BeforeCreate() error {
 	if t.ProfileID == 0 {

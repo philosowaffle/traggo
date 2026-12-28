@@ -210,6 +210,81 @@ curl -s "$TRAGGO_URL/graphql" \
   -d '{"query": "mutation { logout }"}' | jq .
 ```
 
+## Export time spans
+
+`GET <base-url>/export/timespans` downloads the current user's time spans in a date range as CSV or JSON. It uses the same authentication as `/graphql` (see [Authentication](#authentication)): send `Authorization: traggo <token>`, a browser session cookie, or `token` in the query string. Scripts should prefer the header because query strings end up in logs. Only the requesting user's data is ever exported; there is no user parameter.
+
+### Query parameters
+
+| Parameter | Required | Values |
+| --- | --- | --- |
+| `format` | yes | `csv` or `json` |
+| `from` | yes | RFC3339 (`2026-12-01T09:00:00-07:00`) or a date (`2026-12-01`) |
+| `to` | yes | RFC3339 or a date (`2026-12-31`) |
+
+A date `from` means `00:00:00` that day; a date `to` means the end of that day (`23:59:59.999999999`). When sending RFC3339 values with a `+` offset from a shell, URL-encode the `+` (`%2B`) or use `curl -G --data-urlencode`. The offset in the query arguments is ignored for range filtering; the comparison uses wall-clock time like the GraphQL `timeSpans` query.
+
+The range is **inclusive** and selects spans that **overlap** it (`start <= to` and `end >= from`), returning each matching span whole rather than clipped. A running timer (`end` empty/`null`) is included when it started at or before `to`, even if it started before `from`. `from` after `to` returns `400`.
+
+The profile scope follows the `X-Traggo-Profile` header: missing means the user's oldest profile, a profile id means that owned profile, and `all` means every profile. Running timers are filtered by that scope too, unlike the user-wide GraphQL `timers` query. Results are ordered oldest first (`start` ascending), the opposite of the GraphQL list, and each timestamp keeps the span's stored offset.
+
+### Formats
+
+CSV has a header row and columns `start,end,duration_seconds,tags,note`, RFC 4180 quoting (via Go's `encoding/csv`) with CRLF line endings and UTF-8 without a BOM. `duration_seconds` is whole seconds (truncated). Tags are one cell with `key:value` pairs joined by `;` in stored order, without escaping inside the cell; if a tag value contains `;` or `:` the CSV cell is ambiguous, so **JSON is the lossless format**. Notes are exported verbatim; values are not rewritten to guard against spreadsheet formula injection (for example leading `=`, `+`, `-`, `@`), so open untrusted exports with care. For non-ASCII data in Excel, use Data > From Text/CSV rather than double-clicking the file.
+
+JSON is a top-level array of objects with fields `start`, `end`, `durationSeconds`, `tags` (an array of `{"key": ..., "value": ...}`), and `note`. An empty range returns `[]`. CSV still writes the header row.
+
+Running timers are included in both formats with no end and no duration: CSV leaves the `end` and `duration_seconds` cells empty, and JSON writes `null` for both.
+
+The response sets `Content-Type: text/csv; charset=utf-8` or `application/json; charset=utf-8`, `Content-Disposition: attachment; filename="traggo-timespans-<fromDate>_<toDate>.<ext>"` (dates in `YYYY-MM-DD`), and `Cache-Control: no-store`. Errors are `text/plain`: `400` for missing or invalid parameters, `401` `you need to login` when unauthenticated, `404` `profile not found` for an unowned profile header, and `500` for database errors. Other HTTP methods return `405`.
+
+### Examples
+
+Download December 2026 as CSV using dates:
+
+```bash
+curl -s -G "$TRAGGO_URL/export/timespans" \
+  -H "Authorization: traggo $TOKEN" \
+  --data-urlencode 'format=csv' \
+  --data-urlencode 'from=2026-12-01' \
+  --data-urlencode 'to=2026-12-31' \
+  -o traggo-timespans.csv
+```
+
+Download every profile as JSON using an RFC3339 range and the profile header:
+
+```bash
+curl -s -G "$TRAGGO_URL/export/timespans" \
+  -H "Authorization: traggo $TOKEN" \
+  -H 'X-Traggo-Profile: all' \
+  --data-urlencode 'format=json' \
+  --data-urlencode 'from=2026-12-01T00:00:00+02:00' \
+  --data-urlencode 'to=2026-12-31T23:59:59+02:00'
+```
+
+Example JSON record for a finished span and a running timer:
+
+```json
+[
+  {
+    "start": "2026-12-01T09:00:00-07:00",
+    "end": "2026-12-01T10:30:00-07:00",
+    "durationSeconds": 5400,
+    "tags": [{"key": "project", "value": "traggo"}],
+    "note": "write docs"
+  },
+  {
+    "start": "2026-12-28T08:00:00-07:00",
+    "end": null,
+    "durationSeconds": null,
+    "tags": [],
+    "note": ""
+  }
+]
+```
+
+The UI exposes the same download on the Settings page (`#/user/settings`) under "Export time spans", with From/To dates, a CSV/JSON format selector, and a note that running timers have an empty end and duration.
+
 ## Things to know
 
 - Time values are RFC3339 timestamps with an offset, for example `2026-12-25T09:00:00Z`.
