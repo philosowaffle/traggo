@@ -341,3 +341,49 @@ it('leaves All profiles when deleting down to one profile', async () => {
         unmount();
     }
 });
+
+it('hides the merge button when password login is disabled', async () => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+            Promise.resolve({
+                ok: true,
+                json: () => Promise.resolve({enabled: true, passwordLogin: false}),
+            })
+        )
+    );
+    const {container, unmount} = mount([{id: 1, name: 'Work', timeSpanCount: 0}]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Work'));
+        await waitFor(() => expect(container.textContent).not.toContain('Merge another account'));
+    } finally {
+        unmount();
+        vi.unstubAllGlobals();
+    }
+});
+
+it('opens the merge dialog from the merge another account button', async () => {
+    vi.stubGlobal(
+        'fetch',
+        vi.fn(() =>
+            Promise.resolve({
+                ok: true,
+                json: () => Promise.resolve({enabled: false, passwordLogin: true}),
+            })
+        )
+    );
+    const {container, unmount} = mount([
+        {id: 1, name: 'Work', timeSpanCount: 0},
+        {id: 2, name: 'Personal', timeSpanCount: 0},
+    ]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Merge another account'));
+        await act(async () => {
+            buttonByText(container, 'Merge another account').click();
+        });
+        await waitFor(() => expect(dialog().querySelector('input[aria-label="Source username"]')).not.toBeNull());
+    } finally {
+        unmount();
+        vi.unstubAllGlobals();
+    }
+});

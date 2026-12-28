@@ -20,6 +20,17 @@ type RootMutation {
     removeProfile(id: Int!, deleteTimeSpans: Boolean!): Profile! @hasRole(role: USER)
     moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
     setLastProfile(id: Int!): Profile! @hasRole(role: USER)
+    """
+    Merge another account into the signed-in account's profiles, authenticated with the source
+    account's username and password. With dryRun true nothing is committed and the result is a
+    preview of the merge.
+    """
+    mergeAccount(username: String!, pass: String!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: USER)
+    """
+    Merge any two accounts, for administrators. With dryRun true nothing is committed and the
+    result is a preview of the merge.
+    """
+    mergeUsers(sourceId: Int!, targetId: Int!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: ADMIN)
 
     createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
     updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
@@ -182,6 +193,45 @@ type Profile {
     id: Int!
     name: String!
     timeSpanCount: Int!
+}
+
+input InputProfileMergeMapping {
+    sourceProfileId: Int!
+    targetProfileId: Int
+    newProfileName: String
+}
+
+type AccountMergeResult {
+    dryRun: Boolean!
+    sourceUsername: String!
+    targetUsername: String!
+    timeSpans: Int!
+    tags: Int!
+    dashboards: Int!
+    quickAddTagSets: Int!
+    devicesRevoked: Int!
+    profiles: [ProfileMergeResult!]!
+    targetProfiles: [Profile!]!
+}
+
+type ProfileMergeResult {
+    sourceProfileId: Int!
+    sourceProfileName: String!
+    targetProfileId: Int
+    targetProfileName: String!
+    newProfile: Boolean!
+    timeSpans: Int!
+    tags: Int!
+    dashboards: Int!
+    quickAddTagSets: Int!
+    conflictingTagKeys: [String!]!
+    renamedDashboards: [MergeRename!]!
+    renamedQuickAddTagSets: [MergeRename!]!
+}
+
+type MergeRename {
+    from: String!
+    to: String!
 }
 
 type User {

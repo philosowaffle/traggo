@@ -11,6 +11,7 @@ import (
 	"github.com/philosowaffle/traggo/device"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/generated/gqlschema"
+	"github.com/philosowaffle/traggo/merge"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/profile"
 	"github.com/philosowaffle/traggo/quickadd"
@@ -46,7 +47,11 @@ func NewResolver(db *gorm.DB, passStrength int, version model.Version, loginLimi
 		ResolverForDashboard: dashboard.NewResolverForDashboard(db),
 		ResolverForQuickAdd:  quickadd.ResolverForQuickAdd{DB: db},
 		ResolverForProfile:   profile.ResolverForProfile{DB: db},
-		version:              version,
+		ResolverForMerge: merge.ResolverForMerge{
+			DB:           db,
+			LoginLimiter: loginLimiter,
+		},
+		version: version,
 	}
 	for _, opt := range opts {
 		opt(r)
@@ -61,6 +66,7 @@ type Option func(*resolver)
 func WithPasswordLoginDisabled() Option {
 	return func(r *resolver) {
 		r.ResolverForDevice.PasswordLoginDisabled = true
+		r.ResolverForMerge.PasswordLoginDisabled = true
 	}
 }
 
@@ -75,6 +81,7 @@ type resolver struct {
 	dashboard.ResolverForDashboard
 	quickadd.ResolverForQuickAdd
 	profile.ResolverForProfile
+	merge.ResolverForMerge
 }
 
 func (r *resolver) RootMutation() gqlschema.RootMutationResolver {

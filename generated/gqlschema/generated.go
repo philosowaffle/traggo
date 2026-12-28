@@ -38,6 +38,19 @@ type DirectiveRoot struct {
 }
 
 type ComplexityRoot struct {
+	AccountMergeResult struct {
+		Dashboards      func(childComplexity int) int
+		DevicesRevoked  func(childComplexity int) int
+		DryRun          func(childComplexity int) int
+		Profiles        func(childComplexity int) int
+		QuickAddTagSets func(childComplexity int) int
+		SourceUsername  func(childComplexity int) int
+		Tags            func(childComplexity int) int
+		TargetProfiles  func(childComplexity int) int
+		TargetUsername  func(childComplexity int) int
+		TimeSpans       func(childComplexity int) int
+	}
+
 	Cursor struct {
 		HasMore  func(childComplexity int) int
 		Offset   func(childComplexity int) int
@@ -85,6 +98,11 @@ type ComplexityRoot struct {
 		User   func(childComplexity int) int
 	}
 
+	MergeRename struct {
+		From func(childComplexity int) int
+		To   func(childComplexity int) int
+	}
+
 	NamedDateRange struct {
 		Editable func(childComplexity int) int
 		ID       func(childComplexity int) int
@@ -101,6 +119,21 @@ type ComplexityRoot struct {
 		ID            func(childComplexity int) int
 		Name          func(childComplexity int) int
 		TimeSpanCount func(childComplexity int) int
+	}
+
+	ProfileMergeResult struct {
+		ConflictingTagKeys     func(childComplexity int) int
+		Dashboards             func(childComplexity int) int
+		NewProfile             func(childComplexity int) int
+		QuickAddTagSets        func(childComplexity int) int
+		RenamedDashboards      func(childComplexity int) int
+		RenamedQuickAddTagSets func(childComplexity int) int
+		SourceProfileID        func(childComplexity int) int
+		SourceProfileName      func(childComplexity int) int
+		Tags                   func(childComplexity int) int
+		TargetProfileID        func(childComplexity int) int
+		TargetProfileName      func(childComplexity int) int
+		TimeSpans              func(childComplexity int) int
 	}
 
 	QuickAddTagSet struct {
@@ -145,6 +178,8 @@ type ComplexityRoot struct {
 		CreateUser           func(childComplexity int, name string, pass string, admin bool) int
 		Login                func(childComplexity int, username string, pass string, deviceName string, typeArg gqlmodel.DeviceType, cookie bool) int
 		Logout               func(childComplexity int) int
+		MergeAccount         func(childComplexity int, username string, pass string, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) int
+		MergeUsers           func(childComplexity int, sourceID int, targetID int, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) int
 		MoveProfileTimeSpans func(childComplexity int, fromID int, toID int) int
 		RemoveCurrentDevice  func(childComplexity int) int
 		RemoveDashboard      func(childComplexity int, id int) int
@@ -262,6 +297,8 @@ type RootMutationResolver interface {
 	RemoveProfile(ctx context.Context, id int, deleteTimeSpans bool) (*gqlmodel.Profile, error)
 	MoveProfileTimeSpans(ctx context.Context, fromID int, toID int) (int, error)
 	SetLastProfile(ctx context.Context, id int) (*gqlmodel.Profile, error)
+	MergeAccount(ctx context.Context, username string, pass string, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) (*gqlmodel.AccountMergeResult, error)
+	MergeUsers(ctx context.Context, sourceID int, targetID int, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) (*gqlmodel.AccountMergeResult, error)
 	CreateTag(ctx context.Context, key string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	UpdateTag(ctx context.Context, key string, newKey *string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	RemoveTag(ctx context.Context, key string) (*gqlmodel.TagDefinition, error)
@@ -331,6 +368,67 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 	ec := newExecutionContext(nil, e, nil)
 	_ = ec
 	switch typeName + "." + field {
+
+	case "AccountMergeResult.dashboards":
+		if e.ComplexityRoot.AccountMergeResult.Dashboards == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.Dashboards(childComplexity), true
+	case "AccountMergeResult.devicesRevoked":
+		if e.ComplexityRoot.AccountMergeResult.DevicesRevoked == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.DevicesRevoked(childComplexity), true
+	case "AccountMergeResult.dryRun":
+		if e.ComplexityRoot.AccountMergeResult.DryRun == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.DryRun(childComplexity), true
+	case "AccountMergeResult.profiles":
+		if e.ComplexityRoot.AccountMergeResult.Profiles == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.Profiles(childComplexity), true
+	case "AccountMergeResult.quickAddTagSets":
+		if e.ComplexityRoot.AccountMergeResult.QuickAddTagSets == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.QuickAddTagSets(childComplexity), true
+	case "AccountMergeResult.sourceUsername":
+		if e.ComplexityRoot.AccountMergeResult.SourceUsername == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.SourceUsername(childComplexity), true
+	case "AccountMergeResult.tags":
+		if e.ComplexityRoot.AccountMergeResult.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.Tags(childComplexity), true
+	case "AccountMergeResult.targetProfiles":
+		if e.ComplexityRoot.AccountMergeResult.TargetProfiles == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.TargetProfiles(childComplexity), true
+	case "AccountMergeResult.targetUsername":
+		if e.ComplexityRoot.AccountMergeResult.TargetUsername == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.TargetUsername(childComplexity), true
+	case "AccountMergeResult.timeSpans":
+		if e.ComplexityRoot.AccountMergeResult.TimeSpans == nil {
+			break
+		}
+
+		return e.ComplexityRoot.AccountMergeResult.TimeSpans(childComplexity), true
 
 	case "Cursor.hasMore":
 		if e.ComplexityRoot.Cursor.HasMore == nil {
@@ -512,6 +610,19 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.Login.User(childComplexity), true
 
+	case "MergeRename.from":
+		if e.ComplexityRoot.MergeRename.From == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MergeRename.From(childComplexity), true
+	case "MergeRename.to":
+		if e.ComplexityRoot.MergeRename.To == nil {
+			break
+		}
+
+		return e.ComplexityRoot.MergeRename.To(childComplexity), true
+
 	case "NamedDateRange.editable":
 		if e.ComplexityRoot.NamedDateRange.Editable == nil {
 			break
@@ -568,6 +679,79 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Profile.TimeSpanCount(childComplexity), true
+
+	case "ProfileMergeResult.conflictingTagKeys":
+		if e.ComplexityRoot.ProfileMergeResult.ConflictingTagKeys == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.ConflictingTagKeys(childComplexity), true
+	case "ProfileMergeResult.dashboards":
+		if e.ComplexityRoot.ProfileMergeResult.Dashboards == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.Dashboards(childComplexity), true
+	case "ProfileMergeResult.newProfile":
+		if e.ComplexityRoot.ProfileMergeResult.NewProfile == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.NewProfile(childComplexity), true
+	case "ProfileMergeResult.quickAddTagSets":
+		if e.ComplexityRoot.ProfileMergeResult.QuickAddTagSets == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.QuickAddTagSets(childComplexity), true
+	case "ProfileMergeResult.renamedDashboards":
+		if e.ComplexityRoot.ProfileMergeResult.RenamedDashboards == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.RenamedDashboards(childComplexity), true
+	case "ProfileMergeResult.renamedQuickAddTagSets":
+		if e.ComplexityRoot.ProfileMergeResult.RenamedQuickAddTagSets == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.RenamedQuickAddTagSets(childComplexity), true
+	case "ProfileMergeResult.sourceProfileId":
+		if e.ComplexityRoot.ProfileMergeResult.SourceProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.SourceProfileID(childComplexity), true
+	case "ProfileMergeResult.sourceProfileName":
+		if e.ComplexityRoot.ProfileMergeResult.SourceProfileName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.SourceProfileName(childComplexity), true
+	case "ProfileMergeResult.tags":
+		if e.ComplexityRoot.ProfileMergeResult.Tags == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.Tags(childComplexity), true
+	case "ProfileMergeResult.targetProfileId":
+		if e.ComplexityRoot.ProfileMergeResult.TargetProfileID == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.TargetProfileID(childComplexity), true
+	case "ProfileMergeResult.targetProfileName":
+		if e.ComplexityRoot.ProfileMergeResult.TargetProfileName == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.TargetProfileName(childComplexity), true
+	case "ProfileMergeResult.timeSpans":
+		if e.ComplexityRoot.ProfileMergeResult.TimeSpans == nil {
+			break
+		}
+
+		return e.ComplexityRoot.ProfileMergeResult.TimeSpans(childComplexity), true
 
 	case "QuickAddTagSet.id":
 		if e.ComplexityRoot.QuickAddTagSet.ID == nil {
@@ -785,6 +969,28 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.Logout(childComplexity), true
+	case "RootMutation.mergeAccount":
+		if e.ComplexityRoot.RootMutation.MergeAccount == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_mergeAccount_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.MergeAccount(childComplexity, args["username"].(string), args["pass"].(string), args["mappings"].([]*gqlmodel.InputProfileMergeMapping), args["dryRun"].(bool)), true
+	case "RootMutation.mergeUsers":
+		if e.ComplexityRoot.RootMutation.MergeUsers == nil {
+			break
+		}
+
+		args, err := ec.field_RootMutation_mergeUsers_args(ctx, rawArgs)
+		if err != nil {
+			return 0, false
+		}
+
+		return e.ComplexityRoot.RootMutation.MergeUsers(childComplexity, args["sourceId"].(int), args["targetId"].(int), args["mappings"].([]*gqlmodel.InputProfileMergeMapping), args["dryRun"].(bool)), true
 	case "RootMutation.moveProfileTimeSpans":
 		if e.ComplexityRoot.RootMutation.MoveProfileTimeSpans == nil {
 			break
@@ -1415,6 +1621,7 @@ func (e *executableSchema) Exec(ctx context.Context) graphql.ResponseHandler {
 			graphql.NewInputUnmarshaler("InputCursor", ec.unmarshalInputInputCursor),
 			graphql.NewInputUnmarshaler("InputDashboardEntryPos", ec.unmarshalInputInputDashboardEntryPos),
 			graphql.NewInputUnmarshaler("InputNamedDateRange", ec.unmarshalInputInputNamedDateRange),
+			graphql.NewInputUnmarshaler("InputProfileMergeMapping", ec.unmarshalInputInputProfileMergeMapping),
 			graphql.NewInputUnmarshaler("InputRelativeOrStaticRange", ec.unmarshalInputInputRelativeOrStaticRange),
 			graphql.NewInputUnmarshaler("InputReplaceOptions", ec.unmarshalInputInputReplaceOptions),
 			graphql.NewInputUnmarshaler("InputResponsiveDashboardEntryPos", ec.unmarshalInputInputResponsiveDashboardEntryPos),
@@ -1521,6 +1728,17 @@ type RootMutation {
     removeProfile(id: Int!, deleteTimeSpans: Boolean!): Profile! @hasRole(role: USER)
     moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
     setLastProfile(id: Int!): Profile! @hasRole(role: USER)
+    """
+    Merge another account into the signed-in account's profiles, authenticated with the source
+    account's username and password. With dryRun true nothing is committed and the result is a
+    preview of the merge.
+    """
+    mergeAccount(username: String!, pass: String!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: USER)
+    """
+    Merge any two accounts, for administrators. With dryRun true nothing is committed and the
+    result is a preview of the merge.
+    """
+    mergeUsers(sourceId: Int!, targetId: Int!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: ADMIN)
 
     createTag(key: String!, color: String!, description: String): TagDefinition @hasRole(role: USER)
     updateTag(key: String!, newKey: String, color: String!, description: String): TagDefinition @hasRole(role: USER)
@@ -1683,6 +1901,45 @@ type Profile {
     id: Int!
     name: String!
     timeSpanCount: Int!
+}
+
+input InputProfileMergeMapping {
+    sourceProfileId: Int!
+    targetProfileId: Int
+    newProfileName: String
+}
+
+type AccountMergeResult {
+    dryRun: Boolean!
+    sourceUsername: String!
+    targetUsername: String!
+    timeSpans: Int!
+    tags: Int!
+    dashboards: Int!
+    quickAddTagSets: Int!
+    devicesRevoked: Int!
+    profiles: [ProfileMergeResult!]!
+    targetProfiles: [Profile!]!
+}
+
+type ProfileMergeResult {
+    sourceProfileId: Int!
+    sourceProfileName: String!
+    targetProfileId: Int
+    targetProfileName: String!
+    newProfile: Boolean!
+    timeSpans: Int!
+    tags: Int!
+    dashboards: Int!
+    quickAddTagSets: Int!
+    conflictingTagKeys: [String!]!
+    renamedDashboards: [MergeRename!]!
+    renamedQuickAddTagSets: [MergeRename!]!
+}
+
+type MergeRename {
+    from: String!
+    to: String!
 }
 
 type User {
@@ -1858,6 +2115,32 @@ var parsedSchema = gqlparser.MustLoadSchema(sources...)
 // Each function is generated once per unique object type, deduplicating the
 // switch statements that were previously inlined in every fieldContext_* function.
 
+func (ec *executionContext) childFields_AccountMergeResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "dryRun":
+		return ec.fieldContext_AccountMergeResult_dryRun(ctx, field)
+	case "sourceUsername":
+		return ec.fieldContext_AccountMergeResult_sourceUsername(ctx, field)
+	case "targetUsername":
+		return ec.fieldContext_AccountMergeResult_targetUsername(ctx, field)
+	case "timeSpans":
+		return ec.fieldContext_AccountMergeResult_timeSpans(ctx, field)
+	case "tags":
+		return ec.fieldContext_AccountMergeResult_tags(ctx, field)
+	case "dashboards":
+		return ec.fieldContext_AccountMergeResult_dashboards(ctx, field)
+	case "quickAddTagSets":
+		return ec.fieldContext_AccountMergeResult_quickAddTagSets(ctx, field)
+	case "devicesRevoked":
+		return ec.fieldContext_AccountMergeResult_devicesRevoked(ctx, field)
+	case "profiles":
+		return ec.fieldContext_AccountMergeResult_profiles(ctx, field)
+	case "targetProfiles":
+		return ec.fieldContext_AccountMergeResult_targetProfiles(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type AccountMergeResult", field.Name)
+}
+
 func (ec *executionContext) childFields_Cursor(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "hasMore":
@@ -1952,6 +2235,16 @@ func (ec *executionContext) childFields_Login(ctx context.Context, field graphql
 	return nil, fmt.Errorf("no field named %q was found under type Login", field.Name)
 }
 
+func (ec *executionContext) childFields_MergeRename(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "from":
+		return ec.fieldContext_MergeRename_from(ctx, field)
+	case "to":
+		return ec.fieldContext_MergeRename_to(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type MergeRename", field.Name)
+}
+
 func (ec *executionContext) childFields_NamedDateRange(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
 	switch field.Name {
 	case "id":
@@ -1986,6 +2279,36 @@ func (ec *executionContext) childFields_Profile(ctx context.Context, field graph
 		return ec.fieldContext_Profile_timeSpanCount(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Profile", field.Name)
+}
+
+func (ec *executionContext) childFields_ProfileMergeResult(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+	switch field.Name {
+	case "sourceProfileId":
+		return ec.fieldContext_ProfileMergeResult_sourceProfileId(ctx, field)
+	case "sourceProfileName":
+		return ec.fieldContext_ProfileMergeResult_sourceProfileName(ctx, field)
+	case "targetProfileId":
+		return ec.fieldContext_ProfileMergeResult_targetProfileId(ctx, field)
+	case "targetProfileName":
+		return ec.fieldContext_ProfileMergeResult_targetProfileName(ctx, field)
+	case "newProfile":
+		return ec.fieldContext_ProfileMergeResult_newProfile(ctx, field)
+	case "timeSpans":
+		return ec.fieldContext_ProfileMergeResult_timeSpans(ctx, field)
+	case "tags":
+		return ec.fieldContext_ProfileMergeResult_tags(ctx, field)
+	case "dashboards":
+		return ec.fieldContext_ProfileMergeResult_dashboards(ctx, field)
+	case "quickAddTagSets":
+		return ec.fieldContext_ProfileMergeResult_quickAddTagSets(ctx, field)
+	case "conflictingTagKeys":
+		return ec.fieldContext_ProfileMergeResult_conflictingTagKeys(ctx, field)
+	case "renamedDashboards":
+		return ec.fieldContext_ProfileMergeResult_renamedDashboards(ctx, field)
+	case "renamedQuickAddTagSets":
+		return ec.fieldContext_ProfileMergeResult_renamedQuickAddTagSets(ctx, field)
+	}
+	return nil, fmt.Errorf("no field named %q was found under type ProfileMergeResult", field.Name)
 }
 
 func (ec *executionContext) childFields_QuickAddTagSet(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
@@ -2615,6 +2938,82 @@ func (ec *executionContext) field_RootMutation_login_args(ctx context.Context, r
 		return nil, err
 	}
 	args["cookie"] = arg4
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_mergeAccount_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "username",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["username"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "pass",
+		func(ctx context.Context, v any) (string, error) {
+			return ec.unmarshalNString2string(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["pass"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "mappings",
+		func(ctx context.Context, v any) ([]*gqlmodel.InputProfileMergeMapping, error) {
+			return ec.unmarshalNInputProfileMergeMapping2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMappingᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mappings"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "dryRun",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["dryRun"] = arg3
+	return args, nil
+}
+
+func (ec *executionContext) field_RootMutation_mergeUsers_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
+	var err error
+	args := map[string]any{}
+	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "sourceId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["sourceId"] = arg0
+	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "targetId",
+		func(ctx context.Context, v any) (int, error) {
+			return ec.unmarshalNInt2int(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["targetId"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "mappings",
+		func(ctx context.Context, v any) ([]*gqlmodel.InputProfileMergeMapping, error) {
+			return ec.unmarshalNInputProfileMergeMapping2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMappingᚄ(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["mappings"] = arg2
+	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "dryRun",
+		func(ctx context.Context, v any) (bool, error) {
+			return ec.unmarshalNBoolean2bool(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["dryRun"] = arg3
 	return args, nil
 }
 
@@ -3392,6 +3791,254 @@ func (ec *executionContext) field___Type_inputFields_args(ctx context.Context, r
 
 // region    **************************** field.gotpl *****************************
 
+func (ec *executionContext) _AccountMergeResult_dryRun(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_dryRun(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DryRun, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_dryRun(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _AccountMergeResult_sourceUsername(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_sourceUsername(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SourceUsername, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_sourceUsername(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _AccountMergeResult_targetUsername(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_targetUsername(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TargetUsername, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_targetUsername(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _AccountMergeResult_timeSpans(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_timeSpans(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TimeSpans, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_timeSpans(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AccountMergeResult_tags(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AccountMergeResult_dashboards(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_dashboards(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dashboards, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_dashboards(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AccountMergeResult_quickAddTagSets(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_quickAddTagSets(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.QuickAddTagSets, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_quickAddTagSets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AccountMergeResult_devicesRevoked(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_devicesRevoked(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.DevicesRevoked, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_devicesRevoked(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("AccountMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _AccountMergeResult_profiles(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_profiles(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Profiles, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.ProfileMergeResult) graphql.Marshaler {
+			return ec.marshalNProfileMergeResult2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileMergeResultᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_profiles(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AccountMergeResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_ProfileMergeResult(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _AccountMergeResult_targetProfiles(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.AccountMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_AccountMergeResult_targetProfiles(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TargetProfiles, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.Profile) graphql.Marshaler {
+			return ec.marshalNProfile2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_AccountMergeResult_targetProfiles(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "AccountMergeResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_Profile(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
 func (ec *executionContext) _Cursor_hasMore(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Cursor) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4113,6 +4760,52 @@ func (ec *executionContext) fieldContext_Login_device(_ context.Context, field g
 	return fc, nil
 }
 
+func (ec *executionContext) _MergeRename_from(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MergeRename) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MergeRename_from(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.From, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MergeRename_from(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MergeRename", field, false, false, "String")
+}
+
+func (ec *executionContext) _MergeRename_to(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.MergeRename) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_MergeRename_to(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.To, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_MergeRename_to(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("MergeRename", field, false, false, "String")
+}
+
 func (ec *executionContext) _NamedDateRange_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.NamedDateRange) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -4345,6 +5038,300 @@ func (ec *executionContext) _Profile_timeSpanCount(ctx context.Context, field gr
 }
 func (ec *executionContext) fieldContext_Profile_timeSpanCount(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
 	return graphql.NewScalarFieldContext("Profile", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_sourceProfileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_sourceProfileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SourceProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_sourceProfileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_sourceProfileName(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_sourceProfileName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.SourceProfileName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_sourceProfileName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProfileMergeResult_targetProfileId(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_targetProfileId(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TargetProfileID, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *int) graphql.Marshaler {
+			return ec.marshalOInt2ᚖint(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_targetProfileId(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_targetProfileName(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_targetProfileName(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TargetProfileName, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v string) graphql.Marshaler {
+			return ec.marshalNString2string(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_targetProfileName(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProfileMergeResult_newProfile(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_newProfile(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.NewProfile, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v bool) graphql.Marshaler {
+			return ec.marshalNBoolean2bool(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_newProfile(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Boolean")
+}
+
+func (ec *executionContext) _ProfileMergeResult_timeSpans(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_timeSpans(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.TimeSpans, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_timeSpans(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_tags(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_tags(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Tags, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_tags(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_dashboards(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_dashboards(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.Dashboards, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_dashboards(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_quickAddTagSets(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_quickAddTagSets(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.QuickAddTagSets, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v int) graphql.Marshaler {
+			return ec.marshalNInt2int(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_quickAddTagSets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "Int")
+}
+
+func (ec *executionContext) _ProfileMergeResult_conflictingTagKeys(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_conflictingTagKeys(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ConflictingTagKeys, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []string) graphql.Marshaler {
+			return ec.marshalNString2ᚕstringᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_conflictingTagKeys(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("ProfileMergeResult", field, false, false, "String")
+}
+
+func (ec *executionContext) _ProfileMergeResult_renamedDashboards(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_renamedDashboards(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RenamedDashboards, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.MergeRename) graphql.Marshaler {
+			return ec.marshalNMergeRename2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐMergeRenameᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_renamedDashboards(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProfileMergeResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MergeRename(ctx, field)
+		},
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _ProfileMergeResult_renamedQuickAddTagSets(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.ProfileMergeResult) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_ProfileMergeResult_renamedQuickAddTagSets(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.RenamedQuickAddTagSets, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v []*gqlmodel.MergeRename) graphql.Marshaler {
+			return ec.marshalNMergeRename2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐMergeRenameᚄ(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_ProfileMergeResult_renamedQuickAddTagSets(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "ProfileMergeResult",
+		Field:      field,
+		IsMethod:   false,
+		IsResolver: false,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_MergeRename(ctx, field)
+		},
+	}
+	return fc, nil
 }
 
 func (ec *executionContext) _QuickAddTagSet_id(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.QuickAddTagSet) (ret graphql.Marshaler) {
@@ -5009,6 +5996,130 @@ func (ec *executionContext) fieldContext_RootMutation_setLastProfile(ctx context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_RootMutation_setLastProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_mergeAccount(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_mergeAccount(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().MergeAccount(ctx, fc.Args["username"].(string), fc.Args["pass"].(string), fc.Args["mappings"].([]*gqlmodel.InputProfileMergeMapping), fc.Args["dryRun"].(bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
+				if err != nil {
+					var zeroVal *gqlmodel.AccountMergeResult
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.AccountMergeResult
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.AccountMergeResult) graphql.Marshaler {
+			return ec.marshalNAccountMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐAccountMergeResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_mergeAccount(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AccountMergeResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_mergeAccount_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
+		ec.Error(ctx, err)
+		return fc, err
+	}
+	return fc, nil
+}
+
+func (ec *executionContext) _RootMutation_mergeUsers(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_RootMutation_mergeUsers(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			fc := graphql.GetFieldContext(ctx)
+			return ec.Resolvers.RootMutation().MergeUsers(ctx, fc.Args["sourceId"].(int), fc.Args["targetId"].(int), fc.Args["mappings"].([]*gqlmodel.InputProfileMergeMapping), fc.Args["dryRun"].(bool))
+		},
+		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
+			directive0 := next
+
+			directive1 := func(ctx context.Context) (any, error) {
+				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "ADMIN")
+				if err != nil {
+					var zeroVal *gqlmodel.AccountMergeResult
+					return zeroVal, err
+				}
+				if ec.Directives.HasRole == nil {
+					var zeroVal *gqlmodel.AccountMergeResult
+					return zeroVal, errors.New("directive hasRole is not implemented")
+				}
+				return ec.Directives.HasRole(ctx, nil, directive0, role)
+			}
+
+			next = directive1
+			return next
+		},
+		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.AccountMergeResult) graphql.Marshaler {
+			return ec.marshalNAccountMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐAccountMergeResult(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_RootMutation_mergeUsers(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	fc = &graphql.FieldContext{
+		Object:     "RootMutation",
+		Field:      field,
+		IsMethod:   true,
+		IsResolver: true,
+		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.childFields_AccountMergeResult(ctx, field)
+		},
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			err = ec.Recover(ctx, r)
+			ec.Error(ctx, err)
+		}
+	}()
+	ctx = graphql.WithFieldContext(ctx, fc)
+	if fc.Args, err = ec.field_RootMutation_mergeUsers_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -9915,6 +11026,62 @@ func UnmarshalInputNamedDateRange(ctx context.Context, raw any) (gqlmodel.InputN
 	return out, err
 }
 
+func (ec *executionContext) unmarshalInputInputProfileMergeMapping(ctx context.Context, obj any) (gqlmodel.InputProfileMergeMapping, error) {
+	var it gqlmodel.InputProfileMergeMapping
+	if obj == nil {
+		return it, nil
+	}
+
+	asMap := map[string]any{}
+	for k, v := range obj.(map[string]any) {
+		asMap[k] = v
+	}
+
+	fieldsInOrder := [...]string{"sourceProfileId", "targetProfileId", "newProfileName"}
+	for _, k := range fieldsInOrder {
+		v, ok := asMap[k]
+		if !ok {
+			continue
+		}
+		switch k {
+		case "sourceProfileId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("sourceProfileId"))
+			data, err := ec.unmarshalNInt2int(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.SourceProfileID = data
+		case "targetProfileId":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("targetProfileId"))
+			data, err := ec.unmarshalOInt2ᚖint(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.TargetProfileID = data
+		case "newProfileName":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("newProfileName"))
+			data, err := ec.unmarshalOString2ᚖstring(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.NewProfileName = data
+		}
+	}
+	return it, nil
+}
+
+// UnmarshalInputProfileMergeMapping unmarshals raw into the InputProfileMergeMapping input type, using the
+// unmarshaler bound to ctx's request. Call it from a resolver to decode an input
+// object that was not passed as a field argument.
+//
+// ctx must come from a gqlgen request; outside one there is no unmarshaler to use
+// and the returned error says so.
+func UnmarshalInputProfileMergeMapping(ctx context.Context, raw any) (gqlmodel.InputProfileMergeMapping, error) {
+	var out gqlmodel.InputProfileMergeMapping
+	err := graphql.UnmarshalNamedInputFromContext(ctx, "InputProfileMergeMapping", raw, &out)
+	return out, err
+}
+
 func (ec *executionContext) unmarshalInputInputRelativeOrStaticRange(ctx context.Context, obj any) (gqlmodel.InputRelativeOrStaticRange, error) {
 	var it gqlmodel.InputRelativeOrStaticRange
 	if obj == nil {
@@ -10364,6 +11531,84 @@ func UnmarshalStatInput(ctx context.Context, raw any) (gqlmodel.StatInput, error
 
 // region    **************************** object.gotpl ****************************
 
+var accountMergeResultImplementors = []string{"AccountMergeResult"}
+
+func (ec *executionContext) _AccountMergeResult(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.AccountMergeResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, accountMergeResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("AccountMergeResult")
+		case "dryRun":
+			out.Values[i] = ec._AccountMergeResult_dryRun(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sourceUsername":
+			out.Values[i] = ec._AccountMergeResult_sourceUsername(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "targetUsername":
+			out.Values[i] = ec._AccountMergeResult_targetUsername(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeSpans":
+			out.Values[i] = ec._AccountMergeResult_timeSpans(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tags":
+			out.Values[i] = ec._AccountMergeResult_tags(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dashboards":
+			out.Values[i] = ec._AccountMergeResult_dashboards(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "quickAddTagSets":
+			out.Values[i] = ec._AccountMergeResult_quickAddTagSets(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "devicesRevoked":
+			out.Values[i] = ec._AccountMergeResult_devicesRevoked(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "profiles":
+			out.Values[i] = ec._AccountMergeResult_profiles(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "targetProfiles":
+			out.Values[i] = ec._AccountMergeResult_targetProfiles(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var cursorImplementors = []string{"Cursor"}
 
 func (ec *executionContext) _Cursor(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.Cursor) graphql.Marshaler {
@@ -10677,6 +11922,44 @@ func (ec *executionContext) _Login(ctx context.Context, sel ast.SelectionSet, ob
 	return out
 }
 
+var mergeRenameImplementors = []string{"MergeRename"}
+
+func (ec *executionContext) _MergeRename(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.MergeRename) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, mergeRenameImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("MergeRename")
+		case "from":
+			out.Values[i] = ec._MergeRename_from(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "to":
+			out.Values[i] = ec._MergeRename_to(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
 var namedDateRangeImplementors = []string{"NamedDateRange"}
 
 func (ec *executionContext) _NamedDateRange(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.NamedDateRange) graphql.Marshaler {
@@ -10786,6 +12069,94 @@ func (ec *executionContext) _Profile(ctx context.Context, sel ast.SelectionSet, 
 			}
 		case "timeSpanCount":
 			out.Values[i] = ec._Profile_timeSpanCount(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		default:
+			panic("unknown field " + strconv.Quote(field.Name))
+		}
+	}
+	out.Dispatch(ctx)
+	if out.Invalids > 0 {
+		return graphql.Null
+	}
+
+	if n := len(deferred.Defers); n > 0 {
+		atomic.AddInt32(&ec.Deferred, int32(min(n, math.MaxInt32)))
+		ec.ProcessDeferredGroup(deferred)
+	}
+
+	return out
+}
+
+var profileMergeResultImplementors = []string{"ProfileMergeResult"}
+
+func (ec *executionContext) _ProfileMergeResult(ctx context.Context, sel ast.SelectionSet, obj *gqlmodel.ProfileMergeResult) graphql.Marshaler {
+	fields := graphql.CollectFields(ec.OperationContext, sel, profileMergeResultImplementors)
+
+	out := graphql.NewFieldSet(fields)
+	deferred := graphql.NewDeferredGroup(ctx)
+	for i, field := range fields {
+		switch field.Name {
+		case "__typename":
+			out.Values[i] = graphql.MarshalString("ProfileMergeResult")
+		case "sourceProfileId":
+			out.Values[i] = ec._ProfileMergeResult_sourceProfileId(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "sourceProfileName":
+			out.Values[i] = ec._ProfileMergeResult_sourceProfileName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "targetProfileId":
+			out.Values[i] = ec._ProfileMergeResult_targetProfileId(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
+				out.Invalids++
+			}
+		case "targetProfileName":
+			out.Values[i] = ec._ProfileMergeResult_targetProfileName(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "newProfile":
+			out.Values[i] = ec._ProfileMergeResult_newProfile(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "timeSpans":
+			out.Values[i] = ec._ProfileMergeResult_timeSpans(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "tags":
+			out.Values[i] = ec._ProfileMergeResult_tags(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "dashboards":
+			out.Values[i] = ec._ProfileMergeResult_dashboards(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "quickAddTagSets":
+			out.Values[i] = ec._ProfileMergeResult_quickAddTagSets(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "conflictingTagKeys":
+			out.Values[i] = ec._ProfileMergeResult_conflictingTagKeys(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "renamedDashboards":
+			out.Values[i] = ec._ProfileMergeResult_renamedDashboards(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "renamedQuickAddTagSets":
+			out.Values[i] = ec._ProfileMergeResult_renamedQuickAddTagSets(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
@@ -11066,6 +12437,20 @@ func (ec *executionContext) _RootMutation(ctx context.Context, sel ast.Selection
 		case "setLastProfile":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._RootMutation_setLastProfile(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "mergeAccount":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_mergeAccount(ctx, field)
+			})
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "mergeUsers":
+			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
+				return ec._RootMutation_mergeUsers(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
@@ -12222,6 +13607,14 @@ func (ec *executionContext) ___Type(ctx context.Context, sel ast.SelectionSet, o
 
 // region    ***************************** type.gotpl *****************************
 
+func (ec *executionContext) marshalNAccountMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐAccountMergeResult(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.AccountMergeResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "AccountMergeResult!")
+		return graphql.Null
+	}
+	return ec._AccountMergeResult(ctx, sel, v)
+}
+
 func (ec *executionContext) unmarshalNBoolean2bool(ctx context.Context, v any) (bool, error) {
 	res, err := graphql.UnmarshalBoolean(v)
 	return res, graphql.ErrorOnPath(ctx, err)
@@ -12361,6 +13754,25 @@ func (ec *executionContext) unmarshalNInputNamedDateRange2githubᚗcomᚋphiloso
 	return res, graphql.ErrorOnPath(ctx, err)
 }
 
+func (ec *executionContext) unmarshalNInputProfileMergeMapping2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMappingᚄ(ctx context.Context, v any) ([]*gqlmodel.InputProfileMergeMapping, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]*gqlmodel.InputProfileMergeMapping, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNInputProfileMergeMapping2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMapping(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) unmarshalNInputProfileMergeMapping2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMapping(ctx context.Context, v any) (*gqlmodel.InputProfileMergeMapping, error) {
+	res, err := ec.unmarshalInputInputProfileMergeMapping(ctx, v)
+	return &res, graphql.ErrorOnPath(ctx, err)
+}
+
 func (ec *executionContext) unmarshalNInputRelativeOrStaticRange2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputRelativeOrStaticRange(ctx context.Context, v any) (*gqlmodel.InputRelativeOrStaticRange, error) {
 	res, err := ec.unmarshalInputInputRelativeOrStaticRange(ctx, v)
 	return &res, graphql.ErrorOnPath(ctx, err)
@@ -12417,6 +13829,30 @@ func (ec *executionContext) marshalNInt2int(ctx context.Context, sel ast.Selecti
 		graphql.AddInvalidNullFromMarshaler(ctx, "Int!")
 	}
 	return res
+}
+
+func (ec *executionContext) marshalNMergeRename2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐMergeRenameᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.MergeRename) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNMergeRename2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐMergeRename(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNMergeRename2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐMergeRename(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.MergeRename) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "MergeRename!")
+		return graphql.Null
+	}
+	return ec._MergeRename(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNNamedDateRange2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐNamedDateRangeᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.NamedDateRange) graphql.Marshaler {
@@ -12483,6 +13919,30 @@ func (ec *executionContext) marshalNProfile2ᚖgithubᚗcomᚋphilosowaffleᚋtr
 		return graphql.Null
 	}
 	return ec._Profile(ctx, sel, v)
+}
+
+func (ec *executionContext) marshalNProfileMergeResult2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileMergeResultᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.ProfileMergeResult) graphql.Marshaler {
+	ret := graphql.MarshalSliceConcurrently(ctx, len(v), 0, false, func(ctx context.Context, i int) graphql.Marshaler {
+		fc := graphql.GetFieldContext(ctx)
+		fc.Result = &v[i]
+		return ec.marshalNProfileMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileMergeResult(ctx, sel, v[i])
+	})
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
+}
+
+func (ec *executionContext) marshalNProfileMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐProfileMergeResult(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.ProfileMergeResult) graphql.Marshaler {
+	if v == nil {
+		graphql.AddInvalidNullError(ctx, "ProfileMergeResult!")
+		return graphql.Null
+	}
+	return ec._ProfileMergeResult(ctx, sel, v)
 }
 
 func (ec *executionContext) marshalNQuickAddTagSet2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐQuickAddTagSetᚄ(ctx context.Context, sel ast.SelectionSet, v []*gqlmodel.QuickAddTagSet) graphql.Marshaler {
@@ -12624,6 +14084,35 @@ func (ec *executionContext) marshalNString2string(ctx context.Context, sel ast.S
 		graphql.AddInvalidNullFromMarshaler(ctx, "String!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNString2ᚕstringᚄ(ctx context.Context, v any) ([]string, error) {
+	vSlice := graphql.CoerceList(v)
+	var err error
+	res := make([]string, len(vSlice))
+	for i := range vSlice {
+		ctx := graphql.WithPathContext(ctx, graphql.NewPathWithIndex(i))
+		res[i], err = ec.unmarshalNString2string(ctx, vSlice[i])
+		if err != nil {
+			return nil, err
+		}
+	}
+	return res, nil
+}
+
+func (ec *executionContext) marshalNString2ᚕstringᚄ(ctx context.Context, sel ast.SelectionSet, v []string) graphql.Marshaler {
+	ret := make(graphql.Array, len(v))
+	for i := range v {
+		ret[i] = ec.marshalNString2string(ctx, sel, v[i])
+	}
+
+	for _, e := range ret {
+		if e == graphql.Null {
+			return graphql.Null
+		}
+	}
+
+	return ret
 }
 
 func (ec *executionContext) marshalNTagDefinition2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐTagDefinition(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.TagDefinition) graphql.Marshaler {
