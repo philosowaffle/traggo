@@ -2,10 +2,10 @@
 id: MT-032
 title: Export time spans
 area: settings
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-28
+status: pass
+last_run_by: Go Verification Engineer
+notes: Fresh DB, real UI build. Downloaded CSV/JSON from Settings; note comma/quote was CSV-quoted, running timer had empty cells / null end and duration, invalid range showed the warning.
 ---
 
 ## Goal

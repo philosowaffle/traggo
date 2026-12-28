@@ -75,7 +75,7 @@ Things to know while testing:
 | [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |
 | [MT-030](./030-merge-an-account-into-a-profile.md) | Merge an account into a profile | Merge a second account into a new or existing profile with conflict handling, then use the admin merge. | profiles | never | not_run |
 | [MT-031](./031-create-and-edit-a-quick-add-item.md) | Create and edit a quick-add item | Create, edit, and remove a quick-add item and confirm the Tags field and suggestion list work. | quickadd | never | not_run |
-| [MT-032](./032-export-time-spans.md) | Export time spans | Download CSV and JSON exports of a date range from Settings and verify tags, notes, and running timers. | settings | never | not_run |
+| [MT-032](./032-export-time-spans.md) | Export time spans | Download CSV and JSON exports of a date range from Settings and verify tags, notes, and running timers. | settings | 2026-12-28 | pass |
 
 ## Coverage map
 
