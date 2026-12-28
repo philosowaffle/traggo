@@ -1,4 +1,16 @@
 # Changelog
+## [Unreleased]
+
+### Bug Fixes
+- **tags:** use outlined form fields and portal tag suggestions (#69)
+
+
+## [0.21.0] - 2026-12-28
+
+### Features
+- **profiles:** merge an existing account into a profile (FOUND-201) (#71)
+
+
 ## [0.20.1] - 2026-12-28
 
 ### Bug Fixes
