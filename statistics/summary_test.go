@@ -93,6 +93,30 @@ func TestStats(t *testing.T) {
 			Expected(
 				result("2019-06-11T10:00:00Z", "2019-06-11T10:02:00Z",
 					entry("type", "review", 10*time.Second))),
+		name("multiple values for the same key").
+			Load(ts("2019-06-11T10:00:00Z", time.Hour, tag("pet", "a"), tag("pet", "b"))).
+			Keys("pet").
+			Ranges(rangex("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z")).
+			Expected(
+				result("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z",
+					entry("pet", "a", time.Hour),
+					entry("pet", "b", time.Hour))),
+		name("multiple values for the same key with include").
+			Load(ts("2019-06-11T10:00:00Z", time.Hour, tag("pet", "a"), tag("pet", "b"))).
+			Keys("pet").
+			Include(tag("pet", "a")).
+			Ranges(rangex("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z")).
+			Expected(
+				result("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z",
+					entry("pet", "a", time.Hour),
+					entry("pet", "b", time.Hour))),
+		name("multiple values for the same key with exclude").
+			Load(ts("2019-06-11T10:00:00Z", time.Hour, tag("pet", "a"), tag("pet", "b"))).
+			Keys("pet").
+			Exclude(tag("pet", "a")).
+			Ranges(rangex("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z")).
+			Expected(
+				result("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z", []*gqlmodel.StatisticsEntry{}...)),
 		name("fill empty range").
 			Load(
 				ts("2019-06-11T10:00:00Z", 10*time.Second, tag("type", "review")),

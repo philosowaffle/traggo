@@ -104,10 +104,10 @@ func TestCreateQuickAddTagSet_validation(t *testing.T) {
 			wantErr: "at least one tag is required",
 		},
 		{
-			name:    "duplicate key",
-			setName: "dup key",
-			tags:    inputTags("project", "a", "project", "b"),
-			wantErr: "tag 'project' is present multiple times",
+			name:    "duplicate key:value",
+			setName: "dup pair",
+			tags:    inputTags("project", "a", "project", "a"),
+			wantErr: "tag 'project:a' is present multiple times",
 		},
 		{
 			name:    "unknown key",
@@ -284,4 +284,19 @@ func TestRemoveQuickAddTagSet_rejectsOtherUsersItem(t *testing.T) {
 	_, err := resolver.RemoveQuickAddTagSet(fake.User(5), otherSet.QuickAddTagSet.ID)
 	require.EqualError(t, err, "quick-add item with id "+strconv.Itoa(otherSet.QuickAddTagSet.ID)+" does not exist")
 	otherSet.AssertExists(true).AssertHasTag("project", "a", true)
+}
+
+func TestCreateQuickAddTagSet_allowsMultipleValuesForSameKey(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	user.NewTagDefinition("project")
+
+	resolver := ResolverForQuickAdd{DB: db.DB}
+	created, err := resolver.CreateQuickAddTagSet(fake.User(5), "two values", inputTags("project", "a", "project", "b"))
+	require.NoError(t, err)
+	require.Equal(t, []*gqlmodel.TimeSpanTag{
+		{Key: "project", Value: "a"},
+		{Key: "project", Value: "b"},
+	}, created.Tags)
 }

@@ -218,8 +218,47 @@ func Test_Update_fail_tagAddedMultipleTimes(t *testing.T) {
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
 		test.ModelTimeP("2019-06-10T18:35:00+02:00"), []*gqlmodel.InputTimeSpanTag{{Key: "test"}, {Key: "test"}}, nil, "")
 	require.Nil(t, timeSpan)
-	require.EqualError(t, err, "tag 'test' is present multiple times")
+	require.EqualError(t, err, "tag 'test:' is present multiple times")
 	assertTimeSpanCount(t, db, 1)
+}
+
+func Test_Update_withMultipleValuesForSameKey(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.Create(&model.TagDefinition{Key: "pet", UserID: 5, ProfileID: 1})
+	db.Create(&model.TimeSpan{
+		ID:            3,
+		UserID:        5,
+		ProfileID:     1,
+		StartUserTime: test.Time("2019-06-10T18:30:00Z"),
+		StartUTC:      test.Time("2019-06-10T16:30:00Z"),
+		EndUserTime:   test.TimeP("2019-06-10T19:30:00Z"),
+		EndUTC:        test.TimeP("2019-06-10T17:30:00Z"),
+		OffsetUTC:     7200,
+		Tags:          []model.TimeSpanTag{},
+	})
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
+		test.ModelTimeP("2019-06-10T19:30:00+02:00"), []*gqlmodel.InputTimeSpanTag{
+			{Key: "pet", Value: "a"},
+			{Key: "pet", Value: "b"},
+		}, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, []*gqlmodel.TimeSpanTag{
+		{Key: "pet", Value: "a"},
+		{Key: "pet", Value: "b"},
+	}, timeSpan.Tags)
+
+	timeSpan, err = resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
+		test.ModelTimeP("2019-06-10T19:30:00+02:00"), []*gqlmodel.InputTimeSpanTag{
+			{Key: "pet", Value: "b"},
+		}, nil, "")
+	require.NoError(t, err)
+	require.Equal(t, []*gqlmodel.TimeSpanTag{
+		{Key: "pet", Value: "b"},
+	}, timeSpan.Tags)
 }
 
 func Test_Update_fail_notExisting(t *testing.T) {

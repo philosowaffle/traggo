@@ -110,14 +110,28 @@ interface EntriesAndErrors {
     errors: TagInputError[];
     entries: TagSelectorEntry[];
     usedTags: string[];
+    usedPairs: string[];
 }
+
+const entryPair = (entry: TagSelectorEntry): string => `${entry.tag.key}\u0000${entry.value}`;
 
 const groupAndCheckExistence = (onlyKeys: boolean, allowDuplicateKeys: boolean) => {
     return (a: EntriesAndErrors, entry: TagInputError | TagSelectorEntry) => {
         if ('tag' in entry) {
-            if (allowDuplicateKeys || a.usedTags.indexOf(entry.tag.key) === -1) {
+            if (allowDuplicateKeys) {
+                const pair = entryPair(entry);
+                if (a.usedPairs.indexOf(pair) === -1) {
+                    a.entries = [...a.entries, entry];
+                    a.usedTags = [...a.usedTags, entry.tag.key];
+                    a.usedPairs = [...a.usedPairs, pair];
+                } else {
+                    const label = onlyKeys ? entry.tag.key : `${entry.tag.key}:${entry.value}`;
+                    a.errors = [...a.errors, {value: itemLabel(entry, onlyKeys), error: `'${label}' is already defined`}];
+                }
+            } else if (a.usedTags.indexOf(entry.tag.key) === -1) {
                 a.entries = [...a.entries, entry];
                 a.usedTags = [...a.usedTags, entry.tag.key];
+                a.usedPairs = [...a.usedPairs, entryPair(entry)];
             } else {
                 a.errors = [...a.errors, {value: itemLabel(entry, onlyKeys), error: `'${entry.tag.key}' is already defined`}];
             }
@@ -143,6 +157,7 @@ export const addValues = (
             errors: [],
             entries: [],
             usedTags: selectedEntries.map((entry) => entry.tag.key),
+            usedPairs: selectedEntries.map(entryPair),
         });
 };
 

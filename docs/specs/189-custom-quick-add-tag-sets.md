@@ -11,7 +11,7 @@ FOUND-134 added an automatic "Quick start" chip row on the Daily page derived fr
 
 - [x] `AutoMigrate` creates `quick_add_tag_sets` and `quick_add_tag_set_tags` on a fresh and existing DB at startup; deleting a user cascades to both (`TestGQL_RemoveUser_succeeds_removesQuickAddTagSets`, smoke test `TestSmoke_Postgres`/`TestSmoke_MySQL`).
 - [x] `quickAddTagSets` returns only the signed-in user's items in creation (`id` ascending) order, with their saved tag order (`TestQuickAddTagSets_onlyOwnInCreationOrder`, `TestQuickAddTagSets_emptyReturnsEmptySlice`).
-- [x] `createQuickAddTagSet` trims and validates the name (1–50 runes, case-insensitive unique per user), requires at least one tag, rejects duplicate/unknown keys, and rejects empty or whitespace/colon values (`TestCreateQuickAddTagSet_validation`, `TestCreateQuickAddTagSet_success`).
+- [x] `createQuickAddTagSet` trims and validates the name (1–50 runes, case-insensitive unique per user), requires at least one tag, rejects duplicate key:value pairs and unknown keys (FOUND-150), and rejects empty or whitespace/colon values (`TestCreateQuickAddTagSet_validation`, `TestCreateQuickAddTagSet_success`).
 - [x] `updateQuickAddTagSet` applies the same validation, allows the item's own name, replaces its tags atomically, and rejects ids not owned by the caller (`TestUpdateQuickAddTagSet_successReplacesTagsInOrder`, `TestUpdateQuickAddTagSet_rejectsOtherItemName`, `TestUpdateQuickAddTagSet_validation`, `TestUpdateQuickAddTagSet_rejectsOtherUsersItem`).
 - [x] `removeQuickAddTagSet` deletes only the caller's item and its tag rows; rejects another user's id (`TestRemoveQuickAddTagSet_removesItemAndTags`, `TestRemoveQuickAddTagSet_rejectsOtherUsersItem`).
 - [x] Renaming a tag updates the stored key on all of the user's custom items in the same transaction (`TestUpdateTag_rename_updatesQuickAddTagSets`).
@@ -31,7 +31,7 @@ FOUND-134 added an automatic "Quick start" chip row on the Daily page derived fr
 
 - Persistence uses `model.QuickAddTagSet` and `model.QuickAddTagSetTag` in `model/quickadd.go`, appended to `model.All()`. `QuickAddTagSetTag.Key` deliberately has no FK to `tag_definitions` so deleted tags leave items present but stale. Tag rename cascades in `tag/update.go`; tag delete has no change.
 - No `missingTagKeys` GraphQL field: stale detection is a pure client helper over the already-loaded `Tags` query (`ui/src/timespan/customQuickAdd.ts`).
-- Backend package `quickadd/` validates and stores; it reuses exported `timespan.TagsExist` so start and quick-add share one key validation rule.
+- Backend package `quickadd/` validates and stores; it reuses exported `timespan.TagsExist` so start and quick-add share one tag validation rule; since FOUND-150 that rule allows distinct values for one key and rejects exact `key:value` duplicates.
 - Tag order is kept via child `ID` auto-increment and `ORDER BY id`; update deletes and reinserts children in input order.
 - UI: `QuickAdd.tsx` adds the second column only when visible custom items exist; the single-column branch renders the exact pre-existing JSX. Settings live at `ui/src/quickadd/QuickAddSettingsPage.tsx` with `QuickAddItemDialog.tsx`.
 - Nav: `/user/quick-add` in the User drawer section after Tags, label "Quick-add", title "User / Quick-add", `Bolt` icon.

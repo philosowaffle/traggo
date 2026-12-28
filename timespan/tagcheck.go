@@ -8,20 +8,25 @@ import (
 	"github.com/philosowaffle/traggo/model"
 )
 
-// TagsExist rejects unknown tag keys and duplicate tag keys for a profile.
+// TagsExist rejects unknown tag keys and duplicate key:value pairs for a profile.
 func TagsExist(db *gorm.DB, profileID int, tags []model.TimeSpanTag) error {
-	existingTags := make(map[string]struct{})
+	seenPairs := make(map[string]struct{})
+	knownKeys := make(map[string]struct{})
 
 	for _, tag := range tags {
-		if _, ok := existingTags[tag.Key]; ok {
-			return fmt.Errorf("tag '%s' is present multiple times", tag.Key)
+		pair := tag.Key + "\x00" + tag.StringValue
+		if _, ok := seenPairs[pair]; ok {
+			return fmt.Errorf("tag '%s:%s' is present multiple times", tag.Key, tag.StringValue)
 		}
 
-		if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("profile_id = ?", profileID).Find(new(model.TagDefinition)).RecordNotFound() {
-			return fmt.Errorf("tag '%s' does not exist", tag.Key)
+		if _, ok := knownKeys[tag.Key]; !ok {
+			if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("profile_id = ?", profileID).Find(new(model.TagDefinition)).RecordNotFound() {
+				return fmt.Errorf("tag '%s' does not exist", tag.Key)
+			}
+			knownKeys[tag.Key] = struct{}{}
 		}
 
-		existingTags[tag.Key] = struct{}{}
+		seenPairs[pair] = struct{}{}
 	}
 	return nil
 }

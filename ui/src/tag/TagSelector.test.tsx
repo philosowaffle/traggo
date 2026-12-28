@@ -36,8 +36,13 @@ const setInputValue = (input: HTMLInputElement, value: string) => {
     input.dispatchEvent(new Event('input', {bubbles: true}));
 };
 
-const mount = (tagList = tags, selectedEntries = entries()) => {
-    const client = new ApolloClient({
+interface MountOptions {
+    allowDuplicateKeys?: boolean;
+    suggestedValues?: string[];
+}
+
+const makeClient = (tagList: TagSelectorEntry['tag'][], options: MountOptions = {}) => {
+    return new ApolloClient({
         cache: new InMemoryCache(),
         link: new ApolloLink(
             (operation) =>
@@ -48,7 +53,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
                         return;
                     }
                     if (operation.operationName === 'SuggestTagValue') {
-                        observer.next({data: {values: []}});
+                        observer.next({data: {values: options.suggestedValues || []}});
                         observer.complete();
                         return;
                     }
@@ -57,6 +62,17 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
                 })
         ),
     });
+};
+
+const makeUnmount = (root: ReturnType<typeof createRoot>, container: HTMLElement) => () => {
+    act(() => {
+        root.unmount();
+    });
+    container.remove();
+};
+
+const mount = (tagList = tags, selectedEntries = entries(), options: MountOptions = {}) => {
+    const client = makeClient(tagList, options);
     const container = document.createElement('div');
     document.body.appendChild(container);
     const root = createRoot(container);
@@ -71,6 +87,7 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
                         <TagSelector
                             selectedEntries={selectedEntries}
                             onSelectedEntriesChanged={onSelectedEntriesChanged}
+                            allowDuplicateKeys={options.allowDuplicateKeys}
                             editInPlace={true}
                             onEntryValueEdited={onEntryValueEdited}
                             onEntryDeleted={onEntryDeleted}
@@ -80,13 +97,47 @@ const mount = (tagList = tags, selectedEntries = entries()) => {
             </StyledEngineProvider>
         );
     });
-    const unmount = () => {
-        act(() => {
-            root.unmount();
-        });
-        container.remove();
-    };
+    const unmount = makeUnmount(root, container);
     return {container, onSelectedEntriesChanged, onEntryValueEdited, onEntryDeleted, unmount};
+};
+
+const StatefulTagSelector = ({
+    initialEntries,
+    allowDuplicateKeys,
+}: {
+    initialEntries: TagSelectorEntry[];
+    allowDuplicateKeys: boolean;
+}) => {
+    const [selectedEntries, setSelectedEntries] = React.useState(initialEntries);
+    return (
+        <TagSelector
+            selectedEntries={selectedEntries}
+            onSelectedEntriesChanged={setSelectedEntries}
+            allowDuplicateKeys={allowDuplicateKeys}
+            editInPlace={true}
+            onEntryValueEdited={() => Promise.resolve()}
+        />
+    );
+};
+
+const mountStateful = (tagList: TagSelectorEntry['tag'][], initialEntries: TagSelectorEntry[], allowDuplicateKeys = true) => {
+    const client = makeClient(tagList);
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    act(() => {
+        root.render(
+            <StyledEngineProvider injectFirst>
+                <ThemeProvider theme={createTheme()}>
+                    <ApolloProvider client={client}>
+                        <StatefulTagSelector initialEntries={initialEntries} allowDuplicateKeys={allowDuplicateKeys} />
+                    </ApolloProvider>
+                </ThemeProvider>
+            </StyledEngineProvider>
+        );
+    });
+    const unmount = makeUnmount(root, container);
+    return {container, unmount};
 };
 
 const chip = (label: string): HTMLElement => {
@@ -306,6 +357,61 @@ it('keeps the chip and the editor open when deleting fails', async () => {
         expect(chip('b:2')).toBeDefined();
         expect(document.body.textContent).toContain('delete failed');
         expect(editorInput().value).toBe('2');
+    } finally {
+        unmount();
+    }
+});
+
+it('lets a span tag input add two values for the same key and renders both chips', async () => {
+    const petTags: TagSelectorEntry['tag'][] = [
+        {__typename: 'TagDefinition', key: 'pet', color: 'green', description: '', profileId: 1},
+    ];
+    const {container, unmount} = mountStateful(petTags, []);
+    try {
+        await flush();
+        const input = container.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!input) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            setInputValue(input, 'pet:a ');
+        });
+        await flush();
+        await act(async () => {
+            setInputValue(input, 'pet:b ');
+        });
+        await flush();
+        expect(chip('pet:a')).toBeDefined();
+        expect(chip('pet:b')).toBeDefined();
+    } finally {
+        unmount();
+    }
+});
+
+it('suggests unused values of an already selected key when duplicate keys are allowed', async () => {
+    const petTags: TagSelectorEntry['tag'][] = [
+        {__typename: 'TagDefinition', key: 'pet', color: 'green', description: '', profileId: 1},
+    ];
+    const selected = [{tag: petTags[0], value: 'a'}];
+    const {container, unmount} = mount(petTags, selected, {allowDuplicateKeys: true, suggestedValues: ['a', 'b']});
+    try {
+        await flush();
+        const input = container.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!input) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            input.focus();
+        });
+        await act(async () => {
+            setInputValue(input, 'pet:');
+        });
+        await flush();
+        const items = Array.from(document.body.querySelectorAll<HTMLElement>('.MuiMenuItem-root')).map(
+            (item) => item.textContent
+        );
+        expect(items).toContain('pet:b');
+        expect(items).not.toContain('pet:a');
     } finally {
         unmount();
     }

@@ -278,6 +278,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
                             dialogOpen={dateSelectorOpen}
                             selectedEntries={selectedEntries}
                             profileId={profileId}
+                            allowDuplicateKeys
                             editInPlace={true}
                             onEntryValueEdited={(entries) => saveTagsConfirmed(entries, 'Edit tag')}
                             onEntryDeleted={(entries) => saveTagsConfirmed(entries, 'Delete tag')}

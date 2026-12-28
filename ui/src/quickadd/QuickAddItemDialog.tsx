@@ -117,7 +117,7 @@ export const QuickAddItemDialog: React.FC<QuickAddItemDialogProps> = ({open, clo
                         label="Tags"
                         required
                         createTags={false}
-                        allowDuplicateKeys={false}
+                        allowDuplicateKeys
                         selectedEntries={selectedEntries}
                         onSelectedEntriesChanged={setSelectedEntries}
                     />
