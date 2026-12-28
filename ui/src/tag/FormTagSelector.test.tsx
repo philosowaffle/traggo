@@ -254,12 +254,23 @@ it('supports keyboard navigation and selection', async () => {
         await flush();
         expect(onChanged).toHaveBeenCalledTimes(1);
         expect((onChanged.mock.calls[0][0] as TagSelectorEntry[]).map((e) => e.tag.key)).toEqual(['c']);
+        expect(suggestions()).toBeNull();
 
+        await act(async () => {
+            setInputValue(tagInput(), 'a');
+        });
+        await flush();
+        expect(suggestions()).not.toBeNull();
         await act(async () => {
             tagInput().dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape', bubbles: true, cancelable: true}));
         });
         expect(suggestions()).toBeNull();
 
+        await act(async () => {
+            setInputValue(tagInput(), 'b');
+        });
+        await flush();
+        expect(suggestions()).not.toBeNull();
         await act(async () => {
             tagInput().dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowDown', bubbles: true, cancelable: true}));
         });
@@ -267,6 +278,24 @@ it('supports keyboard navigation and selection', async () => {
             tagInput().dispatchEvent(new KeyboardEvent('keydown', {key: 'Tab', bubbles: true, cancelable: true}));
         });
         expect(suggestions()).toBeNull();
+    } finally {
+        unmount();
+    }
+});
+
+it('closes the list after selecting a complete value suggestion', async () => {
+    const onChanged = vi.fn();
+    const {unmount} = mount({createTags: true, onChanged});
+    try {
+        await focusAndType('a:1');
+        await waitFor(() => expect(suggestions()?.textContent).toContain('a:1'));
+        const item = suggestions()?.querySelector<HTMLElement>('.MuiMenuItem-root');
+        await act(async () => {
+            item?.click();
+        });
+        await flush();
+        expect(suggestions()).toBeNull();
+        expect((onChanged.mock.calls[0][0] as TagSelectorEntry[]).map((e) => `${e.tag.key}:${e.value}`)).toEqual(['a:1']);
     } finally {
         unmount();
     }
