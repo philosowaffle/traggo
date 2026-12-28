@@ -198,7 +198,7 @@ it('shows a description under a suggestion only when non-empty', async () => {
             setInputValue(input, 'alpha');
         });
         await flush();
-        const alphaItems = container.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
+        const alphaItems = document.body.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
         expect(alphaItems).toHaveLength(1);
         expect(alphaItems[0].textContent).toContain('alpha');
         expect(alphaItems[0].textContent).toContain('Use for alpha work');
@@ -209,7 +209,7 @@ it('shows a description under a suggestion only when non-empty', async () => {
             setInputValue(input, 'beta');
         });
         await flush();
-        const betaItems = container.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
+        const betaItems = document.body.querySelectorAll<HTMLElement>('.MuiMenuItem-root');
         expect(betaItems).toHaveLength(1);
         expect(betaItems[0].textContent).toBe('beta:');
         expect(betaItems[0].querySelector('.MuiTypography-caption')).toBeNull();
@@ -260,6 +260,31 @@ it('preserves typed draft text when deleting a tag from the editor', async () =>
         await flush();
         expect(onEntryDeleted).toHaveBeenCalledTimes(1);
         expect(draftInput.value).toBe('draft');
+    } finally {
+        unmount();
+    }
+});
+
+it('keeps the inline variant without an outline and portals suggestions outside its container', async () => {
+    const {container, unmount} = mount(tags, []);
+    try {
+        await flush();
+        expect(document.body.querySelector('.MuiOutlinedInput-root')).toBeNull();
+        const input = container.querySelector<HTMLInputElement>('input[placeholder="Enter Tags"]');
+        if (!input) {
+            throw new Error('tag input not found');
+        }
+        await act(async () => {
+            input.focus();
+        });
+        await act(async () => {
+            setInputValue(input, 'a');
+        });
+        await flush();
+        const list = document.body.querySelector<HTMLElement>('[data-testid="tag-suggestions"]');
+        expect(list).not.toBeNull();
+        expect(container.contains(list)).toBe(false);
+        expect(document.body.contains(list)).toBe(true);
     } finally {
         unmount();
     }

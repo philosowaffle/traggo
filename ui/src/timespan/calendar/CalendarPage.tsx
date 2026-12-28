@@ -41,6 +41,7 @@ import {
 import {timeRunningCalendar} from '../timeutils';
 import {stripTypename} from '../../utils/strip';
 import {useProfile} from '../../provider/profile';
+import {zIndexLayers} from '../../common/zIndex';
 
 const toMoment = (date: Date): moment.Moment => {
     return moment(date).tz('utc');
@@ -276,7 +277,7 @@ export const CalendarPage: React.FC = () => {
                 />
             </FullCalendarStyling>
             {!!selected.selected && (
-                <Popper open={true} anchorEl={selected.selected} style={{zIndex: 1200, maxWidth: 700}}>
+                <Popper open={true} anchorEl={selected.selected} style={{zIndex: zIndexLayers.calendarPopup, maxWidth: 700}}>
                     <ClickAwayListener
                         onClickAway={() => {
                             if (ignore) {

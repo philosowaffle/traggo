@@ -12,6 +12,7 @@ import {DashboardEntryForm, isValidDashboardEntry} from './DashboardEntryForm';
 import {AddDashboardEntryMutation, AddDashboardEntryMutationVariables} from '../../gql/__generated__';
 import {handleError} from '../../utils/errors';
 import {useSnackbar} from 'notistack';
+import {zIndexLayers} from '../../common/zIndex';
 
 interface EditPopupProps {
     dashboardId: number;
@@ -53,7 +54,7 @@ export const AddPopup: React.FC<EditPopupProps> = ({
             anchorEl={anchorEl}
             placement={'right-end'}
             disablePortal={false}
-            style={{zIndex: 99999}}
+            style={{zIndex: zIndexLayers.dashboardPopup}}
             keepMounted={true}>
             <Fade fullyVisible={!preview} opacity={0.4}>
                 <ClickAwayListener onClickAway={() => setEdit(null)}>

@@ -12,6 +12,7 @@ import {Fade} from '../../common/Fade';
 import {DashboardEntryForm, isValidDashboardEntry} from './DashboardEntryForm';
 import {handleError} from '../../utils/errors';
 import {useSnackbar} from 'notistack';
+import {zIndexLayers} from '../../common/zIndex';
 
 interface EditPopupProps {
     entry: DashboardItem;
@@ -39,7 +40,7 @@ export const EditPopup: React.FC<EditPopupProps> = ({entry, anchorEl, onChange: 
             anchorEl={anchorEl}
             placement={'right-start'}
             disablePortal={false}
-            style={{zIndex: 99999}}
+            style={{zIndex: zIndexLayers.dashboardPopup}}
             keepMounted={true}>
             <Fade fullyVisible={!preview} opacity={0.2}>
                 <ClickAwayListener onClickAway={() => setEdit(null)}>
