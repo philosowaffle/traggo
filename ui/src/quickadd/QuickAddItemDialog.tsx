@@ -1,7 +1,6 @@
 import * as React from 'react';
 import {useMutation, useQuery} from '@apollo/client';
 import Alert from '@mui/material/Alert';
-import Button from '@mui/material/Button';
 import Dialog from '@mui/material/Dialog';
 import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
@@ -20,6 +19,7 @@ import {
 import {FormTagSelector} from '../tag/FormTagSelector';
 import {InputTag, TagSelectorEntry, toInputTags, toTagSelectorEntry} from '../tag/tagSelectorEntry';
 import {handleError} from '../utils/errors';
+import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 
 export interface QuickAddItemDialogItem {
     id: number;
@@ -123,12 +123,10 @@ export const QuickAddItemDialog: React.FC<QuickAddItemDialogProps> = ({open, clo
                     />
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={close} color="primary">
-                        Cancel
-                    </Button>
-                    <Button type="submit" color="primary" disabled={!canSave}>
+                    <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
+                    <DialogConfirmButton type="submit" disabled={!canSave}>
                         {item ? 'Save' : 'Create'}
-                    </Button>
+                    </DialogConfirmButton>
                 </DialogActions>
             </form>
         </Dialog>

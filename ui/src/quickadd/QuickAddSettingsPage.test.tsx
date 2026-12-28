@@ -239,6 +239,8 @@ it('creates an item with a friendly name and tags', async () => {
             buttonByText(container, 'Create quick-add item').click();
         });
         await waitFor(() => expect(dialog().textContent).toContain('Create quick-add item'));
+        expect(buttonByText(dialog(), 'Create').classList.contains('MuiButton-contained')).toBe(true);
+        expect(buttonByText(dialog(), 'Cancel').classList.contains('MuiButton-outlined')).toBe(true);
         const nameInput = dialog().querySelector<HTMLInputElement>('#name');
         if (!nameInput) {
             throw new Error('name input not found');
@@ -320,6 +322,8 @@ it('deletes an item after confirmation', async () => {
             deleteButton.click();
         });
         await waitFor(() => expect(dialog().textContent).toContain("Delete quick-add item 'Delete me'?"));
+        expect(buttonByText(dialog(), 'Yes').classList.contains('MuiButton-containedError')).toBe(true);
+        expect(buttonByText(dialog(), 'No').classList.contains('MuiButton-outlined')).toBe(true);
         await act(async () => {
             buttonByText(dialog(), 'Yes').click();
         });

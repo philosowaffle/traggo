@@ -98,6 +98,11 @@ it('creates the tag with the span profile override and refetches with it', async
         if (!createButton) {
             throw new Error('Create Tag button not found');
         }
+        const cancelButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+            (button) => button.textContent?.trim() === 'Cancel'
+        );
+        expect(createButton.classList.contains('MuiButton-contained')).toBe(true);
+        expect(cancelButton?.classList.contains('MuiButton-outlined')).toBe(true);
         await act(async () => {
             createButton.click();
         });
