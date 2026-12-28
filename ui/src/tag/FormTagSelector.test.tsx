@@ -195,13 +195,18 @@ it('renders the outlined form field matching Name semantics', async () => {
         expect(label?.getAttribute('for')).toBe(input.id);
         expect(label?.textContent).toContain('Tags');
         expect(label?.querySelector('.MuiFormLabel-asterisk')).not.toBeNull();
-        const legend = document.body.querySelector('.MuiOutlinedInput-notchedOutline legend');
+        expect(label?.getAttribute('data-shrink')).toBe('false');
+        const legend = document.body.querySelector<HTMLElement>('.MuiOutlinedInput-notchedOutline legend');
         expect(legend?.textContent).toContain('Tags');
+        expect(window.getComputedStyle(legend as HTMLElement).maxWidth).toBe('0.01px');
+        expect(root?.className).toContain('outlinedPlaceholderHidden');
+        expect(root?.getAttribute('data-mui-internal-clone-element')).toBe('true');
 
         await act(async () => {
             root?.click();
         });
         expect(document.activeElement).toBe(input);
+        expect(label?.getAttribute('data-shrink')).toBe('true');
     } finally {
         unmount();
     }
@@ -319,12 +324,43 @@ it('does not offer to create a tag when createTags is false', async () => {
     }
 });
 
-it('shows the error tooltip for an invalid space-separated tag', async () => {
+it('closes the suggestion list after space completes a tag and reopens when typing', async () => {
+    const {unmount} = mount({createTags: false});
+    try {
+        await focusAndType('');
+        expect(suggestions()).not.toBeNull();
+        await act(async () => {
+            setInputValue(tagInput(), 'a:1 ');
+        });
+        await flush();
+        expect(suggestions()).toBeNull();
+        expect(document.body.textContent).toContain('a:1');
+        await act(async () => {
+            setInputValue(tagInput(), 'b');
+        });
+        await flush();
+        expect(suggestions()).not.toBeNull();
+    } finally {
+        unmount();
+    }
+});
+
+it('shows the error tooltip with an aria association and no Tooltip forwarding error', async () => {
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     const {unmount} = mount();
     try {
         await focusAndType('unknown:x ');
         await waitFor(() => expect(document.body.textContent).toContain("'unknown' does not exist"));
+        const root = document.body.querySelector<HTMLElement>('.MuiOutlinedInput-root');
+        expect(root?.getAttribute('data-mui-internal-clone-element')).toBe('true');
+        const tooltip = document.body.querySelector<HTMLElement>('[role="tooltip"]');
+        expect(tooltip).not.toBeNull();
+        const labelledBy = root?.getAttribute('aria-labelledby');
+        expect(labelledBy).toBeTruthy();
+        expect(document.getElementById(labelledBy || '')).not.toBeNull();
+        expect(errorSpy.mock.calls.map((call) => String(call[0])).join('\n')).not.toContain('not forwarding');
     } finally {
+        errorSpy.mockRestore();
         unmount();
     }
 });

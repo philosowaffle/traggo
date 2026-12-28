@@ -74,6 +74,7 @@ Things to know while testing:
 | [MT-028](./028-manage-profiles.md) | Manage profiles | Create, rename and delete profiles, moving or deleting entries first. | profiles | 2026-12-27 | pass |
 | [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |
 | [MT-030](./030-merge-an-account-into-a-profile.md) | Merge an account into a profile | Merge a second account into a new or existing profile with conflict handling, then use the admin merge. | profiles | never | not_run |
+| [MT-030](./030-create-and-edit-a-quick-add-item.md) | Create and edit a quick-add item | Create, edit, and remove a quick-add item and confirm the Tags field and suggestion list work. | quickadd | never | not_run |
 
 ## Coverage map
 
@@ -86,6 +87,7 @@ Things to know while testing:
 | Calendar | `#/timesheet/calendar` | MT-009, MT-010 |
 | Profiles | `#/user/profiles` | MT-028, MT-029, MT-030 |
 | Tags | `#/user/tags` | MT-011, MT-012, MT-013 |
+| Quick-add | `#/user/quick-add` | MT-030 |
 | Dashboards list | `#/dashboards` | MT-014 |
 | Dashboard detail and statistics | `#/dashboard/:id` | MT-015, MT-016, MT-017, MT-018, MT-019, MT-027 |
 | Devices | `#/user/devices` | MT-020, MT-021 |

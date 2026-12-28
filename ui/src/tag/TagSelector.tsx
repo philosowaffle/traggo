@@ -40,6 +40,11 @@ const useStyles = makeStyles((theme: Theme) => ({
         width: 0,
         padding: '7.5px 4px 7.5px 5px',
     },
+    outlinedPlaceholderHidden: {
+        '& input::placeholder': {
+            opacity: 0,
+        },
+    },
 }));
 
 const tagsQueryOptions = (profileId?: number) =>
@@ -83,6 +88,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     const classes = useStyles();
     const [tooltipErrorActive, tooltipError, showTooltipError] = useError(4000);
     const [open, setOpen] = React.useState(false);
+    const [focused, setFocused] = React.useState(false);
     const [currentValue, setCurrentValueInternal] = React.useState('');
     const [highlightedIndex, setHighlightedIndex] = React.useState<number>(0);
     const [addDialogOpen, setAddDialogOpen] = useStateAndDelegateWithDelayOnChange<boolean>(false, dialogOpen);
@@ -126,13 +132,16 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                     showTooltipError('skipped tags because:\n' + errors.map((e) => e.error).join('\n'));
                 }
                 setCurrentValueInternal(errors[errors.length - 1].value);
+                setOpen(true);
             } else {
                 setCurrentValueInternal('');
+                setOpen(false);
             }
             return;
         }
 
         setCurrentValueInternal(newValue);
+        setOpen(true);
     };
 
     const focusInput = () => {
@@ -165,6 +174,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
 
         setSelectedEntries([...selectedEntries, entry]);
         setCurrentValue('');
+        setOpen(false);
     };
 
     const onTagClicked = (entry: TagSelectorEntry, edit: boolean) => {
@@ -271,7 +281,12 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                         containerRef={container}
                         inputRef={input}
                         value={currentValue}
-                        onFocus={() => setOpen(true)}
+                        focused={focused}
+                        onFocus={() => {
+                            setFocused(true);
+                            setOpen(true);
+                        }}
+                        onBlur={() => setFocused(false)}
                         onKeyDown={onKeyDown}
                         onChange={setCurrentValue}
                         onClick={focusInput}
@@ -286,7 +301,7 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
                     suggestions={suggestions}
                     highlightedIndex={highlightedIndex}
                     onlySelectKeys={onlySelectKeys}
-                    onClick={trySubmit}
+                    onSelect={trySubmit}
                 />
                 {editing && editInPlaceEnabled && selectedEntries[editing.index] ? (
                     <TagValueEditor
@@ -320,14 +335,19 @@ export const TagSelector: React.FC<TagSelectorProps> = ({
     );
 };
 
-interface TagFieldProps {
+interface TagFieldProps extends Omit<
+    React.HTMLAttributes<HTMLElement>,
+    'onChange' | 'onClick' | 'onFocus' | 'onKeyDown' | 'onBlur'
+> {
     variant: 'inline' | 'outlined';
     hasChips: boolean;
     chips: React.ReactNode;
     containerRef: React.MutableRefObject<HTMLElement | null>;
     inputRef: React.MutableRefObject<HTMLInputElement | null>;
     value: string;
+    focused: boolean;
     onFocus: () => void;
+    onBlur: () => void;
     onKeyDown: (event: React.KeyboardEvent) => void;
     onChange: (value: string) => void;
     onClick: () => void;
@@ -336,7 +356,23 @@ interface TagFieldProps {
 }
 
 const TagField = React.forwardRef<HTMLElement, TagFieldProps>(function TagFieldImpl(
-    {variant, hasChips, chips, containerRef, inputRef, value, onFocus, onKeyDown, onChange, onClick, inputId, label: inputLabel},
+    {
+        variant,
+        hasChips,
+        chips,
+        containerRef,
+        inputRef,
+        value,
+        focused,
+        onFocus,
+        onBlur,
+        onKeyDown,
+        onChange,
+        onClick,
+        inputId,
+        label: inputLabel,
+        ...rest
+    },
     forwardedRef
 ) {
     const classes = useStyles();
@@ -348,35 +384,42 @@ const TagField = React.forwardRef<HTMLElement, TagFieldProps>(function TagFieldI
             forwardedRef.current = node;
         }
     };
+    const className = [rest.className, variant === 'outlined' ? classes.outlinedRoot : classes.inputRoot]
+        .filter(Boolean)
+        .join(' ');
     if (variant === 'outlined') {
+        const showPlaceholder = focused || hasChips || value.length > 0;
         return (
             <OutlinedInput
+                {...(rest as Partial<React.ComponentProps<typeof OutlinedInput>>)}
                 ref={(ref) => setFieldRef(ref as HTMLElement | null)}
                 id={inputId}
                 label={inputLabel}
                 fullWidth
                 notched={hasChips ? true : undefined}
-                startAdornment={chips}
+                startAdornment={hasChips ? chips : undefined}
                 value={value}
                 inputRef={(ref) => (inputRef.current = ref)}
                 onFocus={onFocus}
+                onBlur={onBlur}
                 onKeyDown={onKeyDown}
                 onChange={(e) => onChange(e.target.value)}
                 placeholder="Enter Tags"
                 onClick={onClick}
-                className={classes.outlinedRoot}
+                className={[className, !showPlaceholder && classes.outlinedPlaceholderHidden].filter(Boolean).join(' ')}
                 classes={{input: classes.outlinedInput}}
             />
         );
     }
     return (
-        <div ref={setFieldRef} className={classes.inputRoot} onClick={onClick}>
+        <div {...rest} ref={setFieldRef} className={className} onClick={onClick}>
             {chips}
             <Input
                 margin="none"
                 value={value}
                 inputRef={(ref) => (inputRef.current = ref)}
                 onFocus={onFocus}
+                onBlur={onBlur}
                 onKeyDown={onKeyDown}
                 disableUnderline={true}
                 onChange={(e) => onChange(e.target.value)}
@@ -393,7 +436,7 @@ interface SuggestionListProps {
     suggestions: TagSelectorEntry[];
     highlightedIndex: number;
     onlySelectKeys: boolean;
-    onClick: (entry: TagSelectorEntry) => void;
+    onSelect: (entry: TagSelectorEntry) => void;
 }
 
 const SuggestionList: React.FC<SuggestionListProps> = ({
@@ -402,7 +445,7 @@ const SuggestionList: React.FC<SuggestionListProps> = ({
     suggestions,
     highlightedIndex,
     onlySelectKeys,
-    onClick,
+    onSelect,
 }) => {
     if (!anchorEl) {
         return null;
@@ -426,7 +469,7 @@ const SuggestionList: React.FC<SuggestionListProps> = ({
                     <Item
                         key={label(entry)}
                         entry={entry}
-                        onClick={onClick}
+                        onClick={onSelect}
                         selected={index === highlightedIndex}
                         onlySelectKeys={onlySelectKeys}
                     />
