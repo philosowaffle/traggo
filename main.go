@@ -13,6 +13,7 @@ import (
 	"github.com/philosowaffle/traggo/config/mode"
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/device"
+	"github.com/philosowaffle/traggo/export"
 	"github.com/philosowaffle/traggo/graphql"
 	"github.com/philosowaffle/traggo/health"
 	"github.com/philosowaffle/traggo/logger"
@@ -115,6 +116,7 @@ func initRouter(db *gorm.DB, conf config.Config, version model.Version) (http.Ha
 	router := mux.NewRouter()
 	router.Use(auth.Middleware(db, auth.Options{ForceSecureCookie: conf.CookieForceSecure}))
 	router.HandleFunc("/graphql", gqlHandler)
+	router.Handle("/export/timespans", export.Handler(db)).Methods(http.MethodGet)
 	if err := oidc.Register(router, db, conf.OIDC, conf.PassStrength); err != nil {
 		return nil, err
 	}
