@@ -1,11 +1,11 @@
 ---
-id: MT-034
+id: MT-035
 title: Install Traggo as an app
 area: deployment
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-29
+status: blocked
+last_run_by: Go Verification Engineer
+notes: No Android/iOS device or HTTPS available; headless Chromium confirmed the manifest has no errors or installability errors at / and behind a prefix-stripping /traggo/ sub-path, and all icons load.
 ---
 
 ## Goal
