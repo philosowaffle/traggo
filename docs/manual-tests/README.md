@@ -78,6 +78,7 @@ Things to know while testing:
 | [MT-032](./032-export-time-spans.md) | Export time spans | Download CSV and JSON exports of a date range from Settings and verify tags, notes, and running timers. | settings | 2026-12-28 | pass |
 | [MT-033](./033-tag-a-span-with-several-values.md) | Tag a span with several values of one key | Tag a span with two values for the same key, check duplicate rejection, edit a value, and see both in a dashboard. | timespans | 2026-12-28 | pass |
 | [MT-034](./034-see-the-running-timer-anywhere.md) | See the running timer from any page and tab | Start a timer, check the header and tab title on other pages, stop and promote multiple timers from the header, and confirm the title resets. | timespans | 2026-12-29 | pass |
+| [MT-035](./035-install-as-an-app.md) | Install Traggo as an app | Install Traggo on desktop, Android, and iOS, and confirm it opens standalone; optionally check a sub-path deployment. | deployment | 2026-12-29 | blocked |
 
 ## Coverage map
 
@@ -86,6 +87,7 @@ Things to know while testing:
 | Login | `#/user/login` | MT-001, MT-002, MT-003 |
 | Deployment: first run / default admin | server start with empty database | MT-001 |
 | Deployment: OIDC | `/auth/oidc/*`, `#/user/login` | MT-003 |
+| Install as an app | `/`, `manifest.json`, icons | MT-035 |
 | Timesheet list | `#/timesheet/list` | MT-004, MT-005, MT-006, MT-007, MT-008, MT-029, MT-033, MT-034 |
 | Calendar | `#/timesheet/calendar` | MT-009, MT-010 |
 | Profiles | `#/user/profiles` | MT-028, MT-029, MT-030 |

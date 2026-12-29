@@ -65,16 +65,17 @@ suite; `specs/` for feature specs; and `decisions/` for ADRs (001–008 are retr
   `make generate-js`.
 - **UI embedding and routing.** `ui/embed_ui.go` (`//go:build ui`) embeds `ui/build`;
   `ui/embed_placeholder.go` (default) embeds `ui/placeholder/index.html`. `ui.Register`
-  serves a fixed asset list: `/`, `/index.html`, `/manifest.json`, `/assets/{resource}`
-  (one-year immutable caching), `/favicon.ico`, and the four `favicon-*.png` files.
-  `serveFile` opens and reads fixed files at startup; it panics if a file is missing
-  when the real UI is embedded, and returns 404 for missing files in the placeholder
-  build. `apple-touch-icon.png` is not registered. The SPA uses `HashRouter`, so there
-  is no server-side history fallback; adding one is required if routing ever moves to
-  `BrowserRouter`. UI dev mode: run Go on port 3030 (default) and `cd ui && yarn start`;
-  the Vite dev server serves on port 5173 and proxies `/graphql` to
-  `http://localhost:3030` (`ui/vite.config.ts`). `ui/index.html` is the entry point;
-  `manifest.json` and the favicons come from `ui/public/`.
+  serves a fixed asset list: `/`, `/index.html`, `/assets/{resource}` (one-year immutable
+  caching), and the `staticFiles` slice in `ui/serve.go` (`/manifest.json`,
+  `/favicon.ico`, the `favicon-*.png` icons, `/maskable-icon-512x512.png`, and
+  `/apple-touch-icon.png`). `serveFile` opens and reads fixed files at startup; it panics
+  if a file is missing when the real UI is embedded, and returns 404 for missing files
+  in the placeholder build. The SPA uses `HashRouter`, so there is no server-side history
+  fallback; adding one is required if routing ever moves to `BrowserRouter`. UI dev
+  mode: run Go on port 3030 (default) and `cd ui && yarn start`; the Vite dev server
+  serves on port 5173 and proxies `/graphql` to `http://localhost:3030`
+  (`ui/vite.config.ts`). `ui/index.html` is the entry point; `manifest.json` and the
+  icons come from `ui/public/`.
 - **Yarn 1 only.** Use `yarn` (not npm) inside `ui/`; `ui/yarn.lock` is v1 format and
   `ui/.yarnrc` sets `--install.ignore-engines true`. The UI builds with Vite 6 (`vite
   build` -> `ui/build`) and tests with Vitest 5 (`vitest run`); TypeScript 5 is strict.

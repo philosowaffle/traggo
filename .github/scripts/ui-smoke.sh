@@ -85,4 +85,8 @@ if [ -z "$asset" ]; then
 fi
 curl -fsS -o /dev/null "http://127.0.0.1:$PORT/$asset"
 
+for path in manifest.json favicon-512x512.png maskable-icon-512x512.png apple-touch-icon.png; do
+  curl -fsS -o /dev/null "http://127.0.0.1:$PORT/$path"
+done
+
 echo "UI smoke OK: $binary"

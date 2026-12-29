@@ -113,5 +113,3 @@ follow but traggo has not adopted yet are marked **(target)**.
 - `.goreleaser.yml` disables checksums; `docker-compose.yml` still has an obsolete
   top-level `version: "3.9"` key; Node/Yarn versions are unpinned.
 - `.env.local` is not in `.gitignore` (do not put secrets there).
-- `ui/serve.go` does not register `/apple-touch-icon.png` even though `ui/index.html`
-  links it.
