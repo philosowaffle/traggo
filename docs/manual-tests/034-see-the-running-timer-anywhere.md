@@ -2,10 +2,10 @@
 id: MT-034
 title: See the running timer from any page and tab
 area: timespans
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-29
+status: pass
+last_run_by: Go Verification Engineer
+notes: Fresh DB, real UI build. Header, tab title, +1 promotion, timesheet-list/calendar hiding, logout reset, focus refetch from another tab, profile switching and 500px layout all behaved as specified.
 ---
 
 ## Goal
