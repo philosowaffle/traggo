@@ -1,9 +1,11 @@
 # Changelog
-## [Unreleased]
+## [0.23.0] - 2026-12-29
 
 ### Features
 - **timer:** show active timer in tab title and page header (FOUND-160) (#77)
 - **tags:** allow exact hex colors on tag create and edit (FOUND-167) (#76)
+- **merge:** restrict account merge to admins (FOUND-208) (#74)
+- **ui:** make Traggo installable as an app (FOUND-161) (#78)
 
 
 ## [0.22.1] - 2026-12-29
