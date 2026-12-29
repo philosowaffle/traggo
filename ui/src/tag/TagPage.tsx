@@ -28,7 +28,8 @@ import {
     UpdateTagMutationVariables,
 } from '../gql/__generated__';
 import {AddTagDialog} from './AddTagDialog';
-import {HexColorPicker} from 'react-colorful';
+import {TagColorField} from './TagColorField';
+import {isValidHexColor, normalizeHexColor} from './color';
 import {TagChip} from '../common/TagChip';
 import {handleError} from '../utils/errors';
 import {ConfirmDialog} from '../common/ConfirmDialog';
@@ -87,12 +88,15 @@ export const TagPage = () => {
 
     const tags = data.tags.map((tag) => {
         const onClickSubmit = () => {
+            if (!isValidHexColor(editing.color)) {
+                return;
+            }
             setEditing(emptyEdit);
             updateTag({
                 variables: {
                     key: editing.key,
                     newKey: editing.newKey,
-                    color: editing.color,
+                    color: normalizeHexColor(editing.color),
                     description: editing.description,
                 },
             })
@@ -146,7 +150,11 @@ export const TagPage = () => {
                 <TableCell style={{minWidth: 128}}>{descriptionDisplay}</TableCell>
                 <TableCell style={{minWidth: 128}}>
                     {isEdited ? (
-                        <HexColorPicker onChange={(c) => setEditing({...editing, color: c})} color={editing.color} />
+                        <TagColorField
+                            value={editing.color}
+                            onChange={(c) => setEditing({...editing, color: c})}
+                            onEnter={onClickSubmit}
+                        />
                     ) : (
                         <TagChip label={tag.color} color={tag.color} />
                     )}
@@ -155,7 +163,11 @@ export const TagPage = () => {
                 <TableCell align="right">
                     {isEdited ? (
                         <>
-                            <IconButton onClick={onClickSubmit} title="Save" size="large">
+                            <IconButton
+                                onClick={onClickSubmit}
+                                title="Save"
+                                size="large"
+                                disabled={!isValidHexColor(editing.color)}>
                                 <DoneIcon />
                             </IconButton>
                             <IconButton onClick={() => setEditing(emptyEdit)} title="Cancel" size="large">

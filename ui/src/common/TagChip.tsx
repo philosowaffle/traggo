@@ -5,6 +5,7 @@ import bestContrast from 'get-best-contrast-color';
 import {Theme} from '@mui/material';
 
 import makeStyles from '@mui/styles/makeStyles';
+import {isValidHexColor} from '../tag/color';
 
 const useStyles = makeStyles((theme: Theme) => ({
     chip: {
@@ -26,7 +27,7 @@ interface TagChipProps {
 
 export const TagChip: React.FC<TagChipProps> = ({color, label, onClick, focusable = false}) => {
     const classes = useStyles();
-    const textColor = bestContrast(color, ['#fff', '#000']);
+    const textColor = isValidHexColor(color) ? bestContrast(color, ['#fff', '#000']) : '#000';
     return (
         <Chip
             tabIndex={focusable ? 0 : -1}

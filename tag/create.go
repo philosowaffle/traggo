@@ -26,6 +26,10 @@ func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string
 	if err != nil {
 		return nil, err
 	}
+	color, err = normalizeColor(color)
+	if err != nil {
+		return nil, err
+	}
 
 	userID := auth.GetUser(ctx).ID
 	scope, err := profile.Resolve(ctx, r.DB)
