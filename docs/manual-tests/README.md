@@ -54,8 +54,8 @@ Things to know while testing:
 | [MT-008](./008-review-recent-time.md) | Review recent time | Read today, this week, and per-day totals and load older spans. | timespans | 2026-12-27 | pass |
 | [MT-009](./009-plan-time-on-the-calendar.md) | Plan time on the calendar | Browse calendar views, create a span from a slot, then edit and delete it. | timespans | 2026-12-27 | pass |
 | [MT-010](./010-adjust-time-on-the-calendar.md) | Adjust time on the calendar | Drag and resize spans and start and stop a timer from the calendar. | timespans | 2026-12-27 | pass |
-| [MT-011](./011-set-up-tags.md) | Set up tags | Create tags with colours from the tag page and the trackers tag selector. | tags | never | not_run |
-| [MT-012](./012-rename-or-recolor-a-tag.md) | Rename or recolor a tag | Rename and recolour a tag and see the change on spans and dashboards. | tags | never | not_run |
+| [MT-011](./011-set-up-tags.md) | Set up tags | Create tags with colours from the tag page and the trackers tag selector. | tags | 2026-12-29 | pass |
+| [MT-012](./012-rename-or-recolor-a-tag.md) | Rename or recolor a tag | Rename and recolour a tag and see the change on spans and dashboards. | tags | 2026-12-29 | pass |
 | [MT-013](./013-remove-an-unused-tag.md) | Remove an unused tag | Create an unreferenced tag, delete it, and confirm it is gone from suggestions. | tags | 2026-12-27 | pass |
 | [MT-014](./014-create-and-manage-dashboards.md) | Create and manage dashboards | Create a dashboard, find it in the sidebar, rename it, and delete it. | dashboards | 2026-12-27 | pass |
 | [MT-015](./015-chart-time-by-tag.md) | Chart time by tag | Add a dashboard entry with tags, a range, and an interval; preview and save it. | dashboards | 2026-12-27 | pass |

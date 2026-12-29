@@ -2,9 +2,9 @@
 id: MT-012
 title: Rename or recolor a tag
 area: tags
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-29
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 
