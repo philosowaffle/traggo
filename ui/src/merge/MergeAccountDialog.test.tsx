@@ -406,3 +406,50 @@ it('merges in admin mode with the source preset', async () => {
         unmount();
     }
 });
+
+it('keeps admin account labels shrunk when no account is selected', async () => {
+    stubOidc({enabled: false, passwordLogin: true});
+    const users = [
+        {id: 1, name: 'admin'},
+        {id: 2, name: 'alice'},
+        {id: 3, name: 'bob'},
+    ];
+    const {unmount} = mount({mode: 'admin', users});
+    try {
+        await waitFor(() => expect(dialog().textContent).toContain('Merge user account'));
+        const assertLabelsShrunkAndNotched = () => {
+            for (const id of ['merge-source-label', 'merge-target-label']) {
+                const label = dialog().querySelector<HTMLLabelElement>(`#${id}`);
+                expect(label).not.toBeNull();
+                expect(label?.getAttribute('data-shrink')).toBe('true');
+                const legend = label
+                    ?.closest('.MuiFormControl-root')
+                    ?.querySelector<HTMLElement>('.MuiOutlinedInput-notchedOutline legend');
+                expect(legend).not.toBeNull();
+                expect(window.getComputedStyle(legend as HTMLElement).maxWidth).toBe('100%');
+            }
+        };
+        assertLabelsShrunkAndNotched();
+        for (const name of ['Source account', 'Target account']) {
+            const select = selectByLabel(dialog(), name);
+            expect(select.value).toBe('');
+            const placeholder = Array.from(select.options).find((option) => option.value === '');
+            expect(placeholder?.textContent).toBe('Select an account');
+            expect(placeholder?.disabled).toBe(true);
+        }
+
+        await act(async () => {
+            selectValue(selectByLabel(dialog(), 'Source account'), '2');
+        });
+        assertLabelsShrunkAndNotched();
+        expect(selectByLabel(dialog(), 'Source account').value).toBe('2');
+
+        await act(async () => {
+            selectValue(selectByLabel(dialog(), 'Target account'), '3');
+        });
+        assertLabelsShrunkAndNotched();
+        expect(selectByLabel(dialog(), 'Target account').value).toBe('3');
+    } finally {
+        unmount();
+    }
+});
