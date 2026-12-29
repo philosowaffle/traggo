@@ -10,6 +10,13 @@ const accountMergeResultFields = gql`
         dashboards
         quickAddTagSets
         devicesRevoked
+        globalTags
+        globalDashboards
+        conflictingGlobalTagKeys
+        renamedGlobalDashboards {
+            from
+            to
+        }
         targetProfiles {
             id
             name

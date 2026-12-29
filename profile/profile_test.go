@@ -165,9 +165,9 @@ func TestMoveProfileTimeSpans(t *testing.T) {
 	r := ResolverForProfile{DB: db.DB}
 	ctx := fake.User(1)
 
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlysrc", UserID: 1, ProfileID: source.Profile.ID, Color: "#111", Description: "src"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: 1, ProfileID: source.Profile.ID, Color: "#111", Description: "src"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: 1, ProfileID: target.Profile.ID, Color: "#222", Description: "tgt"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlysrc", UserID: 1, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111", Description: "src"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: 1, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111", Description: "src"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: 1, ProfileID: test.IntPtr(target.Profile.ID), Color: "#222", Description: "tgt"}).Error)
 	source.TimeSpan("2024-01-01T10:00:00Z", "2024-01-01T11:00:00Z")
 	source.RunningTimeSpan("2024-01-01T12:00:00Z")
 

@@ -14,7 +14,7 @@ func Test_Stop_fail_notExisting(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(1)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.StopTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:35:00+02:00"))
@@ -38,7 +38,7 @@ func Test_Stop_fail_noPermission(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 3})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(3)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.StopTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:35:00+02:00"))
@@ -63,7 +63,7 @@ func Test_Stop_fail_alreadyFinished(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(2)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.StopTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:35:00+02:00"))
@@ -86,7 +86,7 @@ func Test_Stop(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(2)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.StopTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:35:00+02:00"))

@@ -51,15 +51,35 @@ export const removeEntry = (entries: TagSelectorEntry[], index: number): TagSele
     return entries.filter((_, i) => i !== index);
 };
 
+export const findDefinition = <T extends TagSelectorEntry['tag']>(tags: T[], key: string, profileId?: number): T | undefined => {
+    const profileMatch =
+        profileId === undefined
+            ? tags.find((tag) => tag.key === key && tag.profileId !== null && tag.profileId !== undefined)
+            : tags.find((tag) => tag.key === key && tag.profileId === profileId);
+    if (profileMatch) {
+        return profileMatch;
+    }
+    const globalMatch = tags.find((tag) => tag.key === key && tag.global);
+    if (!globalMatch) {
+        return undefined;
+    }
+    if (profileId === undefined) {
+        return globalMatch;
+    }
+    const override = globalMatch.overrides.find((item) => item.profileId === profileId);
+    if (override?.color) {
+        return {...globalMatch, color: override.color};
+    }
+    return globalMatch;
+};
+
 export const toTagSelectorEntry = (
     tags: Array<TagSelectorEntry['tag']>,
     entries: InputTag[],
     profileId?: number
 ): TagSelectorEntry[] => {
     return entries.map((timerTag): TagSelectorEntry => {
-        const definition =
-            tags.find((tag) => tag.key === timerTag.key && (profileId === undefined || tag.profileId === profileId)) ||
-            specialTag(timerTag.key, 'new', profileId);
+        const definition = findDefinition(tags, timerTag.key, profileId) || specialTag(timerTag.key, 'new', profileId);
         return {
             tag: definition,
             value: timerTag.value,
@@ -73,7 +93,11 @@ export const specialTag = (name: string, state: SpecialTagState, profileId?: num
         __typename: 'TagDefinition',
         color: 'gray',
         description: '',
-        profileId: profileId || 0,
+        profileId: profileId ?? null,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
         create: state === 'new',
         alreadyUsed: state === 'used',
         noValues: state === 'no_values',

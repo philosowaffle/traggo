@@ -25,14 +25,16 @@ func TestRanges(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, dashboards)
 
-	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard")
+	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard", nil)
 	require.NoError(t, err)
 	expectAdded := &gqlmodel.Dashboard{
-		ID:        1,
-		Name:      "cool dashboard",
-		ProfileID: 1,
-		Ranges:    []*gqlmodel.NamedDateRange{},
-		Items:     []*gqlmodel.DashboardEntry{},
+		ID:              1,
+		Name:            "cool dashboard",
+		ProfileID:       test.IntPtr(1),
+		Scope:           gqlmodel.DashboardScopeProfile,
+		ScopeProfileIds: []int{},
+		Ranges:          []*gqlmodel.NamedDateRange{},
+		Items:           []*gqlmodel.DashboardEntry{},
 	}
 	require.Equal(t, expectAdded, dashboard)
 
@@ -92,9 +94,11 @@ func TestRanges(t *testing.T) {
 	dashboards, err = resolver.Dashboards(user1)
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{{
-		ID:        1,
-		Name:      "cool dashboard",
-		ProfileID: 1,
+		ID:              1,
+		Name:            "cool dashboard",
+		ProfileID:       test.IntPtr(1),
+		Scope:           gqlmodel.DashboardScopeProfile,
+		ScopeProfileIds: []int{},
 		Ranges: []*gqlmodel.NamedDateRange{{
 			ID:       1,
 			Name:     "new range",
@@ -171,9 +175,11 @@ func TestRanges(t *testing.T) {
 	dashboards, err = resolver.Dashboards(user1)
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{{
-		ID:        1,
-		Name:      "cool dashboard",
-		ProfileID: 1,
+		ID:              1,
+		Name:            "cool dashboard",
+		ProfileID:       test.IntPtr(1),
+		Scope:           gqlmodel.DashboardScopeProfile,
+		ScopeProfileIds: []int{},
 		Ranges: []*gqlmodel.NamedDateRange{{
 			ID:       1,
 			Name:     "my range",

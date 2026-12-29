@@ -68,6 +68,10 @@ type MergeResult = {
     dashboards: number;
     quickAddTagSets: number;
     devicesRevoked: number;
+    globalTags: number;
+    globalDashboards: number;
+    conflictingGlobalTagKeys: string[];
+    renamedGlobalDashboards: Array<{from: string; to: string}>;
     targetProfiles: Array<{id: number; name: string; timeSpanCount: number}>;
     profiles: ProfileResult[];
 };
@@ -124,6 +128,10 @@ const baseResult = (variables: Record<string, unknown>): MergeResult => {
         dashboards: 1,
         quickAddTagSets: 1,
         devicesRevoked: 2,
+        globalTags: 1,
+        globalDashboards: 1,
+        conflictingGlobalTagKeys: ['shared'],
+        renamedGlobalDashboards: [{from: 'Global overview', to: 'Global overview (2)'}],
         targetProfiles: [{id: 1, name: 'Work', timeSpanCount: 5}],
         profiles: [],
     };
@@ -275,6 +283,9 @@ it('previews, re-runs the dry run on a mapping change, and merges after confirma
         ]);
         expect(dialog().textContent).toContain('3 time entries, 2 tags, 1 dashboards and 1 quick-add sets will move.');
         expect(dialog().textContent).toContain('2 devices/API tokens revoked; settings not kept.');
+        expect(dialog().textContent).toContain('1 global tag, 1 global dashboard');
+        expect(dialog().textContent).toContain('Conflicting global tag keys (destination definition kept): shared');
+        expect(dialog().textContent).toContain('Global dashboard renamed: Global overview → Global overview (2)');
         expect(selectByLabel(dialog(), 'Destination for Default').value).toBe('new');
         expect(inputByLabel(dialog(), 'New profile name for Default').value).toBe('alice');
         expect(inputByLabel(dialog(), 'New profile name for Work').value).toBe('alice - Work');

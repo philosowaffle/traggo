@@ -25,51 +25,57 @@ func TestDashboard(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, dashboards)
 
-	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard")
+	dashboard, err := resolver.CreateDashboard(user1, "cool dashboard", nil)
 	require.NoError(t, err)
 	expectAdded := &gqlmodel.Dashboard{
-		ID:        1,
-		Name:      "cool dashboard",
-		ProfileID: 1,
-		Ranges:    []*gqlmodel.NamedDateRange{},
-		Items:     []*gqlmodel.DashboardEntry{},
+		ID:              1,
+		Name:            "cool dashboard",
+		ProfileID:       test.IntPtr(1),
+		Scope:           gqlmodel.DashboardScopeProfile,
+		ScopeProfileIds: []int{},
+		Ranges:          []*gqlmodel.NamedDateRange{},
+		Items:           []*gqlmodel.DashboardEntry{},
 	}
 	require.Equal(t, expectAdded, dashboard)
 	dashboards, err = resolver.Dashboards(user1)
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{
 		{
-			ID:        1,
-			Name:      "cool dashboard",
-			ProfileID: 1,
-			Ranges:    []*gqlmodel.NamedDateRange{},
-			Items:     []*gqlmodel.DashboardEntry{},
+			ID:              1,
+			Name:            "cool dashboard",
+			ProfileID:       test.IntPtr(1),
+			Scope:           gqlmodel.DashboardScopeProfile,
+			ScopeProfileIds: []int{},
+			Ranges:          []*gqlmodel.NamedDateRange{},
+			Items:           []*gqlmodel.DashboardEntry{},
 		},
 	}, dashboards)
 	dashboards, err = resolver.Dashboards(user2)
 	require.NoError(t, err)
 	require.Empty(t, dashboards)
 
-	dashboard, err = resolver.UpdateDashboard(user2, 1, "kek")
+	dashboard, err = resolver.UpdateDashboard(user2, 1, "kek", nil)
 	require.EqualError(t, err, "dashboard does not exist")
 	require.Nil(t, dashboard)
 
-	dashboard, err = resolver.UpdateDashboard(user2, 55, "kek")
+	dashboard, err = resolver.UpdateDashboard(user2, 55, "kek", nil)
 	require.EqualError(t, err, "dashboard does not exist")
 	require.Nil(t, dashboard)
 
-	dashboard, err = resolver.UpdateDashboard(user1, 1, "kek")
+	dashboard, err = resolver.UpdateDashboard(user1, 1, "kek", nil)
 	require.NoError(t, err)
 
 	dashboards, err = resolver.Dashboards(user1)
 	require.NoError(t, err)
 	require.Equal(t, []*gqlmodel.Dashboard{
 		{
-			ID:        1,
-			Name:      "kek",
-			ProfileID: 1,
-			Ranges:    []*gqlmodel.NamedDateRange{},
-			Items:     []*gqlmodel.DashboardEntry{},
+			ID:              1,
+			Name:            "kek",
+			ProfileID:       test.IntPtr(1),
+			Scope:           gqlmodel.DashboardScopeProfile,
+			ScopeProfileIds: []int{},
+			Ranges:          []*gqlmodel.NamedDateRange{},
+			Items:           []*gqlmodel.DashboardEntry{},
 		},
 	}, dashboards)
 

@@ -227,3 +227,74 @@ it('blocks creating a tag with an invalid hex color', async () => {
         unmount();
     }
 });
+
+it('creates a global tag when the Global switch is on', async () => {
+    const variables: Array<Record<string, unknown>> = [];
+    const link = new ApolloLink(
+        (operation) =>
+            new Observable((observer) => {
+                if (operation.operationName === 'AddTag') {
+                    variables.push(operation.variables as Record<string, unknown>);
+                    const vars = operation.variables as {name: string; color: string; description?: string};
+                    observer.next({
+                        data: {
+                            createTag: {
+                                __typename: 'TagDefinition',
+                                key: vars.name,
+                                color: vars.color,
+                                description: vars.description || '',
+                                profileId: null,
+                                global: true,
+                                globalColor: vars.color,
+                                hidden: false,
+                                overrides: [],
+                            },
+                        },
+                    });
+                } else {
+                    observer.next({data: {}});
+                }
+                observer.complete();
+            })
+    );
+    const client = new ApolloClient({cache: new InMemoryCache(), link});
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    try {
+        act(() => {
+            root.render(
+                <StyledEngineProvider injectFirst>
+                    <ThemeProvider theme={createTheme()}>
+                        <ApolloProvider client={client}>
+                            <SnackbarProvider>
+                                <AddTagDialog open={true} initialName="shared" close={() => undefined} />
+                            </SnackbarProvider>
+                        </ApolloProvider>
+                    </ThemeProvider>
+                </StyledEngineProvider>
+            );
+        });
+        const globalSwitch = document.querySelector<HTMLInputElement>('input[aria-label="Global (all profiles)"]');
+        if (!globalSwitch) {
+            throw new Error('global switch not found');
+        }
+        await act(async () => {
+            globalSwitch.click();
+        });
+        const createButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+            (button) => button.textContent?.trim() === 'Create Tag'
+        );
+        if (!createButton) {
+            throw new Error('Create Tag button not found');
+        }
+        await act(async () => {
+            createButton.click();
+        });
+        await waitFor(() => expect(variables).toHaveLength(1));
+        expect(variables[0].global).toBe(true);
+    } finally {
+        act(() => root.unmount());
+        container.remove();
+    }
+});

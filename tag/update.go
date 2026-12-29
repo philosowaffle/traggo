@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/jinzhu/copier"
+	"github.com/jinzhu/gorm"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/database"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
@@ -20,15 +20,10 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 	if err != nil {
 		return nil, err
 	}
-	active, err := scope.RequireSingle()
+
+	tag, isGlobal, err := findTag(r.DB, userID, scope, key)
 	if err != nil {
 		return nil, err
-	}
-	profileID := active.ID
-
-	tag := model.TagDefinition{}
-	if r.DB.Where("user_id = ? AND profile_id = ?", userID, profileID).Where(database.QuoteIdent(r.DB, "key")+" = ?", key).Find(&tag).RecordNotFound() {
-		return nil, fmt.Errorf("tag with key '%s' does not exist", key)
 	}
 
 	desc := tag.Description
@@ -39,7 +34,6 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 		}
 		desc = normalized
 	}
-
 	if color != tag.Color {
 		normalized, err := normalizeColor(color)
 		if err != nil {
@@ -48,82 +42,196 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 		color = normalized
 	}
 
-	tx := r.DB.Begin()
+	oldKey := tag.Key
+	newValue := tag
+	newValue.Color = color
+	newValue.Description = desc
 
-	newValue := model.TagDefinition{
-		Key:         strings.ToLower(key),
-		Color:       color,
-		Description: desc,
-		UserID:      userID,
-		ProfileID:   profileID,
+	renameTo := ""
+	if newKey != nil {
+		candidate := strings.ToLower(*newKey)
+		if candidate != strings.ToLower(oldKey) {
+			if strings.Contains(*newKey, " ") {
+				return nil, fmt.Errorf("tag must not contain spaces")
+			}
+			renameTo = candidate
+			newValue.Key = candidate
+		}
 	}
 
-	if newKey != nil && *newKey != key {
-		if strings.Contains(*newKey, " ") {
-			tx.Rollback()
-			return nil, fmt.Errorf("tag must not contain spaces")
-		}
-		*newKey = strings.ToLower(*newKey)
-		newValue.Key = *newKey
-		timeSpansIdsOfProfile := tx.Model(new(model.TimeSpan)).
-			Select("id").
-			Where("user_id = ? AND profile_id = ?", userID, profileID).
-			SubQuery()
-
-		if err := tx.
-			Model(new(model.TimeSpanTag)).
-			Where("time_span_id in ?", timeSpansIdsOfProfile).
-			Where(database.QuoteIdent(tx, "key")+" = ?", key).
-			Updates(map[string]interface{}{"key": *newKey}).Error; err != nil {
-			tx.Rollback()
-			return nil, err
-		}
-		quickAddSetIdsOfProfile := tx.Model(new(model.QuickAddTagSet)).
-			Select("id").
-			Where("user_id = ? AND profile_id = ?", userID, profileID).
-			SubQuery()
-
-		if err := tx.
-			Model(new(model.QuickAddTagSetTag)).
-			Where("quick_add_tag_set_id in ?", quickAddSetIdsOfProfile).
-			Where(database.QuoteIdent(tx, "key")+" = ?", key).
-			Updates(map[string]interface{}{"key": *newKey}).Error; err != nil {
-			tx.Rollback()
-			return nil, err
-		}
-		usedInEntries, err := entriesUsingTag(tx, userID, profileID, key)
-		if err != nil {
-			tx.Rollback()
-			return nil, err
-		}
-
-		for _, entry := range usedInEntries {
-			tags := strings.Split(entry.Keys, ",")
-			for index, tagInEntry := range tags {
-				if tagInEntry == key {
-					tags[index] = *newKey
-				}
+	if isGlobal {
+		if renameTo != "" {
+			if _, found, err := findGlobalTag(r.DB, userID, renameTo); err != nil {
+				return nil, err
+			} else if found {
+				return nil, fmt.Errorf("tag with key '%s' does already exist", renameTo)
 			}
-			entry.Keys = strings.Join(tags, ",")
-			if err := tx.Save(&entry).Error; err != nil {
-				tx.Rollback()
+			profiles, err := profilesWithKey(r.DB, userID, renameTo)
+			if err != nil {
 				return nil, err
 			}
+			if len(profiles) > 0 {
+				return nil, fmt.Errorf("tag '%s' already exists in profiles: %s; use Make global instead", renameTo, strings.Join(profileNames(profiles), ", "))
+			}
+		}
+
+		tx := r.DB.Begin()
+		if tx.Error != nil {
+			return nil, tx.Error
+		}
+		fail := func(err error) (*gqlmodel.TagDefinition, error) {
+			tx.Rollback()
+			return nil, err
+		}
+
+		if renameTo != "" {
+			timeSpansOfUser := tx.Model(new(model.TimeSpan)).
+				Select("id").
+				Where("user_id = ?", userID).
+				SubQuery()
+			if err := tx.Model(new(model.TimeSpanTag)).
+				Where("time_span_id in ?", timeSpansOfUser).
+				Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+				Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+				return fail(err)
+			}
+
+			quickAddSetsOfUser := tx.Model(new(model.QuickAddTagSet)).
+				Select("id").
+				Where("user_id = ?", userID).
+				SubQuery()
+			if err := tx.Model(new(model.QuickAddTagSetTag)).
+				Where("quick_add_tag_set_id in ?", quickAddSetsOfUser).
+				Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+				Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+				return fail(err)
+			}
+
+			usedInEntries, err := entriesUsingTag(tx, userID, 0, dashboardsOfUser, oldKey)
+			if err != nil {
+				return fail(err)
+			}
+			if err := renameEntryKeys(tx, usedInEntries, oldKey, renameTo); err != nil {
+				return fail(err)
+			}
+
+			if err := tx.Model(new(model.TagProfileOverride)).
+				Where("user_id = ?", userID).
+				Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+				Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+				return fail(err)
+			}
+		}
+
+		if err := tx.Model(new(model.TagDefinition)).
+			Where("user_id = ? AND profile_id IS NULL", userID).
+			Where(lowerKeyExpr(tx)+" = ?", strings.ToLower(oldKey)).
+			Updates(map[string]interface{}{
+				"key":         newValue.Key,
+				"color":       color,
+				"description": desc,
+			}).Error; err != nil {
+			return fail(err)
+		}
+		if err := tx.Commit().Error; err != nil {
+			return nil, err
+		}
+
+		overrides, err := loadOverridesForKey(r.DB, userID, newValue.Key)
+		if err != nil {
+			return nil, err
+		}
+		return toExternal(newValue, overrides, activeProfileID(scope)), nil
+	}
+
+	active := scope.Single
+	profileID := active.ID
+	if renameTo != "" {
+		if _, found, err := findGlobalTag(r.DB, userID, renameTo); err != nil {
+			return nil, err
+		} else if found {
+			return nil, fmt.Errorf("tag '%s' already exists as a global tag", renameTo)
 		}
 	}
 
-	if err := tx.Model(new(model.TagDefinition)).Where("user_id = ? AND profile_id = ?", userID, profileID).Where(database.QuoteIdent(tx, "key")+" = ?", key).Updates(map[string]interface{}{
-		"key":         newValue.Key,
-		"color":       color,
-		"description": desc,
-	}).Error; err != nil {
+	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	fail := func(err error) (*gqlmodel.TagDefinition, error) {
 		tx.Rollback()
 		return nil, err
 	}
 
-	update := tx.Commit()
+	if renameTo != "" {
+		timeSpansIdsOfProfile := tx.Model(new(model.TimeSpan)).
+			Select("id").
+			Where("user_id = ? AND profile_id = ?", userID, profileID).
+			SubQuery()
+		if err := tx.Model(new(model.TimeSpanTag)).
+			Where("time_span_id in ?", timeSpansIdsOfProfile).
+			Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+			Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+			return fail(err)
+		}
 
-	gqlTag := &gqlmodel.TagDefinition{}
-	copier.Copy(gqlTag, &newValue)
-	return gqlTag, update.Error
+		quickAddSetIdsOfProfile := tx.Model(new(model.QuickAddTagSet)).
+			Select("id").
+			Where("user_id = ? AND profile_id = ?", userID, profileID).
+			SubQuery()
+		if err := tx.Model(new(model.QuickAddTagSetTag)).
+			Where("quick_add_tag_set_id in ?", quickAddSetIdsOfProfile).
+			Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+			Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+			return fail(err)
+		}
+
+		usedInEntries, err := entriesUsingTag(tx, userID, profileID, dashboardsOfProfile, oldKey)
+		if err != nil {
+			return fail(err)
+		}
+		if err := renameEntryKeys(tx, usedInEntries, oldKey, renameTo); err != nil {
+			return fail(err)
+		}
+	}
+
+	if err := tx.Model(new(model.TagDefinition)).
+		Where("user_id = ? AND profile_id = ?", userID, profileID).
+		Where(lowerKeyExpr(tx)+" = ?", strings.ToLower(oldKey)).
+		Updates(map[string]interface{}{
+			"key":         newValue.Key,
+			"color":       color,
+			"description": desc,
+		}).Error; err != nil {
+		return fail(err)
+	}
+	if err := tx.Commit().Error; err != nil {
+		return nil, err
+	}
+
+	newValue.UserID = userID
+	newValue.ProfileID = &profileID
+	newValue.Usages = 0
+	return toExternal(newValue, nil, &profileID), nil
+}
+
+func renameEntryKeys(tx *gorm.DB, entries []model.DashboardEntry, oldKey string, newKey string) error {
+	for _, entry := range entries {
+		tags := strings.Split(entry.Keys, ",")
+		changed := false
+		for index, tagInEntry := range tags {
+			if tagInEntry == oldKey {
+				tags[index] = newKey
+				changed = true
+			}
+		}
+		if !changed {
+			continue
+		}
+		entry.Keys = strings.Join(tags, ",")
+		if err := tx.Save(&entry).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }

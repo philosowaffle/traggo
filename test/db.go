@@ -73,9 +73,10 @@ func (d *UserWithDatabase) NewDevice(id int, rawToken string, name string) model
 
 // NewTagDefinition creates a tag definition.
 func (d *UserWithDatabase) NewTagDefinition(key string) model.TagDefinition {
+	profileID := d.Profile.ID
 	tagDefinition := model.TagDefinition{
 		UserID:    d.User.ID,
-		ProfileID: d.Profile.ID,
+		ProfileID: &profileID,
 		Key:       key,
 	}
 	d.Create(&tagDefinition)
@@ -152,9 +153,10 @@ func (d *UserWithDatabase) RunningTimeSpan(from string) *TimeSpanWithDatabase {
 
 // Dashboard adds a dashboard.
 func (d *UserWithDatabase) Dashboard(name string) *DashboardWithDatabase {
+	profileID := d.Profile.ID
 	dashboard := model.Dashboard{
 		UserID:    d.User.ID,
-		ProfileID: d.Profile.ID,
+		ProfileID: &profileID,
 		Name:      name,
 	}
 
@@ -338,4 +340,9 @@ type DashboardWithDatabase struct {
 	Dashboard model.Dashboard
 	t         assert.TestingT
 	*gorm.DB
+}
+
+// IntPtr returns a pointer to v.
+func IntPtr(v int) *int {
+	return &v
 }

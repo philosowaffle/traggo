@@ -14,8 +14,8 @@ export const Stats = gql`
     }
 `;
 export const Stats2 = gql`
-    query Stats2($now: Time!, $stats: InputStatsSelection!) {
-        stats: stats2(now: $now, stats: $stats) {
+    query Stats2($now: Time!, $stats: InputStatsSelection!, $dashboardId: Int) {
+        stats: stats2(now: $now, stats: $stats, dashboardId: $dashboardId) {
             start
             end
             entries {

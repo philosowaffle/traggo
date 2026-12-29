@@ -45,37 +45,37 @@ func main() {
 	db.Create(&model.TagDefinition{
 		Key:       "type",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
 		Key:       "issue",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
 		Key:       "meeting",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
 		Key:       "with",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
 		Key:       "misc",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	db.Create(&model.TagDefinition{
 		Key:       "proj",
 		UserID:    uID,
-		ProfileID: pID,
+		ProfileID: &pID,
 		Color:     "#fff",
 	})
 	log.Info().Msg("... Done")

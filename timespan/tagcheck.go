@@ -20,7 +20,10 @@ func TagsExist(db *gorm.DB, profileID int, tags []model.TimeSpanTag) error {
 		}
 
 		if _, ok := knownKeys[tag.Key]; !ok {
-			if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).Where("profile_id = ?", profileID).Find(new(model.TagDefinition)).RecordNotFound() {
+			if db.Where(database.QuoteIdent(db, "key")+" = ?", tag.Key).
+				Where("user_id = (SELECT user_id FROM profiles WHERE id = ?)", profileID).
+				Where("(profile_id = ? OR profile_id IS NULL)", profileID).
+				Find(new(model.TagDefinition)).RecordNotFound() {
 				return fmt.Errorf("tag '%s' does not exist", tag.Key)
 			}
 			knownKeys[tag.Key] = struct{}{}

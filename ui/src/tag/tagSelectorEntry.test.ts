@@ -1,4 +1,12 @@
-import {addValues, removeEntry, replaceEntryValue, TagSelectorEntry, validateTagValue} from './tagSelectorEntry';
+import {
+    addValues,
+    findDefinition,
+    removeEntry,
+    replaceEntryValue,
+    TagSelectorEntry,
+    toTagSelectorEntry,
+    validateTagValue,
+} from './tagSelectorEntry';
 import {QueryResult} from '@apollo/client';
 import {TagsQuery} from '../gql/__generated__';
 
@@ -8,6 +16,10 @@ const tag = (key: string): TagSelectorEntry['tag'] => ({
     color: 'red',
     description: '',
     profileId: 1,
+    global: false,
+    globalColor: null,
+    hidden: false,
+    overrides: [],
 });
 
 const entries = (): TagSelectorEntry[] => [
@@ -15,6 +27,41 @@ const entries = (): TagSelectorEntry[] => [
     {tag: tag('b'), value: '2'},
     {tag: tag('c'), value: '3'},
 ];
+
+describe('findDefinition', () => {
+    const globalTag = (key: string, color: string, overrides: TagSelectorEntry['tag']['overrides'] = []) => ({
+        __typename: 'TagDefinition' as const,
+        key,
+        color,
+        description: '',
+        profileId: null,
+        global: true,
+        globalColor: color,
+        hidden: false,
+        overrides,
+    });
+
+    it('prefers a profile match over a global tag', () => {
+        const tags = [globalTag('shared', '#111'), {...tag('shared'), color: 'red'}];
+        expect(findDefinition(tags, 'shared', 1)?.color).toBe('red');
+    });
+
+    it('falls back to the global tag and applies the profile override color', () => {
+        const tags = [
+            globalTag('shared', '#111', [{profileId: 2, color: '#222', hidden: false, __typename: 'TagProfileOverride'}]),
+        ];
+        expect(findDefinition(tags, 'shared', 1)?.color).toBe('#111');
+        expect(findDefinition(tags, 'shared', 2)?.color).toBe('#222');
+        expect(findDefinition(tags, 'missing', 1)).toBeUndefined();
+    });
+
+    it('uses the global color without an active profile', () => {
+        const tags = [globalTag('shared', '#111')];
+        const selectorEntries = toTagSelectorEntry(tags, [{key: 'shared', value: 'v'}]);
+        expect(selectorEntries[0].tag.global).toBe(true);
+        expect(selectorEntries[0].tag.color).toBe('#111');
+    });
+});
 
 describe('validateTagValue', () => {
     it.each([
@@ -88,6 +135,10 @@ const tagsResult = (keys: string[]): QueryResult<TagsQuery, {}> =>
                 description: '',
                 profileId: 1,
                 usages: 0,
+                global: false,
+                globalColor: null,
+                hidden: false,
+                overrides: [],
             })),
         },
     }) as unknown as QueryResult<TagsQuery, {}>;

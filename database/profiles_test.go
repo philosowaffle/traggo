@@ -1,6 +1,7 @@
 package database
 
 import (
+	"path/filepath"
 	"testing"
 
 	"github.com/philosowaffle/traggo/model"
@@ -8,10 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestMigrateProfiles_BackfillsAllDataIntoDefault(t *testing.T) {
+func TestMigrateProfiles_BackfillsLegacyNullRowsOnce(t *testing.T) {
 	db, err := New("sqlite3", ":memory:")
 	require.NoError(t, err)
 	defer db.Close()
+	// Simulate a database created before the one-shot marker existed.
+	require.NoError(t, db.Exec("DELETE FROM schema_markers").Error)
 
 	require.NoError(t, db.Create(&model.User{ID: 1, Name: "a"}).Error)
 	require.NoError(t, db.Create(&model.User{ID: 2, Name: "b"}).Error)
@@ -43,10 +46,45 @@ func TestMigrateProfiles_BackfillsAllDataIntoDefault(t *testing.T) {
 	checkProfile("quick_add_tag_sets", 1, profiles[0].ID)
 	checkProfile("time_spans", 2, profiles[1].ID)
 
+	// After the one-shot backfill, NULL tag/dashboard rows are global and survive.
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "global", UserID: 1, Color: "#fff", CreateGlobal: true}).Error)
+	require.NoError(t, db.Create(&model.Dashboard{UserID: 1, Name: "global dash", GlobalScope: model.DashboardScopeAll}).Error)
 	require.NoError(t, migrateProfiles(db))
+
+	var tagProfileID *int
+	require.NoError(t, db.Raw("SELECT profile_id FROM tag_definitions WHERE key = ?", "global").Row().Scan(&tagProfileID))
+	assert.Nil(t, tagProfileID)
+	var dashProfileID *int
+	require.NoError(t, db.Raw("SELECT profile_id FROM dashboards WHERE name = ?", "global dash").Row().Scan(&dashProfileID))
+	assert.Nil(t, dashProfileID)
+
 	var again []model.Profile
 	require.NoError(t, db.Order("id asc").Find(&again).Error)
 	assert.Equal(t, profiles, again)
+}
+
+func TestMigrateProfiles_GlobalRowsSurviveRestart(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "traggo.db")
+	db, err := New("sqlite3", path)
+	require.NoError(t, err)
+	require.NoError(t, db.Create(&model.User{ID: 1, Name: "a"}).Error)
+	_, err = EnsureDefaultProfile(db, 1)
+	require.NoError(t, err)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "global", UserID: 1, Color: "#fff", CreateGlobal: true}).Error)
+	require.NoError(t, db.Create(&model.Dashboard{UserID: 1, Name: "global dash", GlobalScope: model.DashboardScopeAll}).Error)
+	require.NoError(t, db.Close())
+
+	reopened, err := New("sqlite3", path)
+	require.NoError(t, err)
+	defer reopened.Close()
+	require.NoError(t, migrateProfiles(reopened))
+
+	var tagProfileID *int
+	require.NoError(t, reopened.Raw("SELECT profile_id FROM tag_definitions WHERE key = ?", "global").Row().Scan(&tagProfileID))
+	assert.Nil(t, tagProfileID)
+	var dashProfileID *int
+	require.NoError(t, reopened.Raw("SELECT profile_id FROM dashboards WHERE name = ?", "global dash").Row().Scan(&dashProfileID))
+	assert.Nil(t, dashProfileID)
 }
 
 func TestMigrateProfiles_ReturnsError(t *testing.T) {

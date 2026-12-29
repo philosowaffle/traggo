@@ -10,6 +10,8 @@ import {handleError} from '../utils/errors';
 import * as gqlDashboard from '../gql/dashboard';
 import {CreateDashboardMutation, CreateDashboardMutationVariables} from '../gql/__generated__';
 import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
+import {useProfile} from '../provider/profile';
+import {initialDashboardScope, ScopeSelector, toInputDashboardScope} from './ScopeSelector';
 
 interface AddTagDialogProps {
     open: boolean;
@@ -17,7 +19,10 @@ interface AddTagDialogProps {
 }
 
 export const AddDashboardDialog: React.FC<AddTagDialogProps> = ({close, open}) => {
+    const {active, profiles} = useProfile();
+    const activeProfileId = typeof active === 'number' ? active : undefined;
     const [name, setName] = React.useState('');
+    const [scopeValue, setScopeValue] = React.useState(initialDashboardScope(activeProfileId));
     const {enqueueSnackbar} = useSnackbar();
 
     const [addUser] = useMutation<CreateDashboardMutation, CreateDashboardMutationVariables>(gqlDashboard.CreateDashboard, {
@@ -25,7 +30,7 @@ export const AddDashboardDialog: React.FC<AddTagDialogProps> = ({close, open}) =
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        addUser({variables: {name}})
+        addUser({variables: {name, scope: toInputDashboardScope(scopeValue)}})
             .then(() => {
                 enqueueSnackbar('Dashboard created', {variant: 'success'});
                 close();
@@ -47,6 +52,12 @@ export const AddDashboardDialog: React.FC<AddTagDialogProps> = ({close, open}) =
                         fullWidth
                         value={name}
                         onChange={(e) => setName(e.target.value)}
+                    />
+                    <ScopeSelector
+                        value={scopeValue}
+                        onChange={setScopeValue}
+                        profiles={profiles}
+                        activeProfileId={activeProfileId}
                     />
                 </DialogContent>
                 <DialogActions>

@@ -17,17 +17,37 @@ type DashboardRange struct {
 
 // Dashboard a dashboard
 type Dashboard struct {
-	ID        int `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
-	UserID    int `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`
-	ProfileID int `gorm:"type:int REFERENCES profiles(id) ON DELETE CASCADE"`
-	Name      string
-	Entries   []DashboardEntry
-	Ranges    []DashboardRange
+	ID          int  `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
+	UserID      int  `gorm:"type:int REFERENCES users(id) ON DELETE CASCADE"`
+	ProfileID   *int `gorm:"type:int REFERENCES profiles(id) ON DELETE CASCADE"`
+	GlobalScope string
+	Name        string
+	Entries     []DashboardEntry
+	Ranges      []DashboardRange
+	Profiles    []DashboardProfile
 }
 
-// BeforeCreate rejects dashboards without a profile.
+// Dashboard scope values for global dashboards.
+const (
+	DashboardScopeAll    = "all"
+	DashboardScopeChosen = "chosen"
+)
+
+// DashboardProfile is one chosen profile of a global dashboard.
+type DashboardProfile struct {
+	DashboardID int `gorm:"type:int REFERENCES dashboards(id) ON DELETE CASCADE;unique_index:idx_dashboard_profile"`
+	ProfileID   int `gorm:"type:int REFERENCES profiles(id) ON DELETE CASCADE;unique_index:idx_dashboard_profile"`
+}
+
+// BeforeCreate rejects dashboards with an inconsistent profile/scope combination.
 func (d *Dashboard) BeforeCreate() error {
-	if d.ProfileID == 0 {
+	if d.ProfileID != nil {
+		if *d.ProfileID == 0 || d.GlobalScope != "" {
+			return errProfileRequired
+		}
+		return nil
+	}
+	if d.GlobalScope != DashboardScopeAll && d.GlobalScope != DashboardScopeChosen {
 		return errProfileRequired
 	}
 	return nil

@@ -35,7 +35,7 @@ func TestMergeUsers_NonAdminRejected(t *testing.T) {
 	source := db.User(3)
 	sourceProfile, err := ensureProfile(db, source.User.ID)
 	require.NoError(t, err)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: sourceProfile.ID, Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: test.IntPtr(sourceProfile.ID), Color: "#111"}).Error)
 	require.NoError(t, db.Create(&model.TimeSpan{UserID: source.User.ID, ProfileID: sourceProfile.ID, StartUTC: test.Time("2024-01-01T10:00:00Z")}).Error)
 
 	r := ResolverForMerge{DB: db.DB}
@@ -61,7 +61,7 @@ func TestMergeUsers_AdminCanMergeIntoOwnAccount(t *testing.T) {
 	other := db.User(3)
 	sourceProfile, err := ensureProfile(db, source.ID)
 	require.NoError(t, err)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.ID, ProfileID: sourceProfile.ID, Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.ID, ProfileID: test.IntPtr(sourceProfile.ID), Color: "#111"}).Error)
 	require.NoError(t, db.Create(&model.TimeSpan{UserID: source.ID, ProfileID: sourceProfile.ID, StartUTC: test.Time("2024-01-01T10:00:00Z")}).Error)
 
 	r := ResolverForMerge{DB: db.DB}

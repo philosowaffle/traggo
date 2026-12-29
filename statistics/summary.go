@@ -14,21 +14,40 @@ import (
 	"github.com/philosowaffle/traggo/profile"
 )
 
+func validateRanges(ranges []*gqlmodel.Range) error {
+	if len(ranges) == 0 {
+		return errors.New("ranges may not be empty")
+	}
+	for _, r := range ranges {
+		if r.Start.Time().After(r.End.Time()) {
+			return fmt.Errorf("range start must be before range end")
+		}
+	}
+	return nil
+}
+
 // Stats groups the time spans by tag key.
 func (r *ResolverForStatistics) Stats(ctx context.Context, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) ([]*gqlmodel.RangedStatisticsEntries, error) {
-	if len(ranges) == 0 {
-		return nil, errors.New("ranges may not be empty")
+	if err := validateRanges(ranges); err != nil {
+		return nil, err
 	}
 	scope, err := profile.Resolve(ctx, r.DB)
 	if err != nil {
 		return nil, err
 	}
+	return r.statsForProfiles(ctx, scope.IDs, ranges, tags, excludeTags, requireTags)
+}
+
+func (r *ResolverForStatistics) statsForProfiles(ctx context.Context, profileIDs []int, ranges []*gqlmodel.Range, tags []string, excludeTags []*gqlmodel.InputTimeSpanTag, requireTags []*gqlmodel.InputTimeSpanTag) ([]*gqlmodel.RangedStatisticsEntries, error) {
+	if err := validateRanges(ranges); err != nil {
+		return nil, err
+	}
+	if len(profileIDs) == 0 {
+		return fillEmptyRanges(ranges, nil), nil
+	}
 	var variables []interface{}
 	var rangesStrs []string
 	for _, r := range ranges {
-		if r.Start.Time().After(r.End.Time()) {
-			return nil, fmt.Errorf("range start must be before range end")
-		}
 		rangesStrs = append(rangesStrs, "(?, ?)")
 		variables = append(variables, r.Start.OmitTimeZone(), r.End.OmitTimeZone())
 	}
@@ -73,7 +92,7 @@ GROUP BY query_start,
          key,
          string_value;
 `, queryRanges, queryRequire, queryExclude)
-	variables = append(variables, tags, auth.GetUser(ctx).ID, scope.IDs)
+	variables = append(variables, tags, auth.GetUser(ctx).ID, profileIDs)
 
 	var entries []statReturn
 	r.DB.Raw(query, variables...).Scan(&entries)

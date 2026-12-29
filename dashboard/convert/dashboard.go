@@ -1,6 +1,8 @@
 package convert
 
 import (
+	"sort"
+
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 )
@@ -28,11 +30,26 @@ func ToExternalDashboard(dashboard model.Dashboard) (*gqlmodel.Dashboard, error)
 	if err != nil {
 		return nil, err
 	}
+	scope := gqlmodel.DashboardScopeProfile
+	scopeProfileIds := []int{}
+	if dashboard.ProfileID == nil {
+		if dashboard.GlobalScope == model.DashboardScopeChosen {
+			scope = gqlmodel.DashboardScopeChosenProfiles
+			for _, p := range dashboard.Profiles {
+				scopeProfileIds = append(scopeProfileIds, p.ProfileID)
+			}
+			sort.Ints(scopeProfileIds)
+		} else {
+			scope = gqlmodel.DashboardScopeAllProfiles
+		}
+	}
 	return &gqlmodel.Dashboard{
-		ID:        dashboard.ID,
-		Name:      dashboard.Name,
-		Items:     entries,
-		Ranges:    ranges,
-		ProfileID: dashboard.ProfileID,
+		ID:              dashboard.ID,
+		Name:            dashboard.Name,
+		Items:           entries,
+		Ranges:          ranges,
+		ProfileID:       dashboard.ProfileID,
+		Scope:           scope,
+		ScopeProfileIds: scopeProfileIds,
 	}, nil
 }

@@ -23,6 +23,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func intPtr(v int) *int { return &v }
+
 func TestSmoke_Postgres(t *testing.T) {
 	dsn := os.Getenv("TRAGGO_TEST_POSTGRES_DSN")
 	if dsn == "" {
@@ -84,10 +86,10 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	ctx := fake.User(login.User.ID)
 
 	tagResolver := tag.ResolverForTag{DB: db}
-	createdTag, err := tagResolver.CreateTag(ctx, "project", "#fff", nil)
+	createdTag, err := tagResolver.CreateTag(ctx, "project", "#fff", nil, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "project", createdTag.Key)
-	_, err = tagResolver.CreateTag(ctx, "project", "#fff", nil)
+	_, err = tagResolver.CreateTag(ctx, "project", "#fff", nil, nil)
 	require.EqualError(t, err, "tag with key 'project' does already exist")
 
 	suggestions, err := tagResolver.SuggestTag(ctx, "pro")
@@ -143,7 +145,7 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.NoError(t, err)
 	require.Empty(t, quickAddSets)
 
-	dashboard := model.Dashboard{UserID: login.User.ID, ProfileID: defaultProfile.ID, Name: "smoke dashboard"}
+	dashboard := model.Dashboard{UserID: login.User.ID, ProfileID: intPtr(defaultProfile.ID), Name: "smoke dashboard"}
 	require.NoError(t, db.Create(&dashboard).Error)
 	entry := model.DashboardEntry{DashboardID: dashboard.ID, Title: "smoke entry", Keys: "project"}
 	require.NoError(t, db.Create(&entry).Error)
@@ -159,7 +161,7 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.NoError(t, db.Where("id = ?", entry.ID).Find(&entry).Error)
 	assert.Equal(t, "proj", entry.Keys)
 
-	_, err = tagResolver.CreateTag(ctx, "other", "#111", nil)
+	_, err = tagResolver.CreateTag(ctx, "other", "#111", nil, nil)
 	require.NoError(t, err)
 
 	allTags, err := tagResolver.Tags(ctx)
@@ -201,14 +203,14 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	sourceProfile, err := database.EnsureDefaultProfile(db, sourceUser.ID)
 	require.NoError(t, err)
 	require.NoError(t, db.Create(&model.TagDefinition{
-		Key: "merge-tag", UserID: sourceUser.ID, ProfileID: sourceProfile.ID, Color: "#123", Description: "merge",
+		Key: "merge-tag", UserID: sourceUser.ID, ProfileID: intPtr(sourceProfile.ID), Color: "#123", Description: "merge",
 	}).Error)
 	require.NoError(t, db.Create(&model.TimeSpan{
 		UserID: sourceUser.ID, ProfileID: sourceProfile.ID,
 		StartUTC: time.Date(2024, 1, 3, 10, 0, 0, 0, time.UTC), Note: "merge span",
 	}).Error)
 	require.NoError(t, db.Create(&model.Dashboard{
-		UserID: sourceUser.ID, ProfileID: sourceProfile.ID, Name: "merge dashboard",
+		UserID: sourceUser.ID, ProfileID: intPtr(sourceProfile.ID), Name: "merge dashboard",
 	}).Error)
 	mergeResolver := merge.ResolverForMerge{DB: db}
 	mergeResult, err := mergeResolver.MergeUsers(fake.UserWithPerm(login.User.ID, true), sourceUser.ID, login.User.ID, nil, false)

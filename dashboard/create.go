@@ -12,26 +12,53 @@ import (
 )
 
 // CreateDashboard creates a dashboard.
-func (r *ResolverForDashboard) CreateDashboard(ctx context.Context, name string) (*gqlmodel.Dashboard, error) {
+func (r *ResolverForDashboard) CreateDashboard(ctx context.Context, name string, in *gqlmodel.InputDashboardScope) (*gqlmodel.Dashboard, error) {
 	userID := auth.GetUser(ctx).ID
 	scope, err := profile.Resolve(ctx, r.DB)
 	if err != nil {
 		return nil, err
 	}
-	active, err := scope.RequireSingle()
-	if err != nil {
+
+	var spec dashboardScopeSpec
+	if in == nil {
+		active, err := scope.RequireSingle()
+		if err != nil {
+			return nil, err
+		}
+		id := active.ID
+		spec = dashboardScopeSpec{profileID: &id}
+	} else {
+		spec, err = resolveDashboardScope(r.DB, userID, scope.Single, in)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	fail := func(err error) (*gqlmodel.Dashboard, error) {
+		tx.Rollback()
 		return nil, err
 	}
+
 	dashboard := model.Dashboard{
-		UserID:    userID,
-		ProfileID: active.ID,
-		Name:      name,
+		UserID:      userID,
+		Name:        name,
+		ProfileID:   spec.profileID,
+		GlobalScope: spec.globalScope,
+	}
+	if err := tx.Create(&dashboard).Error; err != nil {
+		return fail(err)
+	}
+	if err := applyDashboardScopeRows(tx, dashboard.ID, spec); err != nil {
+		return fail(err)
+	}
+	if err := tx.Commit().Error; err != nil {
+		return nil, err
 	}
 
-	create := r.DB.Create(&dashboard)
-	if create.Error != nil {
-		return &gqlmodel.Dashboard{}, create.Error
-	}
-
+	applyScopeToDashboard(&dashboard, spec)
 	return convert.ToExternalDashboard(dashboard)
 }

@@ -4,6 +4,9 @@ import {useQuery, QueryResult} from '@apollo/client';
 import {TagSelectorEntry, specialTag} from './tagSelectorEntry';
 import {profileHeaders} from '../provider/profileHeader';
 
+export const isTagAvailable = (tag: {profileId?: number | null; global: boolean; hidden: boolean}, profileId?: number): boolean =>
+    !tag.hidden && (profileId === undefined || tag.profileId === profileId || tag.global);
+
 export const useSuggest = (
     tagResult: QueryResult<TagsQuery, {}>,
     inputValue: string,
@@ -17,7 +20,7 @@ export const useSuggest = (
     const tagKey = tagKeySomeCase.toLowerCase();
 
     const exactMatch = ((tagResult.data && tagResult.data.tags) || []).find(
-        (tag) => tag.key === tagKey && (profileId === undefined || tag.profileId === profileId)
+        (tag) => tag.key === tagKey && isTagAvailable(tag, profileId)
     );
 
     const valueResult = useQuery<SuggestTagValueQuery, SuggestTagValueQueryVariables>(gqlTags.SuggestTagValue, {
@@ -51,7 +54,7 @@ const suggestTag = (
     }
 
     let availableTags = (tagResult.data.tags || [])
-        .filter((tag) => profileId === undefined || tag.profileId === profileId)
+        .filter((tag) => isTagAvailable(tag, profileId))
         .filter((tag) => allowDuplicateKeys || usedTags.indexOf(tag.key) === -1)
         .filter((tag) => tag.key.indexOf(tagKey) === 0);
 
