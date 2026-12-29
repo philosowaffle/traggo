@@ -1,4 +1,17 @@
 # Changelog
+## [Unreleased]
+
+### Features
+- **timer:** show active timer in tab title and page header (FOUND-160) (#77)
+- **tags:** allow exact hex colors on tag create and edit (FOUND-167) (#76)
+
+
+## [0.22.1] - 2026-12-29
+
+### Bug Fixes
+- **ui:** keep merge account select labels readable when empty (FOUND-209) (#75)
+
+
 ## [0.22.0] - 2026-12-28
 
 ### Features
