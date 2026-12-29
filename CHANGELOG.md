@@ -1,4 +1,10 @@
 # Changelog
+## [0.24.0] - 2026-12-29
+
+### Features
+- **profiles:** global tags and global dashboards (FOUND-202) (#79)
+
+
 ## [0.23.0] - 2026-12-29
 
 ### Features
