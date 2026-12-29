@@ -24,3 +24,12 @@ Stage 3 of traggo#66 lets a user bring an existing Traggo account into a profile
 - The boundary between stages stays in one place: stage 2 (global tags/dashboards) and stage 4 (tag copy, pinned quick starts) can reuse the merge transaction and conflict rules.
 - The source username is freed only when the source user row is deleted at the end of the transaction; an in-flight Postgres/MySQL request writing for the source between the recheck and the delete is an accepted tiny risk (SQLite serialises on one connection).
 - `merge` depends on `auth`, `database`, `device`, `model`, `user/password` and the generated GraphQL models; the root resolver embeds `merge.ResolverForMerge` alongside the other domain resolvers and passes it the shared login limiter and the password-login-disabled flag.
+
+## Amendment (2026-12-29, FOUND-208)
+
+Account merge is now admin-only. The self-serve `mergeAccount` mutation was removed, leaving `mergeUsers` as the only merge entry point; the resolver additionally re-checks `actor.Admin` as defense in depth. The following original statements are superseded:
+
+- The dry-run wording at the top naming `mergeAccount` alongside `mergeUsers` — only `mergeUsers` remains.
+- The **Authorization** bullet — there is no self-serve username/password path, no shared `LoginLimiter` use, and no password-login-disabled check in the merge resolver. `mergeUsers` requires `ADMIN` and still rejects using the signed-in admin's own account as the source.
+- The consequence about `merge` depending on `device` and `user/password` and the root resolver passing the login limiter and password-login-disabled flag to `ResolverForMerge` — the merge package no longer depends on `device` or `user/password`, and `ResolverForMerge` holds only the database.
+- External clients calling `mergeAccount` now get a GraphQL schema validation error; this is an accepted breaking change.

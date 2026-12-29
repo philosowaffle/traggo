@@ -38,15 +38,6 @@ const accountMergeResultFields = gql`
     }
 `;
 
-export const MergeAccount = gql`
-    mutation MergeAccount($username: String!, $pass: String!, $mappings: [InputProfileMergeMapping!]!, $dryRun: Boolean!) {
-        mergeAccount(username: $username, pass: $pass, mappings: $mappings, dryRun: $dryRun) {
-            ...AccountMergeResultFields
-        }
-    }
-    ${accountMergeResultFields}
-`;
-
 export const MergeUsers = gql`
     mutation MergeUsers($sourceId: Int!, $targetId: Int!, $mappings: [InputProfileMergeMapping!]!, $dryRun: Boolean!) {
         mergeUsers(sourceId: $sourceId, targetId: $targetId, mappings: $mappings, dryRun: $dryRun) {

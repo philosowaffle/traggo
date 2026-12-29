@@ -16,8 +16,6 @@ import * as gqlMerge from '../gql/merge';
 import {
     AccountMergeResultFieldsFragment,
     InputProfileMergeMapping,
-    MergeAccountMutation,
-    MergeAccountMutationVariables,
     MergeUsersMutation,
     MergeUsersMutationVariables,
 } from '../gql/__generated__';
@@ -32,10 +30,9 @@ export interface MergeUserOption {
 
 interface MergeAccountDialogProps {
     open: boolean;
-    mode: 'self' | 'admin';
-    /** Admin mode: users the source and target can be picked from. */
+    /** Users the source and target can be picked from. */
     users?: MergeUserOption[];
-    /** Admin mode: preselect this user as the source. */
+    /** Preselect this user as the source. */
     initialSourceId?: number;
     close: () => void;
     /** Called after a successful merge so the parent can refresh its data. */
@@ -103,12 +100,7 @@ const MergeSummary: React.FC<{result: AccountMergeResultFieldsFragment; done: bo
 );
 
 interface CredentialsStepProps {
-    mode: 'self' | 'admin';
     users: MergeUserOption[];
-    username: string;
-    setUsername: (value: string) => void;
-    pass: string;
-    setPass: (value: string) => void;
     sourceUserId: number | '';
     setSourceUserId: (value: number | '') => void;
     targetUserId: number | '';
@@ -120,12 +112,7 @@ interface CredentialsStepProps {
 }
 
 const CredentialsStep: React.FC<CredentialsStepProps> = ({
-    mode,
     users,
-    username,
-    setUsername,
-    pass,
-    setPass,
     sourceUserId,
     setSourceUserId,
     targetUserId,
@@ -139,79 +126,50 @@ const CredentialsStep: React.FC<CredentialsStepProps> = ({
     return (
         <form onSubmit={onSubmit} noValidate autoComplete="off">
             <DialogContent>
-                {mode === 'self' ? (
-                    <>
-                        <DialogContentText>
-                            Enter the username and password of the account to merge into yours. Its profiles, time entries, tags,
-                            dashboards and quick-add sets are moved into your account in one step, then the account is deleted.
-                        </DialogContentText>
-                        <TextField
-                            autoFocus
-                            margin="dense"
-                            label="Username"
-                            fullWidth
-                            value={username}
-                            onChange={(e) => setUsername(e.target.value)}
-                            inputProps={{'aria-label': 'Source username'}}
-                        />
-                        <TextField
-                            margin="dense"
-                            label="Password"
-                            type="password"
-                            fullWidth
-                            value={pass}
-                            onChange={(e) => setPass(e.target.value)}
-                            inputProps={{'aria-label': 'Source password'}}
-                        />
-                    </>
-                ) : (
-                    <>
-                        <FormControl fullWidth margin="dense">
-                            <InputLabel id="merge-source-label" shrink>
-                                Source account
-                            </InputLabel>
-                            <Select
-                                native
-                                displayEmpty
-                                labelId="merge-source-label"
-                                label="Source account"
-                                value={sourceUserId}
-                                onChange={(e) => setSourceUserId(Number(e.target.value))}
-                                inputProps={{'aria-label': 'Source account'}}>
-                                <option value="" disabled>
-                                    Select an account
-                                </option>
-                                {users.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.name}
-                                    </option>
-                                ))}
-                            </Select>
-                        </FormControl>
-                        <FormControl fullWidth margin="dense">
-                            <InputLabel id="merge-target-label" shrink>
-                                Target account
-                            </InputLabel>
-                            <Select
-                                native
-                                displayEmpty
-                                labelId="merge-target-label"
-                                label="Target account"
-                                value={targetUserId}
-                                onChange={(e) => setTargetUserId(Number(e.target.value))}
-                                inputProps={{'aria-label': 'Target account'}}>
-                                <option value="" disabled>
-                                    Select an account
-                                </option>
-                                {targetOptions.map((u) => (
-                                    <option key={u.id} value={u.id}>
-                                        {u.name}
-                                    </option>
-                                ))}
-                            </Select>
-                        </FormControl>
-                    </>
-                )}
+                <FormControl fullWidth margin="dense">
+                    <InputLabel id="merge-source-label" shrink>
+                        Source account
+                    </InputLabel>
+                    <Select
+                        native
+                        displayEmpty
+                        labelId="merge-source-label"
+                        label="Source account"
+                        value={sourceUserId}
+                        onChange={(e) => setSourceUserId(Number(e.target.value))}
+                        inputProps={{'aria-label': 'Source account'}}>
+                        <option value="" disabled>
+                            Select an account
+                        </option>
+                        {users.map((u) => (
+                            <option key={u.id} value={u.id}>
+                                {u.name}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl fullWidth margin="dense">
+                    <InputLabel id="merge-target-label" shrink>
+                        Target account
+                    </InputLabel>
+                    <Select
+                        native
+                        displayEmpty
+                        labelId="merge-target-label"
+                        label="Target account"
+                        value={targetUserId}
+                        onChange={(e) => setTargetUserId(Number(e.target.value))}
+                        inputProps={{'aria-label': 'Target account'}}>
+                        <option value="" disabled>
+                            Select an account
+                        </option>
+                        {targetOptions.map((u) => (
+                            <option key={u.id} value={u.id}>
+                                {u.name}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
             </DialogContent>
             <DialogActions>
                 <DialogCancelButton onClick={onClose}>Cancel</DialogCancelButton>
@@ -223,23 +181,13 @@ const CredentialsStep: React.FC<CredentialsStepProps> = ({
     );
 };
 
-export const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({
-    open,
-    mode,
-    users = [],
-    initialSourceId,
-    close,
-    onMerged,
-}) => {
+export const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({open, users = [], initialSourceId, close, onMerged}) => {
     const client = useApolloClient();
     const {enqueueSnackbar} = useSnackbar();
     const oidc = useOidcInfo();
-    const [mergeAccount] = useMutation<MergeAccountMutation, MergeAccountMutationVariables>(gqlMerge.MergeAccount);
     const [mergeUsers] = useMutation<MergeUsersMutation, MergeUsersMutationVariables>(gqlMerge.MergeUsers);
 
     const [step, setStep] = React.useState<Step>('credentials');
-    const [username, setUsername] = React.useState('');
-    const [pass, setPass] = React.useState('');
     const [sourceUserId, setSourceUserId] = React.useState<number | ''>(initialSourceId ?? '');
     const [targetUserId, setTargetUserId] = React.useState<number | ''>('');
     const [preview, setPreview] = React.useState<AccountMergeResultFieldsFragment | null>(null);
@@ -248,19 +196,10 @@ export const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({
     const [submitting, setSubmitting] = React.useState(false);
     const requestSeq = React.useRef(0);
 
-    const canSubmitCredentials =
-        mode === 'self' ? username.trim() !== '' && pass !== '' : sourceUserId !== '' && targetUserId !== '';
+    const canSubmitCredentials = sourceUserId !== '' && targetUserId !== '';
 
     const execute = React.useCallback(
         (dryRun: boolean, mappings: InputProfileMergeMapping[]): Promise<AccountMergeResultFieldsFragment> => {
-            if (mode === 'self') {
-                return mergeAccount({variables: {username, pass, mappings, dryRun}}).then((response) => {
-                    if (!response.data) {
-                        throw new Error('empty merge response');
-                    }
-                    return response.data.mergeAccount;
-                });
-            }
             return mergeUsers({
                 variables: {sourceId: Number(sourceUserId), targetId: Number(targetUserId), mappings, dryRun},
             }).then((response) => {
@@ -270,7 +209,7 @@ export const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({
                 return response.data.mergeUsers;
             });
         },
-        [mode, mergeAccount, mergeUsers, username, pass, sourceUserId, targetUserId]
+        [mergeUsers, sourceUserId, targetUserId]
     );
 
     const refreshPreview = React.useCallback(
@@ -348,30 +287,21 @@ export const MergeAccountDialog: React.FC<MergeAccountDialogProps> = ({
                 setFinalResult(result);
                 setStep('done');
                 enqueueSnackbar('account merged', {variant: 'success'});
-                if (mode === 'self') {
-                    client.resetStore().catch(() => undefined);
-                } else {
-                    onMerged?.();
-                }
+                client.refetchQueries({include: ['Profiles']}).catch(() => undefined);
+                onMerged?.();
             })
             .catch(handleError('Merge Account', enqueueSnackbar))
             .finally(() => setSubmitting(false));
     };
 
-    const sourceName =
-        preview?.sourceUsername ?? (mode === 'self' ? username : (users.find((u) => u.id === sourceUserId)?.name ?? ''));
+    const sourceName = preview?.sourceUsername ?? users.find((u) => u.id === sourceUserId)?.name ?? '';
 
     return (
         <Dialog open={open} onClose={close} fullWidth maxWidth="md">
-            <DialogTitle>{mode === 'self' ? 'Merge another account' : 'Merge user account'}</DialogTitle>
+            <DialogTitle>Merge user account</DialogTitle>
             {step === 'credentials' ? (
                 <CredentialsStep
-                    mode={mode}
                     users={users}
-                    username={username}
-                    setUsername={setUsername}
-                    pass={pass}
-                    setPass={setPass}
                     sourceUserId={sourceUserId}
                     setSourceUserId={setSourceUserId}
                     targetUserId={targetUserId}

@@ -21,14 +21,9 @@ type RootMutation {
     moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
     setLastProfile(id: Int!): Profile! @hasRole(role: USER)
     """
-    Merge another account into the signed-in account's profiles, authenticated with the source
-    account's username and password. With dryRun true nothing is committed and the result is a
-    preview of the merge.
-    """
-    mergeAccount(username: String!, pass: String!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: USER)
-    """
-    Merge any two accounts, for administrators. With dryRun true nothing is committed and the
-    result is a preview of the merge.
+    Merge one account into another, including into the signed-in administrator's own account.
+    Administrators only; this is the only merge entry point. With dryRun true nothing is committed
+    and the result is a preview of the merge.
     """
     mergeUsers(sourceId: Int!, targetId: Int!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: ADMIN)
 

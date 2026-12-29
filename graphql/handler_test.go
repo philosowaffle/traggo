@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/generated/gqlschema"
 	"github.com/philosowaffle/traggo/model"
@@ -248,6 +249,78 @@ func TestHandler_complexityLimitZeroDisablesLimit(t *testing.T) {
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &resp))
 	require.Len(t, resp.Data, 1000)
 	require.Equal(t, int64(1000), calls.Load())
+}
+
+func TestMergeUsers_RequiresAdmin(t *testing.T) {
+	db := test.InMemoryDB(t)
+	t.Cleanup(func() {
+		db.Close()
+	})
+	admin := db.NewUserPass(1, "admin", []byte{1, 2, 3}, true)
+	nonAdmin := db.NewUserPass(2, "non-admin", []byte{1, 2, 3}, false)
+	source := db.NewUserPass(3, "source", []byte{1, 2, 3}, false)
+	for _, u := range []model.User{admin, nonAdmin, source} {
+		var profile model.Profile
+		require.NoError(t, db.Where("user_id = ?", u.ID).First(&profile).Error)
+		require.NoError(t, db.Create(&model.TimeSpan{
+			UserID: u.ID, ProfileID: profile.ID, StartUTC: test.Time("2024-01-01T10:00:00Z"),
+		}).Error)
+	}
+
+	handler := Handler("/gql", NewResolver(db.DB, 4, model.Version{Name: "test", Commit: "abc"}, nil), NewDirective(), testLimits)
+	withUser := func(u *model.User) http.HandlerFunc {
+		return func(w http.ResponseWriter, r *http.Request) {
+			handler(w, r.WithContext(auth.WithUser(r.Context(), u)))
+		}
+	}
+
+	mergeBody := func(sourceID, targetID int, dryRun bool) string {
+		return fmt.Sprintf(
+			`{"query":"mutation { mergeUsers(sourceId:%d, targetId:%d, mappings:[], dryRun:%t) { dryRun } }"}`,
+			sourceID, targetID, dryRun,
+		)
+	}
+
+	// Non-admin is rejected and nothing changes.
+	recorder := postRawGraphQL(
+		withUser(&model.User{ID: nonAdmin.ID, Name: nonAdmin.Name, Admin: false}),
+		mergeBody(source.ID, nonAdmin.ID, false),
+	)
+	var nonAdminResp gqlErrorResponse
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &nonAdminResp))
+	require.Len(t, nonAdminResp.Errors, 1)
+	require.Equal(t, "permission denied", nonAdminResp.Errors[0].Message)
+	var sourceUsers, sourceSpans int
+	db.Model(new(model.User)).Where("id = ?", source.ID).Count(&sourceUsers)
+	db.Model(new(model.TimeSpan)).Where("user_id = ?", source.ID).Count(&sourceSpans)
+	require.Equal(t, 1, sourceUsers)
+	require.Equal(t, 1, sourceSpans)
+
+	// No signed-in user gets the standard unauthenticated error.
+	recorder = postRawGraphQL(handler, mergeBody(source.ID, admin.ID, false))
+	var unauthResp gqlErrorResponse
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &unauthResp))
+	require.Len(t, unauthResp.Errors, 1)
+	require.Equal(t, "UNAUTHENTICATED", unauthResp.Errors[0].Extensions["code"])
+
+	// The removed self-serve mutation no longer exists in the schema.
+	recorder = postRawGraphQL(
+		withUser(&model.User{ID: admin.ID, Name: admin.Name, Admin: true}),
+		`{"query":"mutation { mergeAccount(username:\"source\", pass:\"secret\", mappings:[], dryRun:false) { dryRun } }"}`,
+	)
+	var removedResp gqlErrorResponse
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &removedResp))
+	require.NotEmpty(t, removedResp.Errors)
+	require.Contains(t, removedResp.Errors[0].Message, "mergeAccount")
+
+	// Admin can preview a merge.
+	recorder = postRawGraphQL(
+		withUser(&model.User{ID: admin.ID, Name: admin.Name, Admin: true}),
+		mergeBody(source.ID, admin.ID, true),
+	)
+	var adminResp gqlErrorResponse
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &adminResp))
+	require.Empty(t, adminResp.Errors)
 }
 
 const dashboardsQuery = `query Dashboards {
