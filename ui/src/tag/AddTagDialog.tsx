@@ -5,7 +5,6 @@ import DialogActions from '@mui/material/DialogActions';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogTitle from '@mui/material/DialogTitle';
-import {HexColorPicker} from 'react-colorful';
 import {InputLabel} from '@mui/material';
 import FormControl from '@mui/material/FormControl';
 import {FetchResult, useMutation} from '@apollo/client';
@@ -16,6 +15,8 @@ import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
 import {profileHeaders} from '../provider/profileHeader';
 import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
+import {TagColorField} from './TagColorField';
+import {isValidHexColor, normalizeHexColor} from './color';
 
 interface AddTagDialogProps {
     initialName: string;
@@ -38,7 +39,10 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        addTag({variables: {name, color, description}})
+        if (!isValidHexColor(color)) {
+            return;
+        }
+        addTag({variables: {name, color: normalizeHexColor(color), description}})
             .then((result: FetchResult<AddTagMutation> | void) => {
                 close();
                 if (result && result.data && result.data.createTag) {
@@ -81,13 +85,13 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
                             Color
                         </InputLabel>
                         <div id="color-picker" style={{marginTop: 25}}>
-                            <HexColorPicker onChange={setColor} color={color} />
+                            <TagColorField id="color" value={color} onChange={setColor} />
                         </div>
                     </FormControl>
                 </DialogContent>
                 <DialogActions>
                     <DialogCancelButton onClick={close}>Cancel</DialogCancelButton>
-                    <DialogConfirmButton type="submit" onClick={submit}>
+                    <DialogConfirmButton type="submit" onClick={submit} disabled={!isValidHexColor(color)}>
                         Create Tag
                     </DialogConfirmButton>
                 </DialogActions>

@@ -262,3 +262,54 @@ func TestUpdate_description_crossUserIsolation(t *testing.T) {
 	require.NoError(t, db.Where("user_id = ? AND key = ?", userB.User.ID, "project").Find(&foundB).Error)
 	require.Equal(t, "B desc", foundB.Description)
 }
+
+func TestUpdate_invalidColorLeavesRowUnchanged(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "keep", UserID: user.User.ID, ProfileID: user.Profile.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, "#xxx", nil)
+	require.EqualError(t, err, "tag color must be a hex color like #1a2b3c")
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "#fff", found.Color)
+	require.Equal(t, "keep", found.Description)
+}
+
+func TestUpdate_normalizesColor(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#fff", Description: "", UserID: user.User.ID, ProfileID: user.Profile.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, " #A1B2C3 ", nil)
+	require.NoError(t, err)
+	require.Equal(t, "#a1b2c3", tag.Color)
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "#a1b2c3", found.Color)
+}
+
+func TestUpdate_unchangedLegacyColorAllowed(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	db.Create(&model.TagDefinition{Key: "coolio", Color: "#xxx", Description: "old", UserID: user.User.ID, ProfileID: user.Profile.ID})
+
+	resolver := ResolverForTag{DB: db.DB}
+	description := "new"
+	tag, err := resolver.UpdateTag(fake.User(user.User.ID), "coolio", nil, "#xxx", &description)
+	require.NoError(t, err)
+	require.Equal(t, "#xxx", tag.Color)
+	require.Equal(t, "new", tag.Description)
+
+	found := model.TagDefinition{}
+	require.NoError(t, db.Where("user_id = ? AND key = ?", user.User.ID, "coolio").Find(&found).Error)
+	require.Equal(t, "#xxx", found.Color)
+	require.Equal(t, "new", found.Description)
+}

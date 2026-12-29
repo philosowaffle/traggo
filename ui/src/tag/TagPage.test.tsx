@@ -45,9 +45,9 @@ type UpdateTagVariables = {
     description?: string;
 };
 
-const mount = (description: string, allMode = false) => {
+const mount = (description: string, allMode = false, color = '#fff') => {
     const updates: UpdateTagVariables[] = [];
-    const tag = {__typename: 'TagDefinition', key: 'project', color: '#fff', description, usages: 0, profileId: 1};
+    const tag = {__typename: 'TagDefinition', key: 'project', color, description, usages: 0, profileId: 1};
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
@@ -192,6 +192,78 @@ it('shows choose a profile in the All profiles view', async () => {
     try {
         await waitFor(() => expect(container.textContent).toContain('Choose a profile'));
         expect(container.textContent).not.toContain('Old description');
+    } finally {
+        unmount();
+    }
+});
+
+const setInputValue = (input: HTMLInputElement, value: string) => {
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+    if (!setter) {
+        throw new Error('no native input value setter');
+    }
+    setter.call(input, value);
+    input.dispatchEvent(new Event('input', {bubbles: true}));
+};
+
+const colorInput = (container: HTMLElement): HTMLInputElement => {
+    const input = container.querySelector<HTMLInputElement>('input[aria-label="Hex color"]');
+    if (!input) {
+        throw new Error('hex input not found');
+    }
+    return input;
+};
+
+it('blocks saving an invalid hex color and stays in edit mode', async () => {
+    const {container, updates, unmount} = mount('Old description');
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Old description'));
+        await act(async () => {
+            editButton(container).click();
+        });
+        await flush();
+        await act(async () => {
+            setInputValue(colorInput(container), '#zzzzzz');
+        });
+        expect(container.textContent).toContain('Use a hex color like #1a2b3c');
+        expect((saveButton(container) as HTMLButtonElement).disabled).toBe(true);
+        await act(async () => {
+            saveButton(container).click();
+        });
+        await flush();
+        expect(updates).toHaveLength(0);
+        expect(container.querySelector('input[aria-label="Hex color"]')).not.toBeNull();
+    } finally {
+        unmount();
+    }
+});
+
+it('saves a normalized hex color', async () => {
+    const {container, updates, unmount} = mount('Old description');
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Old description'));
+        await act(async () => {
+            editButton(container).click();
+        });
+        await flush();
+        await act(async () => {
+            setInputValue(colorInput(container), '#00FF00');
+        });
+        await act(async () => {
+            saveButton(container).click();
+        });
+        await waitFor(() => expect(updates).toHaveLength(1));
+        expect(updates[0].color).toBe('#00ff00');
+    } finally {
+        unmount();
+    }
+});
+
+it('renders a legacy invalid stored color', async () => {
+    const {container, unmount} = mount('Old description', false, '#xxx');
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Old description'));
+        expect(container.textContent).toContain('#xxx');
     } finally {
         unmount();
     }

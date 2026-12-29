@@ -2,7 +2,7 @@
 id: MT-012
 title: Rename or recolor a tag
 area: tags
-last_run: 2026-12-27
+last_run: 2026-12-29
 status: pass
 last_run_by: Go Verification Engineer
 notes:
@@ -24,7 +24,8 @@ use the new name, with tag chips showing the new colour.
 
 1. Open User → Tags (`#/user/tags`) and note a tag key that is used by spans and by a dashboard
    entry, along with its current colour.
-2. Edit that tag: give it a new key and choose a new colour, then save.
+2. Edit that tag: give it a new key and choose a new colour, then save. Also check that typing an
+   invalid hex colour (for example `#12`) shows an inline error and blocks Save.
 3. Open the Timesheet list (`#/timesheet/list`) and confirm spans now show the new tag key.
 4. Open the dashboard with the entry that used the tag and confirm the entry still renders and uses
    the renamed tag.

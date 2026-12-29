@@ -70,13 +70,13 @@ func TestGQL_CreateTag_succeeds_existingTagForOtherUser(t *testing.T) {
 	db.Create(&model.TagDefinition{Key: "existing_tag", Color: "#fff", UserID: 4, ProfileID: 1})
 
 	resolver := ResolverForTag{DB: db.DB}
-	_, err := resolver.CreateTag(fake.User(5), "existing_tag", "#xxx", nil)
+	_, err := resolver.CreateTag(fake.User(5), "existing_tag", "#123", nil)
 
 	assert.Nil(t, err)
 	assertTagCount(t, db, 2)
 	assertTagExist(t, db, model.TagDefinition{
 		Key:       "existing_tag",
-		Color:     "#xxx",
+		Color:     "#123",
 		UserID:    5,
 		ProfileID: 2,
 	})
@@ -175,4 +175,34 @@ func TestGQL_CreateTag_descriptionAtLimitCountsRunes(t *testing.T) {
 	require.Nil(t, err)
 	require.Equal(t, description, tag.Description)
 	assertTagCount(t, db, 1)
+}
+
+func TestGQL_CreateTag_fails_invalidColor(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.CreateTag(fake.User(5), "project", "#xxx", nil)
+
+	require.EqualError(t, err, "tag color must be a hex color like #1a2b3c")
+	assertTagCount(t, db, 0)
+}
+
+func TestGQL_CreateTag_normalizesColor(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+
+	resolver := ResolverForTag{DB: db.DB}
+	tag, err := resolver.CreateTag(fake.User(5), "project", " #A1B2C3 ", nil)
+
+	require.Nil(t, err)
+	require.Equal(t, "#a1b2c3", tag.Color)
+	assertTagExist(t, db, model.TagDefinition{
+		Key:       "project",
+		Color:     "#a1b2c3",
+		UserID:    5,
+		ProfileID: 1,
+	})
 }

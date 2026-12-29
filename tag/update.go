@@ -40,6 +40,14 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 		desc = normalized
 	}
 
+	if color != tag.Color {
+		normalized, err := normalizeColor(color)
+		if err != nil {
+			return nil, err
+		}
+		color = normalized
+	}
+
 	tx := r.DB.Begin()
 
 	newValue := model.TagDefinition{

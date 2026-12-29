@@ -116,3 +116,114 @@ it('creates the tag with the span profile override and refetches with it', async
         container.remove();
     }
 });
+
+const mountDialog = () => {
+    const requests: Array<{name: string; variables: Record<string, unknown>}> = [];
+    const link = new ApolloLink(
+        (operation) =>
+            new Observable((observer) => {
+                requests.push({
+                    name: operation.operationName,
+                    variables: (operation.variables || {}) as Record<string, unknown>,
+                });
+                if (operation.operationName === 'AddTag') {
+                    const variables = operation.variables as {name: string; color: string; description?: string};
+                    observer.next({
+                        data: {
+                            createTag: {
+                                __typename: 'TagDefinition',
+                                key: variables.name,
+                                color: variables.color,
+                                description: variables.description || '',
+                                profileId: 1,
+                            },
+                        },
+                    });
+                } else if (operation.operationName === 'Tags') {
+                    observer.next({data: {tags: []}});
+                } else {
+                    observer.next({data: {}});
+                }
+                observer.complete();
+            })
+    );
+    const client = new ApolloClient({cache: new InMemoryCache(), link});
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    act(() => {
+        root.render(
+            <StyledEngineProvider injectFirst>
+                <ThemeProvider theme={createTheme()}>
+                    <ApolloProvider client={client}>
+                        <SnackbarProvider>
+                            <AddTagDialog open={true} initialName="" close={() => undefined} />
+                        </SnackbarProvider>
+                    </ApolloProvider>
+                </ThemeProvider>
+            </StyledEngineProvider>
+        );
+    });
+    const unmount = () => {
+        act(() => root.unmount());
+        container.remove();
+    };
+    const button = (label: string) => {
+        const found = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+            (b) => b.textContent?.trim() === label
+        );
+        if (!found) {
+            throw new Error(`${label} button not found`);
+        }
+        return found;
+    };
+    const hexInput = () => {
+        const input = document.querySelector<HTMLInputElement>('input[aria-label="Hex color"]');
+        if (!input) {
+            throw new Error('hex input not found');
+        }
+        return input;
+    };
+    return {container, requests, button, hexInput, unmount};
+};
+
+it('creates the tag with the typed and normalized hex color', async () => {
+    const {requests, button, hexInput, unmount} = mountDialog();
+    try {
+        const name = document.querySelector<HTMLInputElement>('#name');
+        if (!name) {
+            throw new Error('name input not found');
+        }
+        await act(async () => {
+            setInputValue(name, 'newtag');
+        });
+        await act(async () => {
+            setInputValue(hexInput(), '#1A2B3C');
+        });
+        await act(async () => {
+            button('Create Tag').click();
+        });
+        await waitFor(() => expect(requests.filter((r) => r.name === 'AddTag')).toHaveLength(1));
+        expect(requests.find((r) => r.name === 'AddTag')?.variables.color).toBe('#1a2b3c');
+    } finally {
+        unmount();
+    }
+});
+
+it('blocks creating a tag with an invalid hex color', async () => {
+    const {requests, button, hexInput, unmount} = mountDialog();
+    try {
+        await act(async () => {
+            setInputValue(hexInput(), 'red');
+        });
+        expect(document.body.textContent).toContain('Use a hex color like #1a2b3c');
+        expect(button('Create Tag').disabled).toBe(true);
+        await act(async () => {
+            button('Create Tag').click();
+        });
+        await flush();
+        expect(requests.filter((r) => r.name === 'AddTag')).toHaveLength(0);
+    } finally {
+        unmount();
+    }
+});

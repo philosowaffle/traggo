@@ -2,7 +2,7 @@
 id: MT-011
 title: Set up tags
 area: tags
-last_run: 2026-12-27
+last_run: 2026-12-29
 status: pass
 last_run_by: Go Verification Engineer
 notes:
@@ -22,6 +22,7 @@ page or the time tracker.
 
 1. Open User → Tags (`#/user/tags`).
 2. Create a tag with a name and a colour, and confirm it appears in the tag table with that colour.
+   Type an exact hex colour (for example `#1a2b3c`) in the hex field and confirm the picker follows.
 3. Open the Timesheet list (`#/timesheet/list`).
 4. In the tracker's tag selector, type a new tag key and choose the option to create it; give it a
    colour and confirm it is added to the tracker.
