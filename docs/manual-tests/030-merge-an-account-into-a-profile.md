@@ -2,10 +2,10 @@
 id: MT-030
 title: Merge an account into a profile
 area: profiles
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2026-12-29
+status: pass
+last_run_by: Go Verification Engineer
+notes: Fresh DB, real UI build. Initial preview mapped Default to a new personal profile; changing the destination to the existing Default reported the chores conflict and dashboard/quick-add renames. Merging into the existing profile left one profile (no switcher); merging target into admin's new profiles made the profile switcher appear without reload. Non-admin Profiles, admin Users access, and mergeUsers API denial were verified with the database unchanged.
 ---
 
 ## Goal
