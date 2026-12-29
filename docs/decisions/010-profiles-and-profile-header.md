@@ -22,4 +22,4 @@ The original request (traggo#66) asks for separate tags, quick starts and dashbo
 - Existing scripts and API tokens behave as before (oldest profile) unless they opt into a profile through the header.
 - AutoMigrate remains the only schema mechanism; upgrade safety relies on the idempotent backfill running on every startup and failing loudly.
 - New profile-scoped queries must resolve a scope and filter with explicit `profile_id IN (?)` conditions (never struct-literal conditions, which drop zero values in GORM v1).
-- Global tags, global dashboards, account merge, copied tags and pinned quick starts are follow-up work on top of this schema. Stage 2 must guard or retire `migrateProfiles` before using NULL `profile_id` for global tags/dashboards; otherwise the next startup would reassign those global rows to the user's oldest profile.
+- Global tags, global dashboards, account merge, copied tags and pinned quick starts are follow-up work on top of this schema. Stage 2 guards `migrateProfiles` with a one-shot marker before using NULL `profile_id` for global tags/dashboards; see ADR 012.

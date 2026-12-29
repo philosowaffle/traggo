@@ -25,8 +25,8 @@ func TestProfileIsolation_TagsAndCascades(t *testing.T) {
 	work.NewTagDefinition("shared")
 
 	// Add a tag used in the default profile's dashboard to check guards stay per profile.
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlydefault", UserID: 1, ProfileID: defaultProfile.Profile.ID, Color: "#111"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlydefault", UserID: 1, ProfileID: work.Profile.ID, Color: "#222"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlydefault", UserID: 1, ProfileID: test.IntPtr(defaultProfile.Profile.ID), Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlydefault", UserID: 1, ProfileID: test.IntPtr(work.Profile.ID), Color: "#222"}).Error)
 	defaultDash := defaultProfile.Dashboard("default dash")
 	defaultDash.Entry("entry")
 	defaultEntry := defaultDash.Dashboard.Entries[0]
@@ -56,7 +56,7 @@ func TestProfileIsolation_TagsAndCascades(t *testing.T) {
 		}
 	}
 
-	_, err = r.CreateTag(fake.UserInProfile(1, "all"), "new", "#fff", nil)
+	_, err = r.CreateTag(fake.UserInProfile(1, "all"), "new", "#fff", nil, nil)
 	require.EqualError(t, err, "select a profile; this action is not available in All profiles")
 
 	// Removing a tag in one profile is not blocked by another profile's dashboard using the same key.
@@ -69,7 +69,7 @@ func TestProfileIsolation_TagsAndCascades(t *testing.T) {
 	newKey := "renamed"
 	renamed, err := r.UpdateTag(ctxDefault, "shared", &newKey, "#abc", nil)
 	require.NoError(t, err)
-	assert.Equal(t, defaultProfile.Profile.ID, renamed.ProfileID)
+	assert.Equal(t, test.IntPtr(defaultProfile.Profile.ID), renamed.ProfileID)
 	tsDefault.AssertHasTag("renamed", "v1", true).AssertHasTag("shared", "v1", false)
 	tsWork.AssertHasTag("shared", "v2", true).AssertHasTag("renamed", "v2", false)
 	defaultSet.AssertHasTag("renamed", "v1", true).AssertHasTag("shared", "v1", false)

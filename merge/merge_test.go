@@ -40,7 +40,7 @@ func TestMerge_IntoNewProfile_MovesEverything(t *testing.T) {
 	source := db.User(2)
 
 	sourceTag := model.TagDefinition{
-		Key: "project", UserID: source.User.ID, ProfileID: source.Profile.ID,
+		Key: "project", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID),
 		Color: "#111", Description: "what it was for",
 	}
 	require.NoError(t, db.Create(&sourceTag).Error)
@@ -122,7 +122,7 @@ func TestMerge_IntoNewProfile_MovesEverything(t *testing.T) {
 	var movedDashboard model.Dashboard
 	require.NoError(t, db.First(&movedDashboard, dashboard.Dashboard.ID).Error)
 	assert.Equal(t, target.User.ID, movedDashboard.UserID)
-	assert.Equal(t, newProfile.ID, movedDashboard.ProfileID)
+	assert.Equal(t, test.IntPtr(newProfile.ID), movedDashboard.ProfileID)
 	var reloadedEntry model.DashboardEntry
 	require.NoError(t, db.First(&reloadedEntry, entry.ID).Error)
 	assert.Equal(t, dashRange.ID, reloadedEntry.RangeID)
@@ -162,9 +162,9 @@ func TestMerge_IntoExistingProfile_TagConflictDestinationWins(t *testing.T) {
 	work := target.InProfile("Work")
 	source := db.User(2)
 
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: target.User.ID, ProfileID: work.Profile.ID, Color: "#222", Description: "destination"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#111", Description: "source"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlysrc", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#333", Description: "source only"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: target.User.ID, ProfileID: test.IntPtr(work.Profile.ID), Color: "#222", Description: "destination"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111", Description: "source"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "onlysrc", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#333", Description: "source only"}).Error)
 	span := source.TimeSpan("2024-01-01T10:00:00Z", "2024-01-01T11:00:00Z")
 	span.Tag("project", "traggo")
 
@@ -277,8 +277,8 @@ func TestMerge_TwoSourceProfilesSameDestination(t *testing.T) {
 	source := db.User(2)
 	second := source.InProfile("Second")
 
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#111"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: source.User.ID, ProfileID: second.Profile.ID, Color: "#222"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "shared", UserID: source.User.ID, ProfileID: test.IntPtr(second.Profile.ID), Color: "#222"}).Error)
 	source.Dashboard("Dash")
 	second.Dashboard("dash")
 	source.QuickAddTagSet("Set", model.QuickAddTagSetTag{Key: "shared", StringValue: "v"})
@@ -372,7 +372,7 @@ func TestMerge_Atomic_RollsBackOnError(t *testing.T) {
 	defer db.Close()
 	target := db.User(1)
 	source := db.User(2)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111"}).Error)
 	source.TimeSpan("2024-01-01T10:00:00Z", "2024-01-01T11:00:00Z")
 	source.NewDevice(1, "source-token", "laptop")
 	require.NoError(t, db.Create(&model.UserSetting{UserID: source.User.ID}).Error)
@@ -418,9 +418,9 @@ func TestMerge_DryRun_NoChanges(t *testing.T) {
 	target := db.User(1)
 	work := target.InProfile("Work")
 	source := db.User(2)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: target.User.ID, ProfileID: work.Profile.ID, Color: "#222"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#111"}).Error)
-	require.NoError(t, db.Create(&model.TagDefinition{Key: "other", UserID: source.User.ID, ProfileID: source.Profile.ID, Color: "#333"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: target.User.ID, ProfileID: test.IntPtr(work.Profile.ID), Color: "#222"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "other", UserID: source.User.ID, ProfileID: test.IntPtr(source.Profile.ID), Color: "#333"}).Error)
 	source.TimeSpan("2024-01-01T10:00:00Z", "2024-01-01T11:00:00Z")
 	source.Dashboard("Overview")
 	work.Dashboard("Overview")

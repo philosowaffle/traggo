@@ -1,26 +1,39 @@
 import {gql} from '@apollo/client';
 
+const tagFields = gql`
+    fragment TagDefinitionFields on TagDefinition {
+        color
+        description
+        key
+        usages
+        profileId
+        global
+        globalColor
+        hidden
+        overrides {
+            profileId
+            color
+            hidden
+        }
+    }
+`;
+
 export const SuggestTag = gql`
     query SuggestTag($query: String!) {
         tags: suggestTag(query: $query) {
-            color
-            description
-            key
-            profileId
+            ...TagDefinitionFields
         }
     }
+    ${tagFields}
 `;
 
 export const Tags = gql`
     query Tags {
         tags {
-            color
-            description
-            key
-            usages
-            profileId
+            ...TagDefinitionFields
         }
     }
+    ${tagFields}
 `;
 export const SuggestTagValue = gql`
     query SuggestTagValue($tag: String!, $query: String!) {
@@ -29,33 +42,54 @@ export const SuggestTagValue = gql`
 `;
 
 export const AddTag = gql`
-    mutation AddTag($name: String!, $color: String!, $description: String) {
-        createTag(key: $name, color: $color, description: $description) {
-            color
-            description
-            key
-            profileId
+    mutation AddTag($name: String!, $color: String!, $description: String, $global: Boolean) {
+        createTag(key: $name, color: $color, description: $description, global: $global) {
+            ...TagDefinitionFields
         }
     }
+    ${tagFields}
 `;
 
 export const UpdateTag = gql`
     mutation UpdateTag($key: String!, $newKey: String, $color: String!, $description: String) {
         updateTag(key: $key, newKey: $newKey, color: $color, description: $description) {
-            color
-            description
-            key
-            profileId
+            ...TagDefinitionFields
         }
     }
+    ${tagFields}
 `;
 
 export const RemoveTag = gql`
     mutation RemoveTag($key: String!) {
         removeTag(key: $key) {
-            color
-            key
-            profileId
+            ...TagDefinitionFields
         }
     }
+    ${tagFields}
+`;
+
+export const SetTagProfileOverride = gql`
+    mutation SetTagProfileOverride($key: String!, $color: String, $hidden: Boolean!) {
+        setTagProfileOverride(key: $key, color: $color, hidden: $hidden) {
+            ...TagDefinitionFields
+        }
+    }
+    ${tagFields}
+`;
+
+export const MakeTagGlobal = gql`
+    mutation MakeTagGlobal($key: String!, $dryRun: Boolean!) {
+        makeTagGlobal(key: $key, dryRun: $dryRun) {
+            tag {
+                ...TagDefinitionFields
+            }
+            absorbed {
+                profileId
+                profileName
+                colorOverride
+                descriptionDiffered
+            }
+        }
+    }
+    ${tagFields}
 `;

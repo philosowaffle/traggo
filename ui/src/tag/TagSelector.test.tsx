@@ -9,9 +9,39 @@ import {TagSelectorEntry, toTagSelectorEntry} from './tagSelectorEntry';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const tags: TagSelectorEntry['tag'][] = [
-    {__typename: 'TagDefinition', key: 'a', color: 'red', description: '', profileId: 1},
-    {__typename: 'TagDefinition', key: 'b', color: 'green', description: '', profileId: 1},
-    {__typename: 'TagDefinition', key: 'c', color: 'blue', description: '', profileId: 1},
+    {
+        __typename: 'TagDefinition',
+        key: 'a',
+        color: 'red',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
+    {
+        __typename: 'TagDefinition',
+        key: 'b',
+        color: 'green',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
+    {
+        __typename: 'TagDefinition',
+        key: 'c',
+        color: 'blue',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
 ];
 
 const entries = (): TagSelectorEntry[] =>
@@ -232,8 +262,28 @@ it('preserves typed draft text when opening and cancelling the editor', async ()
 
 it('shows a description under a suggestion only when non-empty', async () => {
     const suggestionTags: TagSelectorEntry['tag'][] = [
-        {__typename: 'TagDefinition', key: 'alpha', color: 'red', description: 'Use for alpha work', profileId: 1},
-        {__typename: 'TagDefinition', key: 'beta', color: 'green', description: '', profileId: 1},
+        {
+            __typename: 'TagDefinition',
+            key: 'alpha',
+            color: 'red',
+            description: 'Use for alpha work',
+            profileId: 1,
+            global: false,
+            globalColor: null,
+            hidden: false,
+            overrides: [],
+        },
+        {
+            __typename: 'TagDefinition',
+            key: 'beta',
+            color: 'green',
+            description: '',
+            profileId: 1,
+            global: false,
+            globalColor: null,
+            hidden: false,
+            overrides: [],
+        },
     ];
     const {container, unmount} = mount(suggestionTags, []);
     try {
@@ -364,7 +414,17 @@ it('keeps the chip and the editor open when deleting fails', async () => {
 
 it('lets a span tag input add two values for the same key and renders both chips', async () => {
     const petTags: TagSelectorEntry['tag'][] = [
-        {__typename: 'TagDefinition', key: 'pet', color: 'green', description: '', profileId: 1},
+        {
+            __typename: 'TagDefinition',
+            key: 'pet',
+            color: 'green',
+            description: '',
+            profileId: 1,
+            global: false,
+            globalColor: null,
+            hidden: false,
+            overrides: [],
+        },
     ];
     const {container, unmount} = mountStateful(petTags, []);
     try {
@@ -390,7 +450,17 @@ it('lets a span tag input add two values for the same key and renders both chips
 
 it('suggests unused values of an already selected key when duplicate keys are allowed', async () => {
     const petTags: TagSelectorEntry['tag'][] = [
-        {__typename: 'TagDefinition', key: 'pet', color: 'green', description: '', profileId: 1},
+        {
+            __typename: 'TagDefinition',
+            key: 'pet',
+            color: 'green',
+            description: '',
+            profileId: 1,
+            global: false,
+            globalColor: null,
+            hidden: false,
+            overrides: [],
+        },
     ];
     const selected = [{tag: petTags[0], value: 'a'}];
     const {container, unmount} = mount(petTags, selected, {allowDuplicateKeys: true, suggestedValues: ['a', 'b']});

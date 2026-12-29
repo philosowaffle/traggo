@@ -80,6 +80,10 @@ const mount = (options: {
                                 description: '',
                                 usages: 0,
                                 profileId: 1,
+                                global: false,
+                                globalColor: null,
+                                hidden: false,
+                                overrides: [],
                             })),
                         },
                     });

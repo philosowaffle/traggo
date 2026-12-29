@@ -49,6 +49,10 @@ const mount = () => {
         description: '',
         usages: 0,
         profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
     }));
     const client = new ApolloClient({
         cache: new InMemoryCache(),

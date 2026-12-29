@@ -43,6 +43,17 @@ func (r *ResolverForProfile) MoveProfileTimeSpans(ctx context.Context, fromID in
 		return 0, err
 	}
 	for _, tag := range sourceTags {
+		var globalCount int
+		if err := tx.Model(new(model.TagDefinition)).
+			Where("user_id = ? AND profile_id IS NULL", userID).
+			Where("LOWER("+database.QuoteIdent(tx, "key")+") = ?", tag.Key).
+			Count(&globalCount).Error; err != nil {
+			tx.Rollback()
+			return 0, err
+		}
+		if globalCount > 0 {
+			continue
+		}
 		var existing int
 		if err := tx.Model(new(model.TagDefinition)).
 			Where("user_id = ? AND profile_id = ?", userID, toID).
@@ -54,10 +65,11 @@ func (r *ResolverForProfile) MoveProfileTimeSpans(ctx context.Context, fromID in
 		if existing > 0 {
 			continue
 		}
+		targetProfileID := toID
 		copied := model.TagDefinition{
 			Key:         tag.Key,
 			UserID:      userID,
-			ProfileID:   toID,
+			ProfileID:   &targetProfileID,
 			Color:       tag.Color,
 			Description: tag.Description,
 		}

@@ -23,8 +23,13 @@ func EnsureDefaultProfile(db *gorm.DB, userID int) (model.Profile, error) {
 	return profile, nil
 }
 
+const profilesBackfillMarker = "profiles-backfill-v1"
+
 // migrateProfiles creates a "Default" profile for every user without one and assigns
 // any unowned profile data to that user's oldest profile. It is idempotent.
+//
+// The full NULL backfill for tag_definitions and dashboards runs only once, tracked by
+// a schema marker. Afterwards a NULL profile_id on those tables means a global row.
 func migrateProfiles(db *gorm.DB) error {
 	tx := db.Begin()
 	if tx.Error != nil {
@@ -51,13 +56,37 @@ func migrateProfiles(db *gorm.DB) error {
 		}
 	}
 
-	for _, table := range []string{"time_spans", "tag_definitions", "dashboards", "quick_add_tag_sets"} {
+	var markerCount int
+	if err := tx.Model(new(model.SchemaMarker)).Where("name = ?", profilesBackfillMarker).Count(&markerCount).Error; err != nil {
+		return fail(err)
+	}
+	firstRun := markerCount == 0
+	backfill := func(table, condition string) error {
 		if !tx.HasTable(table) {
-			continue
+			return nil
 		}
-		query := "UPDATE " + table + " SET profile_id = (SELECT MIN(p.id) FROM profiles p WHERE p.user_id = " + table + ".user_id) WHERE profile_id IS NULL OR profile_id = 0"
-		if err := tx.Exec(query).Error; err != nil {
+		query := "UPDATE " + table + " SET profile_id = (SELECT MIN(p.id) FROM profiles p WHERE p.user_id = " + table + ".user_id) WHERE " + condition
+		return tx.Exec(query).Error
+	}
+	if firstRun {
+		for _, table := range []string{"time_spans", "tag_definitions", "dashboards", "quick_add_tag_sets"} {
+			if err := backfill(table, "profile_id IS NULL OR profile_id = 0"); err != nil {
+				return fail(err)
+			}
+		}
+		if err := tx.Create(&model.SchemaMarker{Name: profilesBackfillMarker}).Error; err != nil {
 			return fail(err)
+		}
+	} else {
+		for _, table := range []string{"time_spans", "quick_add_tag_sets"} {
+			if err := backfill(table, "profile_id IS NULL OR profile_id = 0"); err != nil {
+				return fail(err)
+			}
+		}
+		for _, table := range []string{"tag_definitions", "dashboards"} {
+			if err := backfill(table, "profile_id = 0"); err != nil {
+				return fail(err)
+			}
 		}
 	}
 	if err := tx.Commit().Error; err != nil {

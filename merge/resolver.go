@@ -69,16 +69,23 @@ func toMappings(in []*gqlmodel.InputProfileMergeMapping) []Mapping {
 
 func toGQL(result Result, dryRun bool) *gqlmodel.AccountMergeResult {
 	out := &gqlmodel.AccountMergeResult{
-		DryRun:          dryRun,
-		SourceUsername:  result.SourceUsername,
-		TargetUsername:  result.TargetUsername,
-		TimeSpans:       result.TimeSpans,
-		Tags:            result.Tags,
-		Dashboards:      result.Dashboards,
-		QuickAddTagSets: result.QuickAddTagSets,
-		DevicesRevoked:  result.DevicesRevoked,
-		Profiles:        make([]*gqlmodel.ProfileMergeResult, 0, len(result.Profiles)),
-		TargetProfiles:  make([]*gqlmodel.Profile, 0, len(result.TargetProfiles)),
+		DryRun:                   dryRun,
+		SourceUsername:           result.SourceUsername,
+		TargetUsername:           result.TargetUsername,
+		TimeSpans:                result.TimeSpans,
+		Tags:                     result.Tags,
+		Dashboards:               result.Dashboards,
+		QuickAddTagSets:          result.QuickAddTagSets,
+		DevicesRevoked:           result.DevicesRevoked,
+		GlobalTags:               result.GlobalTags,
+		GlobalDashboards:         result.GlobalDashboards,
+		ConflictingGlobalTagKeys: append([]string{}, result.ConflictingGlobalTagKeys...),
+		RenamedGlobalDashboards:  make([]*gqlmodel.MergeRename, 0, len(result.RenamedGlobalDashboards)),
+		Profiles:                 make([]*gqlmodel.ProfileMergeResult, 0, len(result.Profiles)),
+		TargetProfiles:           make([]*gqlmodel.Profile, 0, len(result.TargetProfiles)),
+	}
+	for _, rename := range result.RenamedGlobalDashboards {
+		out.RenamedGlobalDashboards = append(out.RenamedGlobalDashboards, &gqlmodel.MergeRename{From: rename.From, To: rename.To})
 	}
 	for _, p := range result.TargetProfiles {
 		out.TargetProfiles = append(out.TargetProfiles, &gqlmodel.Profile{

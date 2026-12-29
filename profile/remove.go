@@ -53,6 +53,13 @@ func (r *ResolverForProfile) RemoveProfile(ctx context.Context, id int, deleteTi
 			return fail(err)
 		}
 	}
+	// MySQL InnoDB ignores inline REFERENCES clauses, so clean up the new side tables explicitly.
+	if err := tx.Where("user_id = ? AND profile_id = ?", userID, id).Delete(new(model.TagProfileOverride)).Error; err != nil {
+		return fail(err)
+	}
+	if err := tx.Where("profile_id = ?", id).Delete(new(model.DashboardProfile)).Error; err != nil {
+		return fail(err)
+	}
 	if err := tx.Where("id = ? AND user_id = ?", id, userID).Delete(new(model.Profile)).Error; err != nil {
 		return fail(err)
 	}

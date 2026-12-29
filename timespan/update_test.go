@@ -174,7 +174,7 @@ func Test_Update_withTag(t *testing.T) {
 		OffsetUTC:     7200,
 		Tags:          []model.TimeSpanTag{},
 	})
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(1)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -212,7 +212,7 @@ func Test_Update_fail_tagAddedMultipleTimes(t *testing.T) {
 		OffsetUTC:     7200,
 		Tags:          []model.TimeSpanTag{},
 	})
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(1)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -226,7 +226,7 @@ func Test_Update_withMultipleValuesForSameKey(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "pet", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "pet", UserID: 5, ProfileID: test.IntPtr(1)})
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        5,
@@ -265,7 +265,7 @@ func Test_Update_fail_notExisting(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(5)
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(1)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -292,7 +292,7 @@ func Test_Update_fail_noPermission(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(1)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.UpdateTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),

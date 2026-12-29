@@ -233,7 +233,11 @@ export const DashboardPage: React.FC = () => {
                         const currentEditedAndPreviewed = preview && editEntry && editEntry.id === entry.id;
                         return (
                             <div key={'' + entry.id}>
-                                <DashboardEntry ranges={indexedRanges} entry={currentEditedAndPreviewed ? editEntry! : entry} />
+                                <DashboardEntry
+                                    ranges={indexedRanges}
+                                    dashboardId={dashboard.id}
+                                    entry={currentEditedAndPreviewed ? editEntry! : entry}
+                                />
                                 {changeMode ? (
                                     <Fade fullyVisible={!currentEditedAndPreviewed} opacity={0}>
                                         <EditGlass
@@ -249,7 +253,12 @@ export const DashboardPage: React.FC = () => {
                         <div key={'' + EditId}>
                             <div ref={addEntryRef} style={{width: '100%', height: '100%'}}>
                                 {preview ? (
-                                    <DashboardEntry ranges={indexedRanges} key="uff" entry={addEntry} />
+                                    <DashboardEntry
+                                        ranges={indexedRanges}
+                                        dashboardId={dashboard.id}
+                                        key="uff"
+                                        entry={addEntry}
+                                    />
                                 ) : (
                                     <Paper style={{width: '100%', height: '100%'}}>
                                         <Center>New Entry</Center>

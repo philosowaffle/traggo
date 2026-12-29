@@ -54,15 +54,19 @@ type ProfileResult struct {
 
 // Result is the summary of a merge. Nothing is returned unless the whole merge succeeded.
 type Result struct {
-	SourceUsername  string
-	TargetUsername  string
-	TimeSpans       int
-	Tags            int
-	Dashboards      int
-	QuickAddTagSets int
-	DevicesRevoked  int
-	Profiles        []ProfileResult
-	TargetProfiles  []ProfileSummary
+	SourceUsername           string
+	TargetUsername           string
+	TimeSpans                int
+	Tags                     int
+	Dashboards               int
+	QuickAddTagSets          int
+	DevicesRevoked           int
+	GlobalTags               int
+	GlobalDashboards         int
+	ConflictingGlobalTagKeys []string
+	RenamedGlobalDashboards  []Rename
+	Profiles                 []ProfileResult
+	TargetProfiles           []ProfileSummary
 }
 
 // Accounts merges the source account into the target account inside tx. The caller owns the
@@ -71,8 +75,10 @@ type Result struct {
 // to the target or explicitly deleted.
 func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, error) {
 	result := Result{
-		Profiles:       []ProfileResult{},
-		TargetProfiles: []ProfileSummary{},
+		ConflictingGlobalTagKeys: []string{},
+		RenamedGlobalDashboards:  []Rename{},
+		Profiles:                 []ProfileResult{},
+		TargetProfiles:           []ProfileSummary{},
 	}
 
 	source := model.User{}
@@ -164,6 +170,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 	}
 	result.DevicesRevoked = int(deviceDelete.RowsAffected)
 
+	destBySource := make(map[int]int, len(sourceProfiles))
 	for index, sp := range sourceProfiles {
 		mapping, mapped := bySource[sp.ID]
 
@@ -190,6 +197,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 			}
 			newProfile = true
 		}
+		destBySource[sp.ID] = dest.ID
 
 		targetIDCopy := dest.ID
 		pr := ProfileResult{
@@ -229,6 +237,13 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 		result.Profiles = append(result.Profiles, pr)
 	}
 
+	if err := moveGlobalTags(tx, sourceID, targetID, destBySource, &result); err != nil {
+		return Result{}, err
+	}
+	if err := moveGlobalDashboards(tx, sourceID, targetID, destBySource, &result); err != nil {
+		return Result{}, err
+	}
+
 	// A concurrent write could have inserted rows for the source after its profile was moved.
 	// Refuse to let the user delete cascade those rows away silently.
 	for _, table := range []interface{}{
@@ -236,6 +251,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 		new(model.TagDefinition),
 		new(model.Dashboard),
 		new(model.QuickAddTagSet),
+		new(model.TagProfileOverride),
 	} {
 		var remaining int
 		if err := tx.Model(table).Where("user_id = ?", sourceID).Count(&remaining).Error; err != nil {
@@ -301,6 +317,13 @@ func moveTags(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfileID in
 	for _, t := range destTags {
 		taken[strings.ToLower(t.Key)] = true
 	}
+	var targetGlobalTags []model.TagDefinition
+	if err := tx.Where("user_id = ? AND profile_id IS NULL", targetID).Find(&targetGlobalTags).Error; err != nil {
+		return err
+	}
+	for _, t := range targetGlobalTags {
+		taken[strings.ToLower(t.Key)] = true
+	}
 
 	var sourceTags []model.TagDefinition
 	if err := tx.Where("user_id = ? AND profile_id = ?", sourceID, sourceProfileID).Find(&sourceTags).Error; err != nil {
@@ -316,6 +339,11 @@ func moveTags(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfileID in
 			Where(keyColumn+" = ?", t.Key)
 		if taken[lowerKey] {
 			if err := whereSource.Delete(new(model.TagDefinition)).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("user_id = ? AND profile_id = ?", sourceID, sourceProfileID).
+				Where("LOWER("+keyColumn+") = ?", lowerKey).
+				Delete(new(model.TagProfileOverride)).Error; err != nil {
 				return err
 			}
 			pr.ConflictingTagKeys = appendUnique(pr.ConflictingTagKeys, t.Key)
@@ -337,6 +365,13 @@ func moveDashboards(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfil
 	}
 	taken := make(map[string]bool, len(destDashboards))
 	for _, d := range destDashboards {
+		taken[strings.ToLower(d.Name)] = true
+	}
+	var targetGlobalDashboards []model.Dashboard
+	if err := tx.Where("user_id = ? AND profile_id IS NULL", targetID).Find(&targetGlobalDashboards).Error; err != nil {
+		return err
+	}
+	for _, d := range targetGlobalDashboards {
 		taken[strings.ToLower(d.Name)] = true
 	}
 
@@ -386,6 +421,188 @@ func moveQuickAddTagSets(tx *gorm.DB, sourceID, sourceProfileID, targetID, destP
 			pr.RenamedQuickAddTagSets = append(pr.RenamedQuickAddTagSets, Rename{From: s.Name, To: name})
 		}
 		pr.QuickAddTagSets++
+	}
+	return nil
+}
+
+func sortedDestSources(destBySource map[int]int) []int {
+	ids := make([]int, 0, len(destBySource))
+	for id := range destBySource {
+		ids = append(ids, id)
+	}
+	sort.Ints(ids)
+	return ids
+}
+
+func moveGlobalTags(tx *gorm.DB, sourceID, targetID int, destBySource map[int]int, result *Result) error {
+	keyColumn := database.QuoteIdent(tx, "key")
+	var sourceTags []model.TagDefinition
+	if err := tx.Where("user_id = ? AND profile_id IS NULL", sourceID).
+		Order(keyColumn + " asc").Find(&sourceTags).Error; err != nil {
+		return err
+	}
+	for _, t := range sourceTags {
+		lowerKey := strings.ToLower(t.Key)
+		var targetGlobalCount int
+		if err := tx.Model(new(model.TagDefinition)).
+			Where("user_id = ? AND profile_id IS NULL", targetID).
+			Where("LOWER("+keyColumn+") = ?", lowerKey).
+			Count(&targetGlobalCount).Error; err != nil {
+			return err
+		}
+		var targetProfileCount int
+		if err := tx.Model(new(model.TagDefinition)).
+			Where("user_id = ? AND profile_id IS NOT NULL", targetID).
+			Where("LOWER("+keyColumn+") = ?", lowerKey).
+			Count(&targetProfileCount).Error; err != nil {
+			return err
+		}
+		if targetGlobalCount > 0 || targetProfileCount > 0 {
+			if err := tx.Where("user_id = ? AND profile_id IS NULL", sourceID).
+				Where("LOWER("+keyColumn+") = ?", lowerKey).
+				Delete(new(model.TagDefinition)).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("user_id = ?", sourceID).
+				Where("LOWER("+keyColumn+") = ?", lowerKey).
+				Delete(new(model.TagProfileOverride)).Error; err != nil {
+				return err
+			}
+			result.ConflictingGlobalTagKeys = appendUnique(result.ConflictingGlobalTagKeys, t.Key)
+			if targetGlobalCount == 0 && targetProfileCount > 0 {
+				seenDest := map[int]bool{}
+				for _, sourceProfileID := range sortedDestSources(destBySource) {
+					destID := destBySource[sourceProfileID]
+					if seenDest[destID] {
+						continue
+					}
+					seenDest[destID] = true
+					var destCount int
+					if err := tx.Model(new(model.TagDefinition)).
+						Where("user_id = ? AND profile_id = ?", targetID, destID).
+						Where("LOWER("+keyColumn+") = ?", lowerKey).
+						Count(&destCount).Error; err != nil {
+						return err
+					}
+					if destCount > 0 {
+						continue
+					}
+					destIDCopy := destID
+					copied := model.TagDefinition{
+						Key:         t.Key,
+						UserID:      targetID,
+						ProfileID:   &destIDCopy,
+						Color:       t.Color,
+						Description: t.Description,
+					}
+					if err := tx.Create(&copied).Error; err != nil {
+						return err
+					}
+				}
+			}
+			continue
+		}
+
+		if err := tx.Model(new(model.TagDefinition)).
+			Where("user_id = ? AND profile_id IS NULL", sourceID).
+			Where("LOWER("+keyColumn+") = ?", lowerKey).
+			Updates(map[string]interface{}{"user_id": targetID}).Error; err != nil {
+			return err
+		}
+
+		var overrides []model.TagProfileOverride
+		if err := tx.Where("user_id = ?", sourceID).
+			Where("LOWER("+keyColumn+") = ?", lowerKey).
+			Order("profile_id asc").
+			Find(&overrides).Error; err != nil {
+			return err
+		}
+		seenDest := map[int]bool{}
+		for _, override := range overrides {
+			destID, ok := destBySource[override.ProfileID]
+			if !ok || seenDest[destID] {
+				if err := tx.Where("user_id = ? AND profile_id = ?", sourceID, override.ProfileID).
+					Where(keyColumn+" = ?", override.Key).
+					Delete(new(model.TagProfileOverride)).Error; err != nil {
+					return err
+				}
+				continue
+			}
+			seenDest[destID] = true
+			var existingCount int
+			if err := tx.Model(new(model.TagProfileOverride)).
+				Where("user_id = ? AND profile_id = ?", targetID, destID).
+				Where("LOWER("+keyColumn+") = ?", lowerKey).
+				Count(&existingCount).Error; err != nil {
+				return err
+			}
+			if existingCount > 0 {
+				if err := tx.Where("user_id = ? AND profile_id = ?", sourceID, override.ProfileID).
+					Where(keyColumn+" = ?", override.Key).
+					Delete(new(model.TagProfileOverride)).Error; err != nil {
+					return err
+				}
+				continue
+			}
+			if err := tx.Model(new(model.TagProfileOverride)).
+				Where("user_id = ? AND profile_id = ?", sourceID, override.ProfileID).
+				Where(keyColumn+" = ?", override.Key).
+				Updates(map[string]interface{}{"user_id": targetID, "profile_id": destID}).Error; err != nil {
+				return err
+			}
+		}
+		result.GlobalTags++
+		result.Tags++
+	}
+	return nil
+}
+
+func moveGlobalDashboards(tx *gorm.DB, sourceID, targetID int, destBySource map[int]int, result *Result) error {
+	var targetDashboards []model.Dashboard
+	if err := tx.Where("user_id = ?", targetID).Find(&targetDashboards).Error; err != nil {
+		return err
+	}
+	taken := make(map[string]bool, len(targetDashboards))
+	for _, d := range targetDashboards {
+		taken[strings.ToLower(d.Name)] = true
+	}
+	var sourceDashboards []model.Dashboard
+	if err := tx.Where("user_id = ? AND profile_id IS NULL", sourceID).
+		Order("id asc").Find(&sourceDashboards).Error; err != nil {
+		return err
+	}
+	for _, d := range sourceDashboards {
+		name := uniqueName(d.Name, taken, maxNameLength)
+		taken[strings.ToLower(name)] = true
+		if err := tx.Model(new(model.Dashboard)).
+			Where("id = ?", d.ID).
+			Updates(map[string]interface{}{"user_id": targetID, "name": name}).Error; err != nil {
+			return err
+		}
+		var scopeRows []model.DashboardProfile
+		if err := tx.Where("dashboard_id = ?", d.ID).Order("profile_id asc").Find(&scopeRows).Error; err != nil {
+			return err
+		}
+		if err := tx.Where("dashboard_id = ?", d.ID).Delete(new(model.DashboardProfile)).Error; err != nil {
+			return err
+		}
+		seenDest := map[int]bool{}
+		for _, row := range scopeRows {
+			destID, ok := destBySource[row.ProfileID]
+			if !ok || seenDest[destID] {
+				continue
+			}
+			seenDest[destID] = true
+			newRow := model.DashboardProfile{DashboardID: d.ID, ProfileID: destID}
+			if err := tx.Create(&newRow).Error; err != nil {
+				return err
+			}
+		}
+		if name != d.Name {
+			result.RenamedGlobalDashboards = append(result.RenamedGlobalDashboards, Rename{From: d.Name, To: name})
+		}
+		result.GlobalDashboards++
+		result.Dashboards++
 	}
 	return nil
 }

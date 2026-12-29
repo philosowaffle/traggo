@@ -47,7 +47,18 @@ type UpdateTagVariables = {
 
 const mount = (description: string, allMode = false, color = '#fff') => {
     const updates: UpdateTagVariables[] = [];
-    const tag = {__typename: 'TagDefinition', key: 'project', color, description, usages: 0, profileId: 1};
+    const tag = {
+        __typename: 'TagDefinition',
+        key: 'project',
+        color,
+        description,
+        usages: 0,
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    };
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
@@ -72,6 +83,10 @@ const mount = (description: string, allMode = false, color = '#fff') => {
                                 color: variables.color,
                                 description: variables.description || '',
                                 profileId: 1,
+                                global: false,
+                                globalColor: null,
+                                hidden: false,
+                                overrides: [],
                             },
                         },
                     });
@@ -187,11 +202,37 @@ it('saves an empty string when the description is cleared', async () => {
     }
 });
 
-it('shows choose a profile in the All profiles view', async () => {
+it('shows profile tags without profile-only actions in the All profiles view', async () => {
     const {container, unmount} = mount('Old description', true);
     try {
-        await waitFor(() => expect(container.textContent).toContain('Choose a profile'));
-        expect(container.textContent).not.toContain('Old description');
+        await waitFor(() => expect(container.textContent).toContain('Old description'));
+        expect(container.querySelector('[title="Edit"]')).toBeNull();
+        expect(container.querySelector('[title="Delete"]')).toBeNull();
+        expect(container.querySelector('[title="Make global"]')).toBeNull();
+    } finally {
+        unmount();
+    }
+});
+
+it('forces the Global switch when creating a tag in the All profiles view', async () => {
+    const {container, unmount} = mount('Old description', true);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Old description'));
+        const createButton = Array.from(container.querySelectorAll<HTMLButtonElement>('button')).find(
+            (button) => button.textContent?.trim() === 'Create Tag'
+        );
+        if (!createButton) {
+            throw new Error('Create Tag button not found');
+        }
+        await act(async () => {
+            createButton.click();
+        });
+        await waitFor(() =>
+            expect(document.body.querySelector<HTMLInputElement>('input[aria-label="Global (all profiles)"]')).not.toBeNull()
+        );
+        const globalSwitch = document.body.querySelector<HTMLInputElement>('input[aria-label="Global (all profiles)"]')!;
+        expect(globalSwitch.checked).toBe(true);
+        expect(globalSwitch.disabled).toBe(true);
     } finally {
         unmount();
     }

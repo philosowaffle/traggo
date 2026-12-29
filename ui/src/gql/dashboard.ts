@@ -6,6 +6,8 @@ export const Dashboards = gql`
             id
             name
             profileId
+            scope
+            scopeProfileIds
             ranges {
                 id
                 name
@@ -69,15 +71,15 @@ export const RemoveDashboard = gql`
 `;
 
 export const UpdateDashboard = gql`
-    mutation UpdateDashboard($id: Int!, $name: String!) {
-        updateDashboard(id: $id, name: $name) {
+    mutation UpdateDashboard($id: Int!, $name: String!, $scope: InputDashboardScope) {
+        updateDashboard(id: $id, name: $name, scope: $scope) {
             id
         }
     }
 `;
 export const CreateDashboard = gql`
-    mutation CreateDashboard($name: String!) {
-        createDashboard(name: $name) {
+    mutation CreateDashboard($name: String!, $scope: InputDashboardScope) {
+        createDashboard(name: $name, scope: $scope) {
             id
         }
     }

@@ -91,6 +91,23 @@ const MergeSummary: React.FC<{result: AccountMergeResultFieldsFragment; done: bo
                 ))}
             </div>
         ))}
+        <div style={{marginTop: 12}}>
+            <Typography variant="subtitle2">Global</Typography>
+            <Typography variant="body2">
+                {countLabel(result.globalTags, 'global tag', 'global tags')},{' '}
+                {countLabel(result.globalDashboards, 'global dashboard', 'global dashboards')}
+            </Typography>
+            {result.conflictingGlobalTagKeys.length > 0 ? (
+                <Typography variant="body2">
+                    Conflicting global tag keys (destination definition kept): {result.conflictingGlobalTagKeys.join(', ')}
+                </Typography>
+            ) : null}
+            {result.renamedGlobalDashboards.map((rename) => (
+                <Typography variant="body2" key={`global-dashboard-${rename.from}`}>
+                    Global dashboard renamed: {rename.from} → {rename.to}
+                </Typography>
+            ))}
+        </div>
         <DialogContentText style={{marginTop: 12}}>
             {done
                 ? `${result.sourceUsername} has been deleted; ${countLabel(result.devicesRevoked, 'device/API token was', 'devices/API tokens were')} revoked; its settings were not kept.`

@@ -11,17 +11,28 @@ import (
 	"github.com/philosowaffle/traggo/model"
 )
 
+type AbsorbedTag struct {
+	ProfileID           int     `json:"profileId"`
+	ProfileName         string  `json:"profileName"`
+	ColorOverride       *string `json:"colorOverride,omitempty"`
+	DescriptionDiffered bool    `json:"descriptionDiffered"`
+}
+
 type AccountMergeResult struct {
-	DryRun          bool                  `json:"dryRun"`
-	SourceUsername  string                `json:"sourceUsername"`
-	TargetUsername  string                `json:"targetUsername"`
-	TimeSpans       int                   `json:"timeSpans"`
-	Tags            int                   `json:"tags"`
-	Dashboards      int                   `json:"dashboards"`
-	QuickAddTagSets int                   `json:"quickAddTagSets"`
-	DevicesRevoked  int                   `json:"devicesRevoked"`
-	Profiles        []*ProfileMergeResult `json:"profiles"`
-	TargetProfiles  []*Profile            `json:"targetProfiles"`
+	DryRun                   bool                  `json:"dryRun"`
+	SourceUsername           string                `json:"sourceUsername"`
+	TargetUsername           string                `json:"targetUsername"`
+	TimeSpans                int                   `json:"timeSpans"`
+	Tags                     int                   `json:"tags"`
+	Dashboards               int                   `json:"dashboards"`
+	QuickAddTagSets          int                   `json:"quickAddTagSets"`
+	DevicesRevoked           int                   `json:"devicesRevoked"`
+	GlobalTags               int                   `json:"globalTags"`
+	GlobalDashboards         int                   `json:"globalDashboards"`
+	ConflictingGlobalTagKeys []string              `json:"conflictingGlobalTagKeys"`
+	RenamedGlobalDashboards  []*MergeRename        `json:"renamedGlobalDashboards"`
+	Profiles                 []*ProfileMergeResult `json:"profiles"`
+	TargetProfiles           []*Profile            `json:"targetProfiles"`
 }
 
 type Cursor struct {
@@ -32,11 +43,13 @@ type Cursor struct {
 }
 
 type Dashboard struct {
-	ID        int               `json:"id"`
-	Name      string            `json:"name"`
-	Items     []*DashboardEntry `json:"items"`
-	Ranges    []*NamedDateRange `json:"ranges"`
-	ProfileID int               `json:"profileId"`
+	ID              int               `json:"id"`
+	Name            string            `json:"name"`
+	Items           []*DashboardEntry `json:"items"`
+	Ranges          []*NamedDateRange `json:"ranges"`
+	ProfileID       *int              `json:"profileId,omitempty"`
+	Scope           DashboardScope    `json:"scope"`
+	ScopeProfileIds []int             `json:"scopeProfileIds"`
 }
 
 type DashboardEntry struct {
@@ -76,6 +89,12 @@ type InputDashboardEntryPos struct {
 	H int `json:"h"`
 	X int `json:"x"`
 	Y int `json:"y"`
+}
+
+type InputDashboardScope struct {
+	Scope      DashboardScope `json:"scope"`
+	ProfileID  *int           `json:"profileId,omitempty"`
+	ProfileIds []int          `json:"profileIds,omitempty"`
 }
 
 type InputNamedDateRange struct {
@@ -130,6 +149,11 @@ type Login struct {
 	Token  string  `json:"token"`
 	User   *User   `json:"user"`
 	Device *Device `json:"device"`
+}
+
+type MakeTagGlobalResult struct {
+	Tag      *TagDefinition `json:"tag"`
+	Absorbed []*AbsorbedTag `json:"absorbed"`
 }
 
 type MergeRename struct {
@@ -232,12 +256,22 @@ type StatsSelection struct {
 }
 
 type TagDefinition struct {
-	Color       string `json:"color"`
-	Description string `json:"description"`
-	Key         string `json:"key"`
-	User        *User  `json:"user"`
-	Usages      int    `json:"usages"`
-	ProfileID   int    `json:"profileId"`
+	Color       string                `json:"color"`
+	Description string                `json:"description"`
+	Key         string                `json:"key"`
+	User        *User                 `json:"user"`
+	Usages      int                   `json:"usages"`
+	ProfileID   *int                  `json:"profileId,omitempty"`
+	Global      bool                  `json:"global"`
+	GlobalColor *string               `json:"globalColor,omitempty"`
+	Hidden      bool                  `json:"hidden"`
+	Overrides   []*TagProfileOverride `json:"overrides"`
+}
+
+type TagProfileOverride struct {
+	ProfileID int     `json:"profileId"`
+	Color     *string `json:"color,omitempty"`
+	Hidden    bool    `json:"hidden"`
 }
 
 type TimeSpan struct {
@@ -274,6 +308,63 @@ type Version struct {
 	Name      string `json:"name"`
 	Commit    string `json:"commit"`
 	BuildDate string `json:"buildDate"`
+}
+
+type DashboardScope string
+
+const (
+	DashboardScopeProfile        DashboardScope = "PROFILE"
+	DashboardScopeAllProfiles    DashboardScope = "ALL_PROFILES"
+	DashboardScopeChosenProfiles DashboardScope = "CHOSEN_PROFILES"
+)
+
+var AllDashboardScope = []DashboardScope{
+	DashboardScopeProfile,
+	DashboardScopeAllProfiles,
+	DashboardScopeChosenProfiles,
+}
+
+func (e DashboardScope) IsValid() bool {
+	switch e {
+	case DashboardScopeProfile, DashboardScopeAllProfiles, DashboardScopeChosenProfiles:
+		return true
+	}
+	return false
+}
+
+func (e DashboardScope) String() string {
+	return string(e)
+}
+
+func (e *DashboardScope) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = DashboardScope(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid DashboardScope", str)
+	}
+	return nil
+}
+
+func (e DashboardScope) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *DashboardScope) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e DashboardScope) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 type DashboardSize string

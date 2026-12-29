@@ -20,9 +20,10 @@ import {useSettings} from '../../gql/settings';
 interface DashboardEntryProps {
     entry: DashboardItem;
     ranges: Record<number, Range>;
+    dashboardId: number;
 }
 
-export const DashboardEntry = React.forwardRef<HTMLDivElement, DashboardEntryProps>(({entry, ranges}, ref) => {
+export const DashboardEntry = React.forwardRef<HTMLDivElement, DashboardEntryProps>(({entry, ranges, dashboardId}, ref) => {
     const range = findRange(
         {...entry.statsSelection, range: entry.statsSelection.range ?? null, rangeId: entry.statsSelection.rangeId ?? null},
         ranges
@@ -36,19 +37,24 @@ export const DashboardEntry = React.forwardRef<HTMLDivElement, DashboardEntryPro
                 {localizeTime(range.from, 'startOf')} to {localizeTime(range.to, 'endOf')}
             </Typography>
             <div style={{height: 'calc(100% - 35px)'}}>
-                <SpecificDashboardEntry range={range} entry={entry} />
+                <SpecificDashboardEntry range={range} entry={entry} dashboardId={dashboardId} />
             </div>
         </Paper>
     );
 });
 
 // tslint:disable-next-line:cyclomatic-complexity mccabe-complexity
-const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range}> = ({entry, range}) => {
+const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range; dashboardId: number}> = ({
+    entry,
+    range,
+    dashboardId,
+}) => {
     const {durationFormat} = useSettings();
     const interval = entry.statsSelection.interval;
     const stats = useQuery<Stats2Query, Stats2QueryVariables>(gqlStats.Stats2, {
         variables: {
             now: moment().startOf('hour').format(),
+            dashboardId,
             stats: {
                 range,
                 interval,

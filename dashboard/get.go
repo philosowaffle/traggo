@@ -25,8 +25,9 @@ func (r *ResolverForDashboard) Dashboards(ctx context.Context) ([]*gqlmodel.Dash
 	q = q.Preload("Entries")
 	q = q.Preload("Entries.TagFilters")
 	q = q.Preload("Ranges")
+	q = q.Preload("Profiles")
 
-	find := q.Where("user_id = ?", userID).Where("profile_id IN (?)", scope.IDs).Find(&dashboards)
+	find := q.Where("user_id = ?", userID).Where("(profile_id IN (?) OR profile_id IS NULL)", scope.IDs).Find(&dashboards)
 
 	if find.Error != nil {
 		return nil, find.Error

@@ -27,7 +27,7 @@ func TestProfileIsolation_Dashboards(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, dashboards, 1)
 	assert.Equal(t, defaultDash.Dashboard.ID, dashboards[0].ID)
-	assert.Equal(t, user.Profile.ID, dashboards[0].ProfileID)
+	assert.Equal(t, test.IntPtr(user.Profile.ID), dashboards[0].ProfileID)
 
 	dashboards, err = resolver.Dashboards(ctxWork)
 	require.NoError(t, err)
@@ -38,12 +38,12 @@ func TestProfileIsolation_Dashboards(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, dashboards, 2)
 
-	_, err = resolver.CreateDashboard(ctxAll, "nope")
+	_, err = resolver.CreateDashboard(ctxAll, "nope", nil)
 	require.EqualError(t, err, "select a profile; this action is not available in All profiles")
 
 	// By-id mutations authorize by user ownership regardless of the active profile.
-	updated, err := resolver.UpdateDashboard(ctxWork, defaultDash.Dashboard.ID, "renamed")
+	updated, err := resolver.UpdateDashboard(ctxWork, defaultDash.Dashboard.ID, "renamed", nil)
 	require.NoError(t, err)
 	assert.Equal(t, defaultDash.Dashboard.ID, updated.ID)
-	assert.Equal(t, user.Profile.ID, updated.ProfileID)
+	assert.Equal(t, test.IntPtr(user.Profile.ID), updated.ProfileID)
 }

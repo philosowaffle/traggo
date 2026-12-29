@@ -12,9 +12,39 @@ import {TagSelectorEntry, toTagSelectorEntry} from './tagSelectorEntry';
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
 const tags: TagSelectorEntry['tag'][] = [
-    {__typename: 'TagDefinition', key: 'a', color: 'red', description: '', profileId: 1},
-    {__typename: 'TagDefinition', key: 'b', color: 'green', description: '', profileId: 1},
-    {__typename: 'TagDefinition', key: 'c', color: 'blue', description: '', profileId: 1},
+    {
+        __typename: 'TagDefinition',
+        key: 'a',
+        color: 'red',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
+    {
+        __typename: 'TagDefinition',
+        key: 'b',
+        color: 'green',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
+    {
+        __typename: 'TagDefinition',
+        key: 'c',
+        color: 'blue',
+        description: '',
+        profileId: 1,
+        global: false,
+        globalColor: null,
+        hidden: false,
+        overrides: [],
+    },
 ];
 
 const entries = (): TagSelectorEntry[] =>

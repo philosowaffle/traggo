@@ -26,7 +26,7 @@ func TestCopy_noPermission(t *testing.T) {
 		Tags:          []model.TimeSpanTag{},
 	})
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(2)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.CopyTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -39,7 +39,7 @@ func TestCopy_noPermission(t *testing.T) {
 func TestCopy(t *testing.T) {
 	db := test.InMemoryDB(t)
 	db.User(3)
-	db.Create(&model.TagDefinition{Key: "test", UserID: 3, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 3, ProfileID: test.IntPtr(1)})
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        3,
@@ -96,7 +96,7 @@ func TestCopy_notFound(t *testing.T) {
 	db.User(2)
 	db.User(5)
 	defer db.Close()
-	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: 2})
+	db.Create(&model.TagDefinition{Key: "test", UserID: 5, ProfileID: test.IntPtr(2)})
 
 	resolver := ResolverForTimeSpan{DB: db.DB}
 	timeSpan, err := resolver.CopyTimeSpan(fake.User(2), 3, test.ModelTime("2019-06-10T18:30:00+02:00"),
@@ -110,7 +110,7 @@ func TestCopy_withMultipleValuesForSameKey(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	db.User(3)
-	db.Create(&model.TagDefinition{Key: "pet", UserID: 3, ProfileID: 1})
+	db.Create(&model.TagDefinition{Key: "pet", UserID: 3, ProfileID: test.IntPtr(1)})
 	db.Create(&model.TimeSpan{
 		ID:            3,
 		UserID:        3,

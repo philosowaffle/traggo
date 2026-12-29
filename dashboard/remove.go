@@ -19,9 +19,24 @@ func (r *ResolverForDashboard) RemoveDashboard(ctx context.Context, id int) (*gq
 	if err != nil {
 		return nil, err
 	}
+	if err := r.DB.Preload("Profiles").Where("id = ? AND user_id = ?", id, userID).Find(&dashboard).Error; err != nil {
+		return nil, err
+	}
 
-	if err := r.DB.Where(&model.Dashboard{UserID: userID, ID: id}).Delete(&model.Dashboard{}).Error; err != nil {
-		return &gqlmodel.Dashboard{}, err
+	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
+	if err := tx.Where("dashboard_id = ?", id).Delete(new(model.DashboardProfile)).Error; err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	if err := tx.Where(&model.Dashboard{UserID: userID, ID: id}).Delete(&model.Dashboard{}).Error; err != nil {
+		tx.Rollback()
+		return nil, err
+	}
+	if err := tx.Commit().Error; err != nil {
+		return nil, err
 	}
 
 	return convert.ToExternalDashboard(dashboard)

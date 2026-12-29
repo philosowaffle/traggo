@@ -14,9 +14,11 @@ import CloseIcon from '@mui/icons-material/Close';
 import IconButton from '@mui/material/IconButton';
 import {useSnackbar} from 'notistack';
 import * as gqlDashboard from '../gql/dashboard';
-import {TextField} from '@mui/material';
+import {TextField, Typography} from '@mui/material';
 import Button from '@mui/material/Button';
+import Chip from '@mui/material/Chip';
 import {
+    DashboardScope,
     DashboardsQuery,
     RemoveDashboardMutation,
     RemoveDashboardMutationVariables,
@@ -28,6 +30,7 @@ import makeStyles from '@mui/styles/makeStyles';
 import {ConfirmDialog} from '../common/ConfirmDialog';
 import {useProfile} from '../provider/profile';
 import {ChooseProfile} from '../common/ChooseProfile';
+import {DashboardScopeValue, ScopeSelector, scopeValueFromDashboard, toInputDashboardScope} from './ScopeSelector';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -45,11 +48,16 @@ const useStyles = makeStyles((theme) => ({
     },
 }));
 
-const NoEdit = [-1, ''] as const;
+interface EditState {
+    id: number;
+    name: string;
+    scope: DashboardScopeValue;
+}
 
 export const DashboardsPage = () => {
     const classes = useStyles();
-    const {active} = useProfile();
+    const {active, profiles} = useProfile();
+    const activeProfileId = typeof active === 'number' ? active : undefined;
     const {loading, data} = useQuery<DashboardsQuery>(gqlDashboard.Dashboards);
     const [addDashboard, setAddDashboard] = React.useState(false);
     const [removeDashboardConfirm, setRemoveDashboardConfirm] = React.useState<false | [number, string]>(false);
@@ -59,7 +67,7 @@ export const DashboardsPage = () => {
         gqlDashboard.RemoveDashboard,
         refetch
     );
-    const [[editId, editName], setEditing] = React.useState<Readonly<[number, string]>>(NoEdit);
+    const [editing, setEditing] = React.useState<EditState | null>(null);
     const [updateDashboard] = useMutation<UpdateDashboardMutation, UpdateDashboardMutationVariables>(
         gqlDashboard.UpdateDashboard,
         refetch
@@ -80,32 +88,54 @@ export const DashboardsPage = () => {
 
     const dashboards = data.dashboards.map((dashboard) => {
         const onClickSubmit = () => {
-            setEditing(NoEdit);
+            if (!editing) {
+                return;
+            }
+            setEditing(null);
             updateDashboard({
                 variables: {
-                    id: editId,
-                    name: editName,
+                    id: editing.id,
+                    name: editing.name,
+                    scope: toInputDashboardScope(editing.scope),
                 },
             }).then(() => enqueueSnackbar('dashboard edited', {variant: 'success'}));
         };
-        const isEdited = editId === dashboard.id;
+        const isEdited = editing?.id === dashboard.id;
+        const isGlobal = dashboard.scope !== DashboardScope.Profile;
+        const emptyChosen = dashboard.scope === DashboardScope.ChosenProfiles && dashboard.scopeProfileIds.length === 0;
         return (
             <TableRow key={dashboard.id}>
                 <TableCell>{dashboard.id}</TableCell>
                 <TableCell>
-                    {isEdited ? (
-                        <TextField
-                            value={editName}
-                            onChange={(e) => setEditing([editId, e.target.value])}
-                            onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                    onClickSubmit();
-                                }
-                            }}
-                            onSubmit={onClickSubmit}
-                        />
+                    {isEdited && editing ? (
+                        <>
+                            <TextField
+                                value={editing.name}
+                                onChange={(e) => setEditing({...editing, name: e.target.value})}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        onClickSubmit();
+                                    }
+                                }}
+                                onSubmit={onClickSubmit}
+                            />
+                            <ScopeSelector
+                                value={editing.scope}
+                                onChange={(scope) => setEditing({...editing, scope})}
+                                profiles={profiles}
+                                activeProfileId={activeProfileId}
+                            />
+                        </>
                     ) : (
-                        dashboard.name
+                        <>
+                            {dashboard.name}
+                            {isGlobal ? <Chip label="Global" size="small" style={{marginLeft: 8}} /> : null}
+                            {emptyChosen ? (
+                                <Typography variant="body2" color="error">
+                                    No profiles selected — counts nothing
+                                </Typography>
+                            ) : null}
+                        </>
                     )}
                 </TableCell>
                 <TableCell align="right">
@@ -114,13 +144,22 @@ export const DashboardsPage = () => {
                             <IconButton onClick={onClickSubmit} title="Save" size="large">
                                 <DoneIcon />
                             </IconButton>
-                            <IconButton onClick={() => setEditing(NoEdit)} title="Cancel" size="large">
+                            <IconButton onClick={() => setEditing(null)} title="Cancel" size="large">
                                 <CloseIcon />
                             </IconButton>
                         </>
                     ) : (
                         <>
-                            <IconButton onClick={() => setEditing([dashboard.id, dashboard.name])} title="Edit" size="large">
+                            <IconButton
+                                onClick={() =>
+                                    setEditing({
+                                        id: dashboard.id,
+                                        name: dashboard.name,
+                                        scope: scopeValueFromDashboard(dashboard, activeProfileId),
+                                    })
+                                }
+                                title="Edit"
+                                size="large">
                                 <EditIcon />
                             </IconButton>
                             <IconButton
@@ -135,6 +174,11 @@ export const DashboardsPage = () => {
             </TableRow>
         );
     });
+
+    const removeTarget = removeDashboardConfirm
+        ? data.dashboards.find((dashboard) => dashboard.id === removeDashboardConfirm[0])
+        : undefined;
+    const removeIsGlobal = removeTarget ? removeTarget.scope !== DashboardScope.Profile : false;
 
     return (
         <Paper elevation={1} square={true} className={classes.root}>
@@ -163,7 +207,16 @@ export const DashboardsPage = () => {
                     title={`Delete Dashboard ${removeDashboardConfirm[1]}`}
                     fClose={() => setRemoveDashboardConfirm(false)}
                     fOnSubmit={onClickDelete}>
-                    <b>This operation cannot be undone.</b> Deleting the dashboard will remove all its dashboard entries.
+                    {removeIsGlobal ? (
+                        <>
+                            <b>This operation cannot be undone.</b> This deletes the dashboard for all profiles and removes all
+                            its dashboard entries.
+                        </>
+                    ) : (
+                        <>
+                            <b>This operation cannot be undone.</b> Deleting the dashboard will remove all its dashboard entries.
+                        </>
+                    )}
                 </ConfirmDialog>
             ) : null}
         </Paper>
