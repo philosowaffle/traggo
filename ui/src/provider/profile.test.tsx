@@ -177,6 +177,8 @@ const mountPage = (profiles: Array<{id: number; name: string; timeSpanCount: num
                     });
                 } else if (operation.operationName === 'Dashboards') {
                     observer.next({data: {dashboards: []}});
+                } else if (operation.operationName === 'Trackers') {
+                    observer.next({data: {timers: []}});
                 } else {
                     observer.next({data: {}});
                 }

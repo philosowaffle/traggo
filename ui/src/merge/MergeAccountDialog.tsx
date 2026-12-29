@@ -167,9 +167,12 @@ const CredentialsStep: React.FC<CredentialsStepProps> = ({
                 ) : (
                     <>
                         <FormControl fullWidth margin="dense">
-                            <InputLabel id="merge-source-label">Source account</InputLabel>
+                            <InputLabel id="merge-source-label" shrink>
+                                Source account
+                            </InputLabel>
                             <Select
                                 native
+                                displayEmpty
                                 labelId="merge-source-label"
                                 label="Source account"
                                 value={sourceUserId}
@@ -186,9 +189,12 @@ const CredentialsStep: React.FC<CredentialsStepProps> = ({
                             </Select>
                         </FormControl>
                         <FormControl fullWidth margin="dense">
-                            <InputLabel id="merge-target-label">Target account</InputLabel>
+                            <InputLabel id="merge-target-label" shrink>
+                                Target account
+                            </InputLabel>
                             <Select
                                 native
+                                displayEmpty
                                 labelId="merge-target-label"
                                 label="Target account"
                                 value={targetUserId}

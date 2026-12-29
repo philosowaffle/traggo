@@ -37,6 +37,7 @@ import makeStyles from '@mui/styles/makeStyles';
 import Select from '@mui/material/Select';
 import ProfileIcon from '@mui/icons-material/AccountBox';
 import {useProfile} from '../provider/profile';
+import {ActiveTimerIndicator} from './ActiveTimerIndicator';
 
 const drawerWidth = 240;
 
@@ -293,6 +294,7 @@ export const Page: React.FC<React.PropsWithChildren> = ({children}) => {
                         {pageTitle}
                     </Typography>
                     <div className={classes.grow} />
+                    <ActiveTimerIndicator />
                     <div className={classes.sectionDesktop}>
                         <Button color="inherit" onClick={(e) => setUserMenuOpen(e.currentTarget)}>
                             <AccountCircle />

@@ -9,8 +9,6 @@ import makeStyles from '@mui/styles/makeStyles';
 import {inUserTz} from './timeutils';
 import {useMutation} from '@apollo/client';
 import {
-    StopTimerMutation,
-    StopTimerMutationVariables,
     UpdateTimeSpanMutation,
     UpdateTimeSpanMutationVariables,
     RemoveTimeSpanMutation,
@@ -28,8 +26,8 @@ import MenuItem from '@mui/material/MenuItem';
 import Tooltip from '@mui/material/Tooltip';
 import {useStateAndDelegateWithDelayOnChange} from '../utils/hooks';
 import {isSameDate} from '../utils/time';
-import {addTimeSpanToCache, removeFromTrackersCache} from '../gql/utils';
 import {RelativeTime, RelativeToNow} from '../common/RelativeTime';
+import {useStopTimer} from './useStopTimer';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
 import {ProfileSelection, useProfile} from '../provider/profile';
@@ -146,16 +144,7 @@ export const TimeSpan: React.FC<TimeSpanProps> = React.memo(
         const [openMenu, setOpenMenu] = useStateAndDelegateWithDelayOnChange<null | HTMLElement>(null, (o) =>
             dateSelectorOpen(!!o)
         );
-        const [stopTimer] = useMutation<StopTimerMutation, StopTimerMutationVariables>(gqlTimeSpan.StopTimer, {
-            refetchQueries: ['TimeSpanTotals', 'RecentTimeSpans'],
-            update: (cache, {data}) => {
-                if (!data || !data.stopTimeSpan) {
-                    return;
-                }
-                removeFromTrackersCache(cache, data);
-                addTimeSpanToCache(cache, data.stopTimeSpan);
-            },
-        });
+        const [stopTimer] = useStopTimer();
         const [startTimer, {loading: starting}] = useMutation<StartTimerMutation, StartTimerMutationVariables>(
             gqlTimeSpan.StartTimer,
             {

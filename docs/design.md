@@ -51,7 +51,7 @@ The SPA is built from `ui/src` and uses client-side routing through `HashRouter`
 | `/user/devices` | Device management | `devices/DevicesPage.tsx`, `devices/AddDeviceDialog.tsx` |
 | `/user/settings` | User settings | `setting/SettingsPage.tsx`, `provider/ThemeProvider.tsx`, `provider/UserSettingsProvider.tsx` |
 | `/admin/users` (admin only) | User management | `user/UsersPage.tsx`, `user/AddUserDialog.tsx` |
-| all pages | Navigation shell, dashboard list, logout, version | `common/Page.tsx` |
+| all pages | Navigation shell, dashboard list, logout, version, running-timer header and tab title | `common/Page.tsx`, `common/ActiveTimerIndicator.tsx` |
 
 The folder-to-backend-feature mapping, component/provider structure, and GraphQL operation locations are described in [architecture.md](./architecture.md#frontend).
 
