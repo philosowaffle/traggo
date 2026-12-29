@@ -47,11 +47,8 @@ func NewResolver(db *gorm.DB, passStrength int, version model.Version, loginLimi
 		ResolverForDashboard: dashboard.NewResolverForDashboard(db),
 		ResolverForQuickAdd:  quickadd.ResolverForQuickAdd{DB: db},
 		ResolverForProfile:   profile.ResolverForProfile{DB: db},
-		ResolverForMerge: merge.ResolverForMerge{
-			DB:           db,
-			LoginLimiter: loginLimiter,
-		},
-		version: version,
+		ResolverForMerge:     merge.ResolverForMerge{DB: db},
+		version:              version,
 	}
 	for _, opt := range opts {
 		opt(r)
@@ -66,7 +63,6 @@ type Option func(*resolver)
 func WithPasswordLoginDisabled() Option {
 	return func(r *resolver) {
 		r.ResolverForDevice.PasswordLoginDisabled = true
-		r.ResolverForMerge.PasswordLoginDisabled = true
 	}
 }
 

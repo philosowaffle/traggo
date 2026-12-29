@@ -210,8 +210,8 @@ func runSmoke(t *testing.T, dialect, dsn string) {
 	require.NoError(t, db.Create(&model.Dashboard{
 		UserID: sourceUser.ID, ProfileID: sourceProfile.ID, Name: "merge dashboard",
 	}).Error)
-	mergeResolver := merge.ResolverForMerge{DB: db, LoginLimiter: device.NewLoginLimiter(10, time.Minute)}
-	mergeResult, err := mergeResolver.MergeAccount(ctx, "merge-source", "merge-pass", nil, false)
+	mergeResolver := merge.ResolverForMerge{DB: db}
+	mergeResult, err := mergeResolver.MergeUsers(fake.UserWithPerm(login.User.ID, true), sourceUser.ID, login.User.ID, nil, false)
 	require.NoError(t, err)
 	assert.Equal(t, 1, mergeResult.TimeSpans)
 	assert.Equal(t, 1, mergeResult.Tags)

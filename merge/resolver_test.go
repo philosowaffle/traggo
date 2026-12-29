@@ -2,10 +2,7 @@ package merge
 
 import (
 	"testing"
-	"time"
 
-	"github.com/philosowaffle/traggo/device"
-	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
@@ -13,72 +10,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
-
-func TestMergeAccount_WrongCredentials_LookTheSame(t *testing.T) {
-	db := test.InMemoryDB(t)
-	defer db.Close()
-	target := db.User(1)
-	db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
-
-	r := ResolverForMerge{DB: db.DB, LoginLimiter: device.NewLoginLimiter(10, time.Minute)}
-	ctx := fake.User(target.User.ID)
-
-	_, errWrong := r.MergeAccount(ctx, "source", "nope", nil, false)
-	_, errUnknown := r.MergeAccount(ctx, "nobody", "secret", nil, false)
-	require.Error(t, errWrong)
-	require.Error(t, errUnknown)
-	assert.Equal(t, errUnknown.Error(), errWrong.Error())
-	assert.Equal(t, "username/password combination does not exist", errWrong.Error())
-}
-
-func TestMergeAccount_Limiter_BlocksAndResets(t *testing.T) {
-	db := test.InMemoryDB(t)
-	defer db.Close()
-	target := db.User(1)
-	source := db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
-	profile, err := ensureProfile(db, source.ID)
-	require.NoError(t, err)
-
-	limiter := device.NewLoginLimiter(2, time.Hour)
-	r := ResolverForMerge{DB: db.DB, LoginLimiter: limiter}
-	ctx := fake.User(target.User.ID)
-
-	_, err = r.MergeAccount(ctx, "source", "wrong", nil, false)
-	require.EqualError(t, err, "username/password combination does not exist")
-	// A successful attempt resets the counter.
-	_, err = r.MergeAccount(ctx, "source", "secret", []*gqlmodel.InputProfileMergeMapping{{
-		SourceProfileID: profile.ID,
-	}}, true)
-	require.NoError(t, err)
-
-	_, err = r.MergeAccount(ctx, "source", "wrong", nil, false)
-	require.EqualError(t, err, "username/password combination does not exist")
-	_, err = r.MergeAccount(ctx, "source", "secret", nil, true)
-	require.NoError(t, err, "the success above reset the limiter")
-
-	_, err = r.MergeAccount(ctx, "source", "wrong", nil, false)
-	require.EqualError(t, err, "username/password combination does not exist")
-	_, err = r.MergeAccount(ctx, "source", "wrong", nil, false)
-	require.EqualError(t, err, "username/password combination does not exist")
-	_, err = r.MergeAccount(ctx, "source", "secret", nil, false)
-	require.EqualError(t, err, "too many failed login attempts, try again later")
-}
-
-func TestMergeAccount_PasswordLoginDisabled(t *testing.T) {
-	db := test.InMemoryDB(t)
-	defer db.Close()
-	target := db.User(1)
-	source := db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
-
-	r := ResolverForMerge{DB: db.DB, PasswordLoginDisabled: true}
-	_, err := r.MergeAccount(fake.User(target.User.ID), "source", "secret", nil, false)
-	require.EqualError(t, err, "password login is disabled, ask an administrator")
-
-	// The admin path still works when password login is disabled.
-	admin := db.NewUserPass(3, "admin", password.CreatePassword("admin", 4), true)
-	_, err = r.MergeUsers(fake.UserWithPerm(admin.ID, true), source.ID, target.User.ID, nil, true)
-	require.NoError(t, err)
-}
 
 func TestMergeUsers_AdminCannotMergeSignedInAccount(t *testing.T) {
 	db := test.InMemoryDB(t)
@@ -96,10 +27,36 @@ func TestMergeUsers_AdminCannotMergeSignedInAccount(t *testing.T) {
 	require.NoError(t, err)
 }
 
-func TestMergeAccount_TargetIsSignedInUser(t *testing.T) {
+func TestMergeUsers_NonAdminRejected(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
-	target := db.User(1)
+	db.NewUserPass(1, "admin", password.CreatePassword("admin", 4), true)
+	nonAdmin := db.NewUserPass(2, "non-admin", password.CreatePassword("pass", 4), false)
+	source := db.User(3)
+	sourceProfile, err := ensureProfile(db, source.User.ID)
+	require.NoError(t, err)
+	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.User.ID, ProfileID: sourceProfile.ID, Color: "#111"}).Error)
+	require.NoError(t, db.Create(&model.TimeSpan{UserID: source.User.ID, ProfileID: sourceProfile.ID, StartUTC: test.Time("2024-01-01T10:00:00Z")}).Error)
+
+	r := ResolverForMerge{DB: db.DB}
+	_, err = r.MergeUsers(fake.UserWithPerm(nonAdmin.ID, false), source.User.ID, nonAdmin.ID, nil, false)
+	require.EqualError(t, err, "permission denied")
+
+	var sourceUsers, sourceProfiles, sourceSpans, sourceTags int
+	db.Model(new(model.User)).Where("id = ?", source.User.ID).Count(&sourceUsers)
+	db.Model(new(model.Profile)).Where("id = ? AND user_id = ?", sourceProfile.ID, source.User.ID).Count(&sourceProfiles)
+	db.Model(new(model.TimeSpan)).Where("user_id = ?", source.User.ID).Count(&sourceSpans)
+	db.Model(new(model.TagDefinition)).Where("user_id = ?", source.User.ID).Count(&sourceTags)
+	assert.Equal(t, 1, sourceUsers)
+	assert.Equal(t, 1, sourceProfiles)
+	assert.Equal(t, 1, sourceSpans)
+	assert.Equal(t, 1, sourceTags)
+}
+
+func TestMergeUsers_AdminCanMergeIntoOwnAccount(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	admin := db.NewUserPass(1, "admin", password.CreatePassword("admin", 4), true)
 	source := db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
 	other := db.User(3)
 	sourceProfile, err := ensureProfile(db, source.ID)
@@ -107,20 +64,20 @@ func TestMergeAccount_TargetIsSignedInUser(t *testing.T) {
 	require.NoError(t, db.Create(&model.TagDefinition{Key: "project", UserID: source.ID, ProfileID: sourceProfile.ID, Color: "#111"}).Error)
 	require.NoError(t, db.Create(&model.TimeSpan{UserID: source.ID, ProfileID: sourceProfile.ID, StartUTC: test.Time("2024-01-01T10:00:00Z")}).Error)
 
-	r := ResolverForMerge{DB: db.DB, LoginLimiter: device.NewLoginLimiter(10, time.Minute)}
-	result, err := r.MergeAccount(fake.User(target.User.ID), "source", "secret", nil, false)
+	r := ResolverForMerge{DB: db.DB}
+	result, err := r.MergeUsers(fake.UserWithPerm(admin.ID, true), source.ID, admin.ID, nil, false)
 	require.NoError(t, err)
-	assert.Equal(t, target.User.Name, result.TargetUsername)
-	assert.Equal(t, "source", result.SourceUsername)
+	assert.Equal(t, admin.Name, result.TargetUsername)
+	assert.Equal(t, source.Name, result.SourceUsername)
 	assert.Equal(t, 1, result.TimeSpans)
 	assert.Equal(t, 1, result.Tags)
 	require.Len(t, result.Profiles, 1)
-	assert.Equal(t, "source", result.Profiles[0].TargetProfileName)
+	assert.Equal(t, source.Name, result.Profiles[0].TargetProfileName)
 
 	var movedProfile model.Profile
-	require.NoError(t, db.Where("user_id = ? AND name = ?", target.User.ID, "source").First(&movedProfile).Error)
+	require.NoError(t, db.Where("user_id = ? AND name = ?", admin.ID, source.Name).First(&movedProfile).Error)
 	var spans int
-	db.Model(new(model.TimeSpan)).Where("user_id = ? AND profile_id = ?", target.User.ID, movedProfile.ID).Count(&spans)
+	db.Model(new(model.TimeSpan)).Where("user_id = ? AND profile_id = ?", admin.ID, movedProfile.ID).Count(&spans)
 	assert.Equal(t, 1, spans)
 
 	// The unrelated account is untouched and the source account is gone.
@@ -131,14 +88,14 @@ func TestMergeAccount_TargetIsSignedInUser(t *testing.T) {
 	assert.Equal(t, 0, sourceUsers)
 }
 
-func TestMergeAccount_DryRun_NullsNewProfileID(t *testing.T) {
+func TestMergeUsers_DryRun_NullsNewProfileID(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
-	target := db.User(1)
-	db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
+	admin := db.NewUserPass(1, "admin", password.CreatePassword("admin", 4), true)
+	source := db.NewUserPass(2, "source", password.CreatePassword("secret", 4), false)
 
 	r := ResolverForMerge{DB: db.DB}
-	preview, err := r.MergeAccount(fake.User(target.User.ID), "source", "secret", nil, true)
+	preview, err := r.MergeUsers(fake.UserWithPerm(admin.ID, true), source.ID, admin.ID, nil, true)
 	require.NoError(t, err)
 	assert.True(t, preview.DryRun)
 	require.Len(t, preview.Profiles, 1)
@@ -148,7 +105,7 @@ func TestMergeAccount_DryRun_NullsNewProfileID(t *testing.T) {
 	assert.NotNil(t, preview.Profiles[0].RenamedDashboards)
 	assert.NotNil(t, preview.Profiles[0].RenamedQuickAddTagSets)
 
-	real, err := r.MergeAccount(fake.User(target.User.ID), "source", "secret", nil, false)
+	real, err := r.MergeUsers(fake.UserWithPerm(admin.ID, true), source.ID, admin.ID, nil, false)
 	require.NoError(t, err)
 	assert.False(t, real.DryRun)
 	require.NotNil(t, real.Profiles[0].TargetProfileID)

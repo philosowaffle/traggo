@@ -199,7 +199,6 @@ export const UsersPage = () => {
             {mergeSource ? (
                 <MergeAccountDialog
                     open={true}
-                    mode="admin"
                     users={data.users}
                     initialSourceId={mergeSource.id}
                     close={() => setMergeSource(null)}

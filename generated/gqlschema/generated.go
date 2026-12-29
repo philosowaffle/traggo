@@ -178,7 +178,6 @@ type ComplexityRoot struct {
 		CreateUser           func(childComplexity int, name string, pass string, admin bool) int
 		Login                func(childComplexity int, username string, pass string, deviceName string, typeArg gqlmodel.DeviceType, cookie bool) int
 		Logout               func(childComplexity int) int
-		MergeAccount         func(childComplexity int, username string, pass string, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) int
 		MergeUsers           func(childComplexity int, sourceID int, targetID int, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) int
 		MoveProfileTimeSpans func(childComplexity int, fromID int, toID int) int
 		RemoveCurrentDevice  func(childComplexity int) int
@@ -297,7 +296,6 @@ type RootMutationResolver interface {
 	RemoveProfile(ctx context.Context, id int, deleteTimeSpans bool) (*gqlmodel.Profile, error)
 	MoveProfileTimeSpans(ctx context.Context, fromID int, toID int) (int, error)
 	SetLastProfile(ctx context.Context, id int) (*gqlmodel.Profile, error)
-	MergeAccount(ctx context.Context, username string, pass string, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) (*gqlmodel.AccountMergeResult, error)
 	MergeUsers(ctx context.Context, sourceID int, targetID int, mappings []*gqlmodel.InputProfileMergeMapping, dryRun bool) (*gqlmodel.AccountMergeResult, error)
 	CreateTag(ctx context.Context, key string, color string, description *string) (*gqlmodel.TagDefinition, error)
 	UpdateTag(ctx context.Context, key string, newKey *string, color string, description *string) (*gqlmodel.TagDefinition, error)
@@ -969,17 +967,6 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.RootMutation.Logout(childComplexity), true
-	case "RootMutation.mergeAccount":
-		if e.ComplexityRoot.RootMutation.MergeAccount == nil {
-			break
-		}
-
-		args, err := ec.field_RootMutation_mergeAccount_args(ctx, rawArgs)
-		if err != nil {
-			return 0, false
-		}
-
-		return e.ComplexityRoot.RootMutation.MergeAccount(childComplexity, args["username"].(string), args["pass"].(string), args["mappings"].([]*gqlmodel.InputProfileMergeMapping), args["dryRun"].(bool)), true
 	case "RootMutation.mergeUsers":
 		if e.ComplexityRoot.RootMutation.MergeUsers == nil {
 			break
@@ -1729,14 +1716,9 @@ type RootMutation {
     moveProfileTimeSpans(fromId: Int!, toId: Int!): Int! @hasRole(role: USER)
     setLastProfile(id: Int!): Profile! @hasRole(role: USER)
     """
-    Merge another account into the signed-in account's profiles, authenticated with the source
-    account's username and password. With dryRun true nothing is committed and the result is a
-    preview of the merge.
-    """
-    mergeAccount(username: String!, pass: String!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: USER)
-    """
-    Merge any two accounts, for administrators. With dryRun true nothing is committed and the
-    result is a preview of the merge.
+    Merge one account into another, including into the signed-in administrator's own account.
+    Administrators only; this is the only merge entry point. With dryRun true nothing is committed
+    and the result is a preview of the merge.
     """
     mergeUsers(sourceId: Int!, targetId: Int!, mappings: [InputProfileMergeMapping!]!, dryRun: Boolean!): AccountMergeResult! @hasRole(role: ADMIN)
 
@@ -2938,44 +2920,6 @@ func (ec *executionContext) field_RootMutation_login_args(ctx context.Context, r
 		return nil, err
 	}
 	args["cookie"] = arg4
-	return args, nil
-}
-
-func (ec *executionContext) field_RootMutation_mergeAccount_args(ctx context.Context, rawArgs map[string]any) (map[string]any, error) {
-	var err error
-	args := map[string]any{}
-	arg0, err := graphql.ProcessArgField(ctx, rawArgs, "username",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNString2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["username"] = arg0
-	arg1, err := graphql.ProcessArgField(ctx, rawArgs, "pass",
-		func(ctx context.Context, v any) (string, error) {
-			return ec.unmarshalNString2string(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["pass"] = arg1
-	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "mappings",
-		func(ctx context.Context, v any) ([]*gqlmodel.InputProfileMergeMapping, error) {
-			return ec.unmarshalNInputProfileMergeMapping2ᚕᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐInputProfileMergeMappingᚄ(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["mappings"] = arg2
-	arg3, err := graphql.ProcessArgField(ctx, rawArgs, "dryRun",
-		func(ctx context.Context, v any) (bool, error) {
-			return ec.unmarshalNBoolean2bool(ctx, v)
-		})
-	if err != nil {
-		return nil, err
-	}
-	args["dryRun"] = arg3
 	return args, nil
 }
 
@@ -5996,68 +5940,6 @@ func (ec *executionContext) fieldContext_RootMutation_setLastProfile(ctx context
 	}()
 	ctx = graphql.WithFieldContext(ctx, fc)
 	if fc.Args, err = ec.field_RootMutation_setLastProfile_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
-		ec.Error(ctx, err)
-		return fc, err
-	}
-	return fc, nil
-}
-
-func (ec *executionContext) _RootMutation_mergeAccount(ctx context.Context, field graphql.CollectedField) (ret graphql.Marshaler) {
-	return graphql.ResolveField(
-		ctx,
-		ec.OperationContext,
-		field,
-		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.fieldContext_RootMutation_mergeAccount(ctx, field)
-		},
-		func(ctx context.Context) (any, error) {
-			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.RootMutation().MergeAccount(ctx, fc.Args["username"].(string), fc.Args["pass"].(string), fc.Args["mappings"].([]*gqlmodel.InputProfileMergeMapping), fc.Args["dryRun"].(bool))
-		},
-		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
-			directive0 := next
-
-			directive1 := func(ctx context.Context) (any, error) {
-				role, err := ec.unmarshalNRole2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐRole(ctx, "USER")
-				if err != nil {
-					var zeroVal *gqlmodel.AccountMergeResult
-					return zeroVal, err
-				}
-				if ec.Directives.HasRole == nil {
-					var zeroVal *gqlmodel.AccountMergeResult
-					return zeroVal, errors.New("directive hasRole is not implemented")
-				}
-				return ec.Directives.HasRole(ctx, nil, directive0, role)
-			}
-
-			next = directive1
-			return next
-		},
-		func(ctx context.Context, selections ast.SelectionSet, v *gqlmodel.AccountMergeResult) graphql.Marshaler {
-			return ec.marshalNAccountMergeResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐAccountMergeResult(ctx, selections, v)
-		},
-		true,
-		true,
-	)
-}
-func (ec *executionContext) fieldContext_RootMutation_mergeAccount(ctx context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
-	fc = &graphql.FieldContext{
-		Object:     "RootMutation",
-		Field:      field,
-		IsMethod:   true,
-		IsResolver: true,
-		Child: func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
-			return ec.childFields_AccountMergeResult(ctx, field)
-		},
-	}
-	defer func() {
-		if r := recover(); r != nil {
-			err = ec.Recover(ctx, r)
-			ec.Error(ctx, err)
-		}
-	}()
-	ctx = graphql.WithFieldContext(ctx, fc)
-	if fc.Args, err = ec.field_RootMutation_mergeAccount_args(ctx, field.ArgumentMap(ec.Variables)); err != nil {
 		ec.Error(ctx, err)
 		return fc, err
 	}
@@ -12437,13 +12319,6 @@ func (ec *executionContext) _RootMutation(ctx context.Context, sel ast.Selection
 		case "setLastProfile":
 			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
 				return ec._RootMutation_setLastProfile(ctx, field)
-			})
-			if out.Values[i] == graphql.Null {
-				out.Invalids++
-			}
-		case "mergeAccount":
-			out.Values[i] = ec.OperationContext.RootResolverMiddleware(innerCtx, func(ctx context.Context) (res graphql.Marshaler) {
-				return ec._RootMutation_mergeAccount(ctx, field)
 			})
 			if out.Values[i] == graphql.Null {
 				out.Invalids++

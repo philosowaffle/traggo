@@ -112,13 +112,9 @@ const defaultProfiles = (result: MergeResult): ProfileResult[] => {
     ];
 };
 
-const baseResult = (operation: string, variables: Record<string, unknown>): MergeResult => {
-    const sourceUsername =
-        operation === 'MergeAccount'
-            ? (variables.username as string)
-            : ({2: 'alice', 3: 'bob'}[variables.sourceId as number] ?? 'source');
-    const targetUsername =
-        operation === 'MergeAccount' ? 'me' : ({2: 'alice', 3: 'bob'}[variables.targetId as number] ?? 'target');
+const baseResult = (variables: Record<string, unknown>): MergeResult => {
+    const sourceUsername = {2: 'alice', 3: 'bob'}[variables.sourceId as number] ?? 'source';
+    const targetUsername = {1: 'admin', 2: 'alice', 3: 'bob'}[variables.targetId as number] ?? 'target';
     const result: MergeResult = {
         dryRun: variables.dryRun as boolean,
         sourceUsername,
@@ -156,26 +152,24 @@ const baseResult = (operation: string, variables: Record<string, unknown>): Merg
 
 const mount = (
     props: {
-        mode: 'self' | 'admin';
         users?: MergeUserOption[];
         initialSourceId?: number;
     },
-    respond: (operation: string, variables: Record<string, unknown>) => MergeResult = baseResult
+    respond: (variables: Record<string, unknown>) => MergeResult = baseResult
 ) => {
     const calls: MergeCall[] = [];
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
                 const variables = operation.variables as Record<string, unknown>;
-                if (operation.operationName === 'MergeAccount' || operation.operationName === 'MergeUsers') {
+                if (operation.operationName === 'MergeUsers') {
                     calls.push({
                         operation: operation.operationName,
                         variables: JSON.parse(JSON.stringify(variables)),
                     });
-                    const field = operation.operationName === 'MergeAccount' ? 'mergeAccount' : 'mergeUsers';
                     observer.next({
                         data: {
-                            [field]: {__typename: 'AccountMergeResult', ...respond(operation.operationName, variables)},
+                            mergeUsers: {__typename: 'AccountMergeResult', ...respond(variables)},
                         },
                     });
                 } else {
@@ -185,8 +179,8 @@ const mount = (
             })
     );
     const client = new ApolloClient({cache: new InMemoryCache(), link});
-    const resetStore = vi.fn(() => Promise.resolve());
-    client.resetStore = resetStore as unknown as typeof client.resetStore;
+    const refetchQueries = vi.fn(() => Promise.resolve([]));
+    client.refetchQueries = refetchQueries as unknown as typeof client.refetchQueries;
     const close = vi.fn();
     const onMerged = vi.fn();
     const container = document.createElement('div');
@@ -209,7 +203,7 @@ const mount = (
         act(() => root.unmount());
         container.remove();
     };
-    return {calls, close, onMerged, resetStore, unmount};
+    return {calls, close, onMerged, refetchQueries, unmount};
 };
 
 const dialog = (): HTMLElement => {
@@ -228,15 +222,6 @@ const buttonByText = (root: ParentNode, text: string): HTMLButtonElement => {
         throw new Error(`button '${text}' not found`);
     }
     return button;
-};
-
-const setInputValue = (input: HTMLInputElement, value: string) => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
-    if (!setter) {
-        throw new Error('no native input value setter');
-    }
-    setter.call(input, value);
-    input.dispatchEvent(new Event('input', {bubbles: true}));
 };
 
 const inputByLabel = (root: ParentNode, label: string): HTMLInputElement => {
@@ -264,30 +249,35 @@ const selectValue = (select: HTMLSelectElement, value: string) => {
     select.dispatchEvent(new Event('change', {bubbles: true}));
 };
 
+const users = [
+    {id: 1, name: 'admin'},
+    {id: 2, name: 'alice'},
+    {id: 3, name: 'bob'},
+];
+
 it('previews, re-runs the dry run on a mapping change, and merges after confirmation', async () => {
     stubOidc({enabled: false, passwordLogin: true});
-    const {calls, close, resetStore, unmount} = mount({mode: 'self'});
+    const {calls, close, refetchQueries, unmount} = mount({users, initialSourceId: 2});
     try {
-        await waitFor(() => expect(dialog().textContent).toContain('Merge another account'));
+        await waitFor(() => expect(dialog().textContent).toContain('Merge user account'));
         await act(async () => {
-            setInputValue(inputByLabel(dialog(), 'Source username'), 'other');
-            setInputValue(inputByLabel(dialog(), 'Source password'), 'secret');
+            selectValue(selectByLabel(dialog(), 'Target account'), '1');
         });
         await act(async () => {
             buttonByText(dialog(), 'Continue').click();
         });
-        await waitFor(() => expect(dialog().textContent).toContain('other will be deleted'));
+        await waitFor(() => expect(dialog().textContent).toContain('alice will be deleted'));
         expect(calls).toEqual([
             {
-                operation: 'MergeAccount',
-                variables: {username: 'other', pass: 'secret', mappings: [], dryRun: true},
+                operation: 'MergeUsers',
+                variables: {sourceId: 2, targetId: 1, mappings: [], dryRun: true},
             },
         ]);
         expect(dialog().textContent).toContain('3 time entries, 2 tags, 1 dashboards and 1 quick-add sets will move.');
         expect(dialog().textContent).toContain('2 devices/API tokens revoked; settings not kept.');
         expect(selectByLabel(dialog(), 'Destination for Default').value).toBe('new');
-        expect(inputByLabel(dialog(), 'New profile name for Default').value).toBe('other');
-        expect(inputByLabel(dialog(), 'New profile name for Work').value).toBe('other - Work');
+        expect(inputByLabel(dialog(), 'New profile name for Default').value).toBe('alice');
+        expect(inputByLabel(dialog(), 'New profile name for Work').value).toBe('alice - Work');
 
         // Pick an existing profile as a destination; the dry run runs again with the mapping.
         await act(async () => {
@@ -299,12 +289,12 @@ it('previews, re-runs the dry run on a mapping change, and merges after confirma
         expect(dialog().textContent).toContain('Dashboard renamed: Dash → Dash (2)');
         expect(calls).toHaveLength(2);
         expect(calls[1]).toEqual({
-            operation: 'MergeAccount',
+            operation: 'MergeUsers',
             variables: {
-                username: 'other',
-                pass: 'secret',
+                sourceId: 2,
+                targetId: 1,
                 mappings: [
-                    {sourceProfileId: 10, newProfileName: 'other'},
+                    {sourceProfileId: 10, newProfileName: 'alice'},
                     {sourceProfileId: 11, targetProfileId: 1},
                 ],
                 dryRun: true,
@@ -314,24 +304,24 @@ it('previews, re-runs the dry run on a mapping change, and merges after confirma
         await act(async () => {
             buttonByText(dialog(), 'Confirm merge').click();
         });
-        await waitFor(() => expect(dialog().textContent).toContain('other was merged into me.'));
+        await waitFor(() => expect(dialog().textContent).toContain('alice was merged into admin.'));
         expect(calls).toHaveLength(3);
         expect(calls[2]).toEqual({
-            operation: 'MergeAccount',
+            operation: 'MergeUsers',
             variables: {
-                username: 'other',
-                pass: 'secret',
+                sourceId: 2,
+                targetId: 1,
                 mappings: [
-                    {sourceProfileId: 10, newProfileName: 'other'},
+                    {sourceProfileId: 10, newProfileName: 'alice'},
                     {sourceProfileId: 11, targetProfileId: 1},
                 ],
                 dryRun: false,
             },
         });
-        expect(dialog().textContent).toContain('other has been deleted');
+        expect(dialog().textContent).toContain('alice has been deleted');
         expect(dialog().textContent).toContain('2 devices/API tokens were revoked');
         await flush();
-        expect(resetStore).toHaveBeenCalled();
+        expect(refetchQueries).toHaveBeenCalledWith({include: ['Profiles']});
         await act(async () => {
             buttonByText(dialog(), 'Close').click();
         });
@@ -343,18 +333,17 @@ it('previews, re-runs the dry run on a mapping change, and merges after confirma
 
 it('shows the SSO warning when OIDC is enabled', async () => {
     stubOidc({enabled: true, passwordLogin: true});
-    const {unmount} = mount({mode: 'self'});
+    const {unmount} = mount({users, initialSourceId: 2});
     try {
-        await waitFor(() => expect(dialog().textContent).toContain('Merge another account'));
+        await waitFor(() => expect(dialog().textContent).toContain('Merge user account'));
         await act(async () => {
-            setInputValue(inputByLabel(dialog(), 'Source username'), 'other');
-            setInputValue(inputByLabel(dialog(), 'Source password'), 'secret');
+            selectValue(selectByLabel(dialog(), 'Target account'), '1');
         });
         await act(async () => {
             buttonByText(dialog(), 'Continue').click();
         });
         await waitFor(() =>
-            expect(dialog().textContent).toContain('If other signs in with SSO, that sign-in will no longer reach this data.')
+            expect(dialog().textContent).toContain('If alice signs in with SSO, that sign-in will no longer reach this data.')
         );
     } finally {
         unmount();
@@ -363,12 +352,7 @@ it('shows the SSO warning when OIDC is enabled', async () => {
 
 it('merges in admin mode with the source preset', async () => {
     stubOidc({enabled: false, passwordLogin: true});
-    const users = [
-        {id: 1, name: 'admin'},
-        {id: 2, name: 'alice'},
-        {id: 3, name: 'bob'},
-    ];
-    const {calls, onMerged, unmount} = mount({mode: 'admin', users, initialSourceId: 2});
+    const {calls, onMerged, unmount} = mount({users, initialSourceId: 2});
     try {
         await waitFor(() => expect(dialog().textContent).toContain('Merge user account'));
         expect(selectByLabel(dialog(), 'Source account').value).toBe('2');
@@ -409,12 +393,7 @@ it('merges in admin mode with the source preset', async () => {
 
 it('keeps admin account labels shrunk when no account is selected', async () => {
     stubOidc({enabled: false, passwordLogin: true});
-    const users = [
-        {id: 1, name: 'admin'},
-        {id: 2, name: 'alice'},
-        {id: 3, name: 'bob'},
-    ];
-    const {unmount} = mount({mode: 'admin', users});
+    const {unmount} = mount({users});
     try {
         await waitFor(() => expect(dialog().textContent).toContain('Merge user account'));
         const assertLabelsShrunkAndNotched = () => {
