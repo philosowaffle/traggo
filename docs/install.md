@@ -67,6 +67,35 @@ Change the password right away under **Admin → Users** (`/admin/users`): edit 
 
 The initial credentials come from `TRAGGO_DEFAULT_USER_NAME` and `TRAGGO_DEFAULT_USER_PASS`. They are used only when the users table is empty, so changing these variables later does not change an existing user.
 
+## Install as an app
+
+Traggo can be installed as a standalone app from a supported browser. Installation requires
+HTTPS, except on `localhost` (which browsers treat as a secure context).
+
+- **Desktop Chrome / Edge:** open Traggo and use the install button in the address bar. The
+  app then opens in its own window.
+- **Android Chrome:** open the browser menu and choose **Install app** (or **Add to Home
+  screen**). The launcher icon uses the maskable variant and the app opens without the
+  browser bar.
+- **iOS Safari:** tap **Share → Add to Home Screen**. The home-screen icon uses
+  `apple-touch-icon.png` and the app opens standalone.
+
+### Sub-path deployments
+
+Traggo can be served under a reverse-proxy sub-path (for example `/traggo/`) when the proxy
+**strips the prefix** before forwarding to Traggo. The manifest, icons, and app links are
+relative, so install and launch work under the prefix. Example nginx configuration:
+
+```nginx
+location /traggo/ {
+    proxy_pass http://traggo:3030/;
+}
+```
+
+Traggo does not have a base-path setting of its own; the proxy must remove the prefix. OIDC
+login under a sub-path is a separate known limitation (`ui/src/login/oidc.ts` requests
+`/auth/oidc/info` from the site root).
+
 ## Next steps
 
 - [Configuration](./configuration.md)

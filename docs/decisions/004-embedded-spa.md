@@ -28,3 +28,5 @@ Compile the Vite-built React UI into the Go binary when built with the `ui` buil
 ## Amendments
 
 **Amended (2026-12-24):** The UI build moved from CRA/`react-scripts` 3.2 to Vite 6 (PR #21): the entry is `ui/index.html`, the dev server runs on port 5173 with the proxy in `ui/vite.config.ts`, output is `ui/build` with hashed `/assets/{resource}` files, no service worker or `asset-manifest.json` is emitted, and `NODE_OPTIONS=--openssl-legacy-provider` is no longer needed. FOUND-116 (PR #25) split embedding behind the `ui` build tag so plain `go build`/`go test` uses a placeholder page, made `make build` build the UI and binary with the real UI embedded, and added the `ui` tag to `.goreleaser.yml`. See Decision and Consequences above.
+
+**Amended (2026-12-29):** FOUND-161 made Traggo installable as a web app. `ui/serve.go` now registers fixed UI assets from a `staticFiles` slice, which adds `/favicon-512x512.png`, `/maskable-icon-512x512.png`, and `/apple-touch-icon.png` alongside `/manifest.json`, `/favicon.ico`, and the existing favicon PNGs. The statement above that `apple-touch-icon.png` is not registered no longer applies. No service worker was added.
