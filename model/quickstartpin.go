@@ -1,5 +1,10 @@
 package model
 
+import (
+	"sort"
+	"strings"
+)
+
 // QuickStartPin is a pinned quick-start tag set, either for one profile or global (profile_id IS NULL).
 type QuickStartPin struct {
 	ID           int  `gorm:"primary_key;unique_index;AUTO_INCREMENT"`
@@ -34,4 +39,20 @@ type QuickStartPinTag struct {
 	QuickStartPinID int `gorm:"type:int REFERENCES quick_start_pins(id) ON DELETE CASCADE"`
 	Key             string
 	StringValue     string
+}
+
+// PinSetKey returns the canonical key for a pin's tag set: sorted, deduplicated key/value pairs.
+func PinSetKey(tags []QuickStartPinTag) string {
+	pairs := make([]string, 0, len(tags))
+	seen := make(map[string]bool, len(tags))
+	for _, tag := range tags {
+		pair := tag.Key + "\x00" + tag.StringValue
+		if seen[pair] {
+			continue
+		}
+		seen[pair] = true
+		pairs = append(pairs, pair)
+	}
+	sort.Strings(pairs)
+	return strings.Join(pairs, "\x01")
 }

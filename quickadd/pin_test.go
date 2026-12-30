@@ -111,6 +111,7 @@ func TestQuickStartPins_scopesAndOrder(t *testing.T) {
 	globalPin := user.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "global"})
 	workPin := work.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "work"})
 	otherUser.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "other"})
+	otherGlobal := otherUser.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "other-global"})
 
 	resolver := ResolverForQuickAdd{DB: db.DB}
 	ctxDefault := fake.UserInProfile(1, strconv.Itoa(user.Profile.ID))
@@ -122,6 +123,8 @@ func TestQuickStartPins_scopesAndOrder(t *testing.T) {
 	assert.Equal(t, globalPin.ID, pins[1].ID)
 	assert.True(t, pins[1].Global)
 	assert.NotEqual(t, workPin.ID, pins[0].ID)
+	assert.NotEqual(t, otherGlobal.ID, pins[0].ID)
+	assert.NotEqual(t, otherGlobal.ID, pins[1].ID)
 
 	ctxWork := fake.UserInProfile(1, strconv.Itoa(work.Profile.ID))
 	pins, err = resolver.QuickStartPins(ctxWork)
@@ -129,6 +132,8 @@ func TestQuickStartPins_scopesAndOrder(t *testing.T) {
 	require.Len(t, pins, 2)
 	assert.Equal(t, globalPin.ID, pins[0].ID)
 	assert.Equal(t, workPin.ID, pins[1].ID)
+	assert.NotEqual(t, otherGlobal.ID, pins[0].ID)
+	assert.NotEqual(t, otherGlobal.ID, pins[1].ID)
 
 	ctxAll := fake.UserInProfile(1, "all")
 	pins, err = resolver.QuickStartPins(ctxAll)
@@ -140,7 +145,6 @@ func TestUnpinQuickStart_ownerOnly(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
 	user := db.User(1)
-	other := db.User(2)
 	user.NewTagDefinition("project")
 	pin := user.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "x"})
 
@@ -148,7 +152,6 @@ func TestUnpinQuickStart_ownerOnly(t *testing.T) {
 	ctx := fake.UserInProfile(1, strconv.Itoa(user.Profile.ID))
 	_, err := resolver.UnpinQuickStart(fake.User(2), pin.ID)
 	require.EqualError(t, err, "pin with id "+strconv.Itoa(pin.ID)+" does not exist")
-	_ = other
 
 	unpinned, err := resolver.UnpinQuickStart(ctx, pin.ID)
 	require.NoError(t, err)

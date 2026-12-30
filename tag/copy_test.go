@@ -86,6 +86,9 @@ func TestCopyTagsToProfile_errors(t *testing.T) {
 	_, err = r.CopyTagsToProfile(ctx, other.Profile.ID, []string{"project"})
 	require.EqualError(t, err, "profile with id "+strconv.Itoa(other.Profile.ID)+" does not exist")
 
+	_, err = r.CopyTagsToProfile(ctx, 99999, []string{"project"})
+	require.EqualError(t, err, "profile with id 99999 does not exist")
+
 	_, err = r.CopyTagsToProfile(ctx, work.Profile.ID, nil)
 	require.EqualError(t, err, "select at least one tag")
 

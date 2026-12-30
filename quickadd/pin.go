@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"sort"
-	"strings"
 
 	"github.com/jinzhu/gorm"
 	"github.com/philosowaffle/traggo/auth"
@@ -35,6 +34,12 @@ func (r *ResolverForQuickAdd) PinQuickStart(ctx context.Context, tags []*gqlmode
 		return validTags[i].Key < validTags[j].Key
 	})
 
+	pinTags := make([]model.QuickStartPinTag, 0, len(validTags))
+	for _, tag := range validTags {
+		pinTags = append(pinTags, model.QuickStartPinTag{Key: tag.Key, StringValue: tag.StringValue})
+	}
+	key := model.PinSetKey(pinTags)
+
 	var existing []model.QuickStartPin
 	query := r.DB.Preload("Tags", func(db *gorm.DB) *gorm.DB { return db.Order("id asc") }).
 		Where("user_id = ?", userID)
@@ -46,9 +51,8 @@ func (r *ResolverForQuickAdd) PinQuickStart(ctx context.Context, tags []*gqlmode
 	if err := query.Find(&existing).Error; err != nil {
 		return nil, err
 	}
-	key := pinSetKey(validTags)
 	for _, pin := range existing {
-		if pinSetKey(pinTagsAsTimeSpanTags(pin.Tags)) == key {
+		if model.PinSetKey(pin.Tags) == key {
 			return nil, fmt.Errorf("tag set is already pinned")
 		}
 	}
@@ -71,15 +75,8 @@ func (r *ResolverForQuickAdd) PinQuickStart(ctx context.Context, tags []*gqlmode
 	if err := tx.Create(&pin).Error; err != nil {
 		return fail(err)
 	}
-	pinTags := make([]model.QuickStartPinTag, 0, len(validTags))
-	for _, tag := range validTags {
-		pinTags = append(pinTags, model.QuickStartPinTag{
-			QuickStartPinID: pin.ID,
-			Key:             tag.Key,
-			StringValue:     tag.StringValue,
-		})
-	}
 	for i := range pinTags {
+		pinTags[i].QuickStartPinID = pin.ID
 		if err := tx.Create(&pinTags[i]).Error; err != nil {
 			return fail(err)
 		}
@@ -89,36 +86,6 @@ func (r *ResolverForQuickAdd) PinQuickStart(ctx context.Context, tags []*gqlmode
 	}
 	pin.Tags = pinTags
 	return toPinExternal(pin), nil
-}
-
-func pinSetKey(tags []model.TimeSpanTag) string {
-	copied := make([]model.TimeSpanTag, len(tags))
-	copy(copied, tags)
-	sort.Slice(copied, func(i, j int) bool {
-		if copied[i].Key == copied[j].Key {
-			return copied[i].StringValue < copied[j].StringValue
-		}
-		return copied[i].Key < copied[j].Key
-	})
-	seen := make(map[string]bool, len(copied))
-	parts := make([]string, 0, len(copied))
-	for _, tag := range copied {
-		pair := tag.Key + "\x00" + tag.StringValue
-		if seen[pair] {
-			continue
-		}
-		seen[pair] = true
-		parts = append(parts, pair)
-	}
-	return strings.Join(parts, "\x01")
-}
-
-func pinTagsAsTimeSpanTags(tags []model.QuickStartPinTag) []model.TimeSpanTag {
-	result := make([]model.TimeSpanTag, 0, len(tags))
-	for _, tag := range tags {
-		result = append(result, model.TimeSpanTag{Key: tag.Key, StringValue: tag.StringValue})
-	}
-	return result
 }
 
 func toPinExternal(pin model.QuickStartPin) *gqlmodel.QuickStartPin {

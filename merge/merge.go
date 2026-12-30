@@ -229,7 +229,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 		if err := moveQuickAddTagSets(tx, sourceID, sp.ID, targetID, dest.ID, &pr); err != nil {
 			return Result{}, err
 		}
-		if err := moveQuickStartPins(tx, sourceID, sp.ID, targetID, dest.ID); err != nil {
+		if err := moveQuickStartPins(tx, sourceID, sp.ID, targetID, dest.ID, false); err != nil {
 			return Result{}, err
 		}
 
@@ -246,7 +246,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 	if err := moveGlobalDashboards(tx, sourceID, targetID, destBySource, &result); err != nil {
 		return Result{}, err
 	}
-	if err := moveGlobalQuickStartPins(tx, sourceID, targetID); err != nil {
+	if err := moveQuickStartPins(tx, sourceID, 0, targetID, 0, true); err != nil {
 		return Result{}, err
 	}
 
@@ -432,25 +432,30 @@ func moveQuickAddTagSets(tx *gorm.DB, sourceID, sourceProfileID, targetID, destP
 	return nil
 }
 
-func moveQuickStartPins(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfileID int) error {
+func moveQuickStartPins(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfileID int, global bool) error {
+	destQuery := tx.Preload("Tags").Where("user_id = ?", targetID)
+	sourceQuery := tx.Preload("Tags").Where("user_id = ?", sourceID)
+	if global {
+		destQuery = destQuery.Where("profile_id IS NULL")
+		sourceQuery = sourceQuery.Where("profile_id IS NULL")
+	} else {
+		destQuery = destQuery.Where("profile_id = ?", destProfileID)
+		sourceQuery = sourceQuery.Where("profile_id = ?", sourceProfileID)
+	}
 	var destPins []model.QuickStartPin
-	if err := tx.Preload("Tags").
-		Where("user_id = ? AND profile_id = ?", targetID, destProfileID).
-		Find(&destPins).Error; err != nil {
+	if err := destQuery.Find(&destPins).Error; err != nil {
 		return err
 	}
 	taken := make(map[string]bool, len(destPins))
 	for _, pin := range destPins {
-		taken[mergePinSetKey(pin.Tags)] = true
+		taken[model.PinSetKey(pin.Tags)] = true
 	}
 	var sourcePins []model.QuickStartPin
-	if err := tx.Preload("Tags").
-		Where("user_id = ? AND profile_id = ?", sourceID, sourceProfileID).
-		Order("id asc").Find(&sourcePins).Error; err != nil {
+	if err := sourceQuery.Order("id asc").Find(&sourcePins).Error; err != nil {
 		return err
 	}
 	for _, pin := range sourcePins {
-		key := mergePinSetKey(pin.Tags)
+		key := model.PinSetKey(pin.Tags)
 		if taken[key] {
 			if err := tx.Where("quick_start_pin_id = ?", pin.ID).Delete(new(model.QuickStartPinTag)).Error; err != nil {
 				return err
@@ -461,66 +466,17 @@ func moveQuickStartPins(tx *gorm.DB, sourceID, sourceProfileID, targetID, destPr
 			continue
 		}
 		taken[key] = true
+		updates := map[string]interface{}{"user_id": targetID}
+		if !global {
+			updates["profile_id"] = destProfileID
+		}
 		if err := tx.Model(new(model.QuickStartPin)).
 			Where("id = ?", pin.ID).
-			Updates(map[string]interface{}{"user_id": targetID, "profile_id": destProfileID}).Error; err != nil {
+			Updates(updates).Error; err != nil {
 			return err
 		}
 	}
 	return nil
-}
-
-func moveGlobalQuickStartPins(tx *gorm.DB, sourceID, targetID int) error {
-	var destPins []model.QuickStartPin
-	if err := tx.Preload("Tags").
-		Where("user_id = ? AND profile_id IS NULL", targetID).
-		Find(&destPins).Error; err != nil {
-		return err
-	}
-	taken := make(map[string]bool, len(destPins))
-	for _, pin := range destPins {
-		taken[mergePinSetKey(pin.Tags)] = true
-	}
-	var sourcePins []model.QuickStartPin
-	if err := tx.Preload("Tags").
-		Where("user_id = ? AND profile_id IS NULL", sourceID).
-		Order("id asc").Find(&sourcePins).Error; err != nil {
-		return err
-	}
-	for _, pin := range sourcePins {
-		key := mergePinSetKey(pin.Tags)
-		if taken[key] {
-			if err := tx.Where("quick_start_pin_id = ?", pin.ID).Delete(new(model.QuickStartPinTag)).Error; err != nil {
-				return err
-			}
-			if err := tx.Where("id = ?", pin.ID).Delete(new(model.QuickStartPin)).Error; err != nil {
-				return err
-			}
-			continue
-		}
-		taken[key] = true
-		if err := tx.Model(new(model.QuickStartPin)).
-			Where("id = ?", pin.ID).
-			Updates(map[string]interface{}{"user_id": targetID}).Error; err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func mergePinSetKey(tags []model.QuickStartPinTag) string {
-	pairs := make([]string, 0, len(tags))
-	seen := make(map[string]bool, len(tags))
-	for _, tag := range tags {
-		pair := tag.Key + "\x00" + tag.StringValue
-		if seen[pair] {
-			continue
-		}
-		seen[pair] = true
-		pairs = append(pairs, pair)
-	}
-	sort.Strings(pairs)
-	return strings.Join(pairs, "\x01")
 }
 
 func sortedDestSources(destBySource map[int]int) []int {

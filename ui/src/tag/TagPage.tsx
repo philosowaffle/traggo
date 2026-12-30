@@ -98,6 +98,10 @@ export const TagPage = () => {
     const [removeTagConfirm, setRemoveTagConfirm] = React.useState('');
     const [selectedKeys, setSelectedKeys] = React.useState<string[]>([]);
     const [copyOpen, setCopyOpen] = React.useState(false);
+    React.useEffect(() => {
+        setSelectedKeys([]);
+        setCopyOpen(false);
+    }, [activeProfileId]);
     const refetch = {
         refetchQueries: [
             {query: gqlTag.Tags},
@@ -147,10 +151,14 @@ export const TagPage = () => {
 
     const canCopy = activeProfileId !== undefined && profiles.length >= 2;
     const selectableKeys = canCopy ? data.tags.filter((tag) => !tag.global).map((tag) => tag.key) : [];
-    const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => selectedKeys.includes(key));
-    const someSelected = selectableKeys.some((key) => selectedKeys.includes(key));
+    const effectiveSelectedKeys = canCopy ? selectedKeys.filter((key) => selectableKeys.includes(key)) : [];
+    const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => effectiveSelectedKeys.includes(key));
+    const someSelected = selectableKeys.some((key) => effectiveSelectedKeys.includes(key));
     const toggleKey = (key: string) => {
-        setSelectedKeys((current) => (current.includes(key) ? current.filter((k) => k !== key) : [...current, key]));
+        setSelectedKeys((current) => {
+            const effective = current.filter((k) => selectableKeys.includes(k));
+            return effective.includes(key) ? effective.filter((k) => k !== key) : [...effective, key];
+        });
     };
     const toggleAll = () => {
         if (allSelected) {
@@ -247,7 +255,7 @@ export const TagPage = () => {
                     <TableCell padding="checkbox">
                         {!tag.global && showProfileTagActions ? (
                             <Checkbox
-                                checked={selectedKeys.includes(tag.key)}
+                                checked={effectiveSelectedKeys.includes(tag.key)}
                                 onChange={() => toggleKey(tag.key)}
                                 inputProps={{'aria-label': `Select ${tag.key}`}}
                             />
@@ -387,7 +395,7 @@ export const TagPage = () => {
                         color={'primary'}
                         variant={'outlined'}
                         size="small"
-                        disabled={selectedKeys.length === 0}
+                        disabled={effectiveSelectedKeys.length === 0}
                         onClick={() => setCopyOpen(true)}
                         style={{flex: 1}}>
                         Copy to profile…
@@ -418,7 +426,7 @@ export const TagPage = () => {
                     {addActive ? <AddTagDialog initialName={''} open={true} close={() => setAddActive(false)} /> : null}
                     {copyOpen && activeProfileId !== undefined ? (
                         <CopyTagsDialog
-                            selectedKeys={selectedKeys}
+                            selectedKeys={effectiveSelectedKeys}
                             activeProfileId={activeProfileId}
                             profiles={profiles}
                             close={() => setCopyOpen(false)}

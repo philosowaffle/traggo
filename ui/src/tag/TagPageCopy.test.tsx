@@ -187,6 +187,43 @@ it('hides checkboxes in All profiles and with one profile', async () => {
     }
 });
 
+it('select-all selects only profile rows and copies only profile keys', async () => {
+    const {container, calls, unmount} = mount([
+        tagFixture({key: 'project'}),
+        tagFixture({key: 'client'}),
+        tagFixture({key: 'shared', profileId: null, global: true, globalColor: '#111'}),
+    ]);
+    try {
+        await waitFor(() => expect(container.textContent).toContain('project'));
+        await act(async () => {
+            checkboxByLabel(container, 'Select all tags').click();
+        });
+        await flush();
+        expect((checkboxByLabel(container, 'Select project') as HTMLInputElement).checked).toBe(true);
+        expect((checkboxByLabel(container, 'Select client') as HTMLInputElement).checked).toBe(true);
+        expect(container.querySelector('input[aria-label="Select shared"]')).toBeNull();
+        expect(copyButton(container).disabled).toBe(false);
+
+        await act(async () => {
+            copyButton(container).click();
+        });
+        await flush();
+        const copyDialogButton = Array.from(document.body.querySelectorAll<HTMLButtonElement>('button')).find(
+            (b) => b.textContent?.trim() === 'Copy'
+        );
+        if (!copyDialogButton) {
+            throw new Error('dialog copy button not found');
+        }
+        await act(async () => {
+            copyDialogButton.click();
+        });
+        await waitFor(() => expect(calls).toHaveLength(1));
+        expect(calls[0].variables).toEqual({toProfileId: 2, keys: ['project', 'client']});
+    } finally {
+        unmount();
+    }
+});
+
 it('opens the copy dialog with only other profiles and reports copied and skipped counts', async () => {
     const {container, calls, unmount} = mount([tagFixture({key: 'project'}), tagFixture({key: 'client'})], {
         copyResult: {copied: ['project'], skipped: ['client']},

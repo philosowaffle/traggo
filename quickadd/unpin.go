@@ -15,11 +15,15 @@ import (
 func (r *ResolverForQuickAdd) UnpinQuickStart(ctx context.Context, id int) (*gqlmodel.QuickStartPin, error) {
 	userID := auth.GetUser(ctx).ID
 	pin := model.QuickStartPin{}
-	if r.DB.
+	find := r.DB.
 		Preload("Tags", func(db *gorm.DB) *gorm.DB { return db.Order("id asc") }).
 		Where("id = ? AND user_id = ?", id, userID).
-		Find(&pin).RecordNotFound() {
+		Find(&pin)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("pin with id %d does not exist", id)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	tx := r.DB.Begin()
