@@ -34,6 +34,23 @@ func totalsRunningSpan(id, userID int, start string) *model.TimeSpan {
 	}
 }
 
+func totalsOffsetSpan(id, userID int, start, end string, tags ...model.TimeSpanTag) *model.TimeSpan {
+	startTime := test.ModelTime(start)
+	endTime := test.ModelTime(end)
+	_, offset := startTime.Time().Zone()
+	span := &model.TimeSpan{
+		ID:            id,
+		UserID:        userID,
+		ProfileID:     1,
+		StartUTC:      startTime.UTC(),
+		StartUserTime: model.UserWallClock(startTime.Time(), offset),
+		OffsetUTC:     offset,
+		Tags:          tags,
+	}
+	span.SetEnd(endTime.Time())
+	return span
+}
+
 func totalRange(start, end string) *gqlmodel.Range {
 	return &gqlmodel.Range{
 		Start: test.ModelTime(start),
@@ -126,6 +143,18 @@ func TestTimeSpanTotals(t *testing.T) {
 				totalRange("2019-06-10T20:00:00+02:00", "2019-06-10T21:00:00+02:00"),
 			},
 			expected: []int{3600},
+		},
+		{
+			name:     "cross-offset span uses real elapsed duration",
+			spans:    []*model.TimeSpan{totalsOffsetSpan(1, 5, "2024-01-01T15:00:00+02:00", "2024-01-01T13:30:00+00:00")},
+			ranges:   []*gqlmodel.Range{totalRange("2024-01-01T00:00:00+02:00", "2024-01-02T00:00:00+02:00")},
+			expected: []int{1800},
+		},
+		{
+			name:     "DST fall-back span uses real elapsed duration",
+			spans:    []*model.TimeSpan{totalsOffsetSpan(1, 5, "2024-10-27T02:30:00+02:00", "2024-10-27T02:10:00+01:00")},
+			ranges:   []*gqlmodel.Range{totalRange("2024-10-27T00:00:00+02:00", "2024-10-28T00:00:00+02:00")},
+			expected: []int{2400},
 		},
 		{
 			name:  "result order matches input order",

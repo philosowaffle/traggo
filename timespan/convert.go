@@ -23,10 +23,7 @@ func timespanToInternal(userID int, profileID int, start model.Time, end *model.
 		if start.Time().After(end.Time()) {
 			return span, fmt.Errorf("start must be before end")
 		}
-		endUser := end.OmitTimeZone()
-		span.EndUserTime = &endUser
-		endUTC := end.UTC()
-		span.EndUTC = &endUTC
+		span.SetEnd(end.Time())
 	}
 
 	return span, nil

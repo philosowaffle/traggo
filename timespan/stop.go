@@ -21,10 +21,7 @@ func (r *ResolverForTimeSpan) StopTimeSpan(ctx context.Context, id int, end mode
 		return nil, fmt.Errorf("timespan with id %d has already an end date", id)
 	}
 
-	utc := end.UTC()
-	old.EndUTC = &utc
-	userTime := end.OmitTimeZone()
-	old.EndUserTime = &userTime
+	old.SetEnd(end.Time())
 	r.DB.Where("time_span_id = ?", old.ID).Delete(new(model.TimeSpanTag))
 	r.DB.Save(old)
 

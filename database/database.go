@@ -50,6 +50,10 @@ func New(dialect, connection string) (*gorm.DB, error) {
 		db.Close()
 		return nil, fmt.Errorf("migrate profiles: %w", err)
 	}
+	if err := migrateTimeSpanUserTimes(db); err != nil {
+		db.Close()
+		return nil, fmt.Errorf("migrate time span user times: %w", err)
+	}
 
 	log.Debug().Msg("Database initialized")
 	return db, nil

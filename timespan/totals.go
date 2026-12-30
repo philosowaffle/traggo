@@ -57,6 +57,8 @@ func (r *ResolverForTimeSpan) TimeSpanTotals(ctx context.Context, ranges []*gqlm
 		return nil, call.Error
 	}
 
+	// start_user_time / end_user_time are wall-clock values in the span's single
+	// OffsetUTC (ADR 005), so their difference is real elapsed time.
 	result := make([]*gqlmodel.RangedTotal, len(ranges))
 	for i, rg := range ranges {
 		rangeStart := rg.Start.OmitTimeZone()
