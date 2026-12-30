@@ -24,6 +24,7 @@ const (
 	DateLocaleAmerican24h = "American24h"
 	DateLocaleBritish     = "British"
 	DateLocaleAustralian  = "Australian"
+	DateLocaleISO8601     = "ISO8601"
 
 	DateTimeInputFancy  = "Fancy"
 	DateTimeInputNative = "Native"

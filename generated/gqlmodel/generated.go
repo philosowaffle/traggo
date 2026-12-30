@@ -432,6 +432,7 @@ const (
 	DateLocaleGerman      DateLocale = "German"
 	DateLocaleAustralian  DateLocale = "Australian"
 	DateLocaleBritish     DateLocale = "British"
+	DateLocaleIso8601     DateLocale = "ISO8601"
 )
 
 var AllDateLocale = []DateLocale{
@@ -440,11 +441,12 @@ var AllDateLocale = []DateLocale{
 	DateLocaleGerman,
 	DateLocaleAustralian,
 	DateLocaleBritish,
+	DateLocaleIso8601,
 }
 
 func (e DateLocale) IsValid() bool {
 	switch e {
-	case DateLocaleAmerican, DateLocaleAmerican24h, DateLocaleGerman, DateLocaleAustralian, DateLocaleBritish:
+	case DateLocaleAmerican, DateLocaleAmerican24h, DateLocaleGerman, DateLocaleAustralian, DateLocaleBritish, DateLocaleIso8601:
 		return true
 	}
 	return false
