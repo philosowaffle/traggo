@@ -1,8 +1,13 @@
 # Changelog
-## [Unreleased]
+## [0.25.0] - 2026-12-30
+
+### Features
+- **ui:** preselect a random palette color for new tags (#81)
+- **profiles:** copy tags between profiles and pinned quick starts (FOUND-203) (#83)
+
 
 ### Bug Fixes
-- **timespan:** cross-time-zone spans no longer give negative or zero dashboard and list totals (upstream #141, #221); existing data is repaired automatically on startup (FOUND-172)
+- **timespan:** enforce single start offset for user-time columns (FOUND-172) (#82)
 
 
 ## [0.24.0] - 2026-12-29
