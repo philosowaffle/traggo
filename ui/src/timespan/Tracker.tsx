@@ -2,7 +2,7 @@ import * as React from 'react';
 import {TagSelectorEntry} from '../tag/tagSelectorEntry';
 import {TagSelector} from '../tag/TagSelector';
 import moment from 'moment-timezone';
-import {Button} from '@mui/material';
+import {Button, Divider} from '@mui/material';
 import {MoreVert} from '@mui/icons-material';
 import IconButton from '@mui/material/IconButton';
 import Paper from '@mui/material/Paper';
@@ -12,13 +12,17 @@ import ClickAwayListener from '@mui/material/ClickAwayListener';
 import {DateTimeSelector} from '../common/DateTimeSelector';
 import {useMutation} from '@apollo/client';
 import * as gqlTimeSpan from '../gql/timeSpan';
+import * as gqlQuickAdd from '../gql/quickAdd';
 import {
     StartTimerMutation,
     StartTimerMutationVariables,
     InputTimeSpanTag,
     AddTimeSpanMutation,
     AddTimeSpanMutationVariables,
+    PinQuickStartMutation,
+    PinQuickStartMutationVariables,
 } from '../gql/__generated__';
+import {handleError} from '../utils/errors';
 import {useSnackbar} from 'notistack';
 import {inUserTz} from './timeutils';
 import {addTimeSpanToCache} from '../gql/utils';
@@ -56,6 +60,9 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
             addTimeSpanToCache(cache, data.createTimeSpan);
         },
     });
+    const [pinQuickStart] = useMutation<PinQuickStartMutation, PinQuickStartMutationVariables>(gqlQuickAdd.PinQuickStart, {
+        refetchQueries: [{query: gqlQuickAdd.QuickStartPins}],
+    });
     const {enqueueSnackbar} = useSnackbar();
 
     React.useEffect(() => {
@@ -64,6 +71,17 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
         }, 10000);
         return () => clearInterval(handle);
     }, [showDate, from, to]);
+
+    const pinSelection = (global: boolean) => {
+        setOpenMenu(null);
+        const tags = selectedEntries.map((entry: TagSelectorEntry): InputTimeSpanTag => ({
+            key: entry.tag.key,
+            value: entry.value,
+        }));
+        pinQuickStart({variables: {tags, global}})
+            .then(() => enqueueSnackbar('pinned', {variant: 'success'}))
+            .catch(handleError('Pin Quick Start', enqueueSnackbar));
+    };
 
     const submit = () => {
         const tags = selectedEntries.map((entry: TagSelectorEntry): InputTimeSpanTag => ({
@@ -156,6 +174,13 @@ export const Tracker: React.FC<TrackerProps> = ({selectedEntries, onSelectedEntr
                             setType(Type.Manual);
                         }}>
                         Manual
+                    </MenuItem>
+                    <Divider />
+                    <MenuItem disabled={selectedEntries.length === 0} onClick={() => pinSelection(false)}>
+                        Pin to this profile
+                    </MenuItem>
+                    <MenuItem disabled={selectedEntries.length === 0} onClick={() => pinSelection(true)}>
+                        Pin to all profiles
                     </MenuItem>
                 </Menu>
             </Paper>

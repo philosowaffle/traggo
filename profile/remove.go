@@ -60,6 +60,16 @@ func (r *ResolverForProfile) RemoveProfile(ctx context.Context, id int, deleteTi
 	if err := tx.Where("profile_id = ?", id).Delete(new(model.DashboardProfile)).Error; err != nil {
 		return fail(err)
 	}
+	pinIDs := tx.Model(new(model.QuickStartPin)).
+		Select("id").
+		Where("user_id = ? AND profile_id = ?", userID, id).
+		SubQuery()
+	if err := tx.Where("quick_start_pin_id IN (?)", pinIDs).Delete(new(model.QuickStartPinTag)).Error; err != nil {
+		return fail(err)
+	}
+	if err := tx.Where("user_id = ? AND profile_id = ?", userID, id).Delete(new(model.QuickStartPin)).Error; err != nil {
+		return fail(err)
+	}
 	if err := tx.Where("id = ? AND user_id = ?", id, userID).Delete(new(model.Profile)).Error; err != nil {
 		return fail(err)
 	}

@@ -323,6 +323,23 @@ func TestMergeUsers_RequiresAdmin(t *testing.T) {
 	require.Empty(t, adminResp.Errors)
 }
 
+func TestProfileStage4OperationsRequireUser(t *testing.T) {
+	handler, _ := newTestHandler(t, testLimits)
+	queries := []string{
+		`{"query":"query { quickStartPins { id } }"}`,
+		`{"query":"mutation { copyTagsToProfile(toProfileId:1, keys:[\"a\"]) { copied skipped } }"}`,
+		`{"query":"mutation { pinQuickStart(tags:[{key:\"a\", value:\"b\"}], global:false) { id } }"}`,
+		`{"query":"mutation { unpinQuickStart(id:1) { id } }"}`,
+	}
+	for _, body := range queries {
+		recorder := postRawGraphQL(handler, body)
+		var resp gqlErrorResponse
+		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &resp))
+		require.Len(t, resp.Errors, 1, body)
+		require.Equal(t, "UNAUTHENTICATED", resp.Errors[0].Extensions["code"], body)
+	}
+}
+
 const dashboardsQuery = `query Dashboards {
     dashboards {
         __typename

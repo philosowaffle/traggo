@@ -35,25 +35,36 @@ func validate(db *gorm.DB, userID int, profileID int, excludeID int, name string
 		}
 	}
 
+	validTags, err := validateTags(db, profileID, tags)
+	if err != nil {
+		return "", nil, err
+	}
+	result := make([]model.QuickAddTagSetTag, 0, len(validTags))
+	for _, tag := range validTags {
+		result = append(result, model.QuickAddTagSetTag{Key: tag.Key, StringValue: tag.StringValue})
+	}
+	return name, result, nil
+}
+
+// validateTags validates a tag list and returns the trimmed key/value pairs.
+func validateTags(db *gorm.DB, profileID int, tags []*gqlmodel.InputTimeSpanTag) ([]model.TimeSpanTag, error) {
 	if len(tags) == 0 {
-		return "", nil, fmt.Errorf("at least one tag is required")
+		return nil, fmt.Errorf("at least one tag is required")
 	}
 
-	result := make([]model.QuickAddTagSetTag, 0, len(tags))
-	timeSpanTags := make([]model.TimeSpanTag, 0, len(tags))
+	result := make([]model.TimeSpanTag, 0, len(tags))
 	for _, tag := range tags {
 		if tag == nil {
-			return "", nil, fmt.Errorf("tag must not be empty")
+			return nil, fmt.Errorf("tag must not be empty")
 		}
 		value := strings.TrimSpace(tag.Value)
 		if value == "" || strings.ContainsAny(value, " \t\r\n:") {
-			return "", nil, fmt.Errorf("tag '%s' has an invalid value", tag.Key)
+			return nil, fmt.Errorf("tag '%s' has an invalid value", tag.Key)
 		}
-		result = append(result, model.QuickAddTagSetTag{Key: tag.Key, StringValue: value})
-		timeSpanTags = append(timeSpanTags, model.TimeSpanTag{Key: tag.Key, StringValue: value})
+		result = append(result, model.TimeSpanTag{Key: tag.Key, StringValue: value})
 	}
-	if err := timespan.TagsExist(db, profileID, timeSpanTags); err != nil {
-		return "", nil, err
+	if err := timespan.TagsExist(db, profileID, result); err != nil {
+		return nil, err
 	}
-	return name, result, nil
+	return result, nil
 }

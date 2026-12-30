@@ -31,20 +31,25 @@ const waitFor = async (assertion: () => void) => {
 
 type MockTag = {key: string; value: string};
 type MockSet = {id: number; name: string; tags: MockTag[]};
+type MockPin = {id: number; global: boolean; profileId?: number | null; tags: MockTag[]};
 
 const mount = (options: {
     sets?: MockSet[];
+    pins?: MockPin[];
     tags?: string[];
     spans?: Array<{id: number; start: string; tags: MockTag[]}>;
     allMode?: boolean;
 }) => {
     const sets = options.sets || [];
+    const pins = options.pins || [];
     const tagKeys = options.tags || ['project', 'client'];
     const spans =
         options.spans !== undefined
             ? options.spans
             : [{id: 1, start: '2024-01-01T10:00:00Z', tags: [{key: 'project', value: 'traggo'}]}];
     const started: Array<{start: string; tags: MockTag[]; note: string}> = [];
+    const pinCalls: Array<{tags: MockTag[]; global: boolean}> = [];
+    const unpinCalls: number[] = [];
     const link = new ApolloLink(
         (operation) =>
             new Observable((observer) => {
@@ -100,6 +105,55 @@ const mount = (options: {
                                 name: set.name,
                                 tags: set.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
                             })),
+                        },
+                    });
+                    observer.complete();
+                    return;
+                }
+                if (operation.operationName === 'QuickStartPins') {
+                    observer.next({
+                        data: {
+                            quickStartPins: pins.map((pin) => ({
+                                __typename: 'QuickStartPin',
+                                id: pin.id,
+                                global: pin.global,
+                                profileId: pin.global ? null : 1,
+                                tags: pin.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
+                            })),
+                        },
+                    });
+                    observer.complete();
+                    return;
+                }
+                if (operation.operationName === 'PinQuickStart') {
+                    const variables = operation.variables as {tags: MockTag[]; global: boolean};
+                    pinCalls.push(variables);
+                    observer.next({
+                        data: {
+                            pinQuickStart: {
+                                __typename: 'QuickStartPin',
+                                id: 100 + pinCalls.length,
+                                global: variables.global,
+                                profileId: variables.global ? null : 1,
+                                tags: variables.tags.map((tag) => ({__typename: 'TimeSpanTag', ...tag})),
+                            },
+                        },
+                    });
+                    observer.complete();
+                    return;
+                }
+                if (operation.operationName === 'UnpinQuickStart') {
+                    const variables = operation.variables as {id: number};
+                    unpinCalls.push(variables.id);
+                    observer.next({
+                        data: {
+                            unpinQuickStart: {
+                                __typename: 'QuickStartPin',
+                                id: variables.id,
+                                global: false,
+                                profileId: 1,
+                                tags: [],
+                            },
                         },
                     });
                     observer.complete();
@@ -169,7 +223,7 @@ const mount = (options: {
         });
         container.remove();
     };
-    return {container, started, unmount};
+    return {container, started, pinCalls, unpinCalls, unmount};
 };
 
 const findChipByLabel = (container: HTMLElement, label: string): HTMLElement => {
@@ -290,6 +344,116 @@ it('starts one timer with exactly the custom tags and an empty note on double cl
             {key: 'project', value: 'traggo'},
         ]);
         expect(started[0].note).toBe('');
+    } finally {
+        unmount();
+    }
+});
+
+it('renders pins before automatic sets and hides matching suggestions', async () => {
+    const {container, unmount} = mount({
+        pins: [{id: 1, global: false, tags: [{key: 'project', value: 'traggo'}]}],
+        spans: [
+            {id: 1, start: '2024-01-01T10:00:00Z', tags: [{key: 'project', value: 'traggo'}]},
+            {id: 2, start: '2024-01-01T11:00:00Z', tags: [{key: 'client', value: 'acme'}]},
+        ],
+    });
+    try {
+        await waitFor(() => expect(container.textContent).toContain('project:traggo'));
+        const chips = Array.from(container.querySelectorAll<HTMLElement>('.MuiChip-root')).map((chip) =>
+            chip.getAttribute('aria-label')
+        );
+        expect(chips).toEqual(['Start project:traggo', 'Start client:acme']);
+    } finally {
+        unmount();
+    }
+});
+
+it('hides a global pin whose tag key is not defined in the profile', async () => {
+    const {container, unmount} = mount({
+        pins: [{id: 1, global: true, tags: [{key: 'gone', value: 'x'}]}],
+        spans: [],
+    });
+    try {
+        await flush();
+        await flush();
+        expect(container.textContent).toBe('');
+    } finally {
+        unmount();
+    }
+});
+
+it('renders the component when only pins exist', async () => {
+    const {container, unmount} = mount({
+        pins: [{id: 1, global: true, tags: [{key: 'project', value: 'traggo'}]}],
+        spans: [],
+    });
+    try {
+        await waitFor(() => expect(container.textContent).toContain('Quick start'));
+        expect(container.textContent).toContain('project:traggo');
+    } finally {
+        unmount();
+    }
+});
+
+it('unpins a pin', async () => {
+    const {container, unpinCalls, unmount} = mount({
+        pins: [{id: 9, global: false, tags: [{key: 'project', value: 'traggo'}]}],
+        spans: [],
+    });
+    try {
+        await waitFor(() => expect(container.textContent).toContain('project:traggo'));
+        const deleteIcon = container.querySelector<SVGElement>('[aria-label="Unpin project:traggo"]');
+        if (!deleteIcon) {
+            throw new Error('unpin icon not found');
+        }
+        await act(async () => {
+            deleteIcon.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+        });
+        await waitFor(() => expect(unpinCalls).toEqual([9]));
+    } finally {
+        unmount();
+    }
+});
+
+it('pins an automatic set to the profile and globally from its menu', async () => {
+    const {container, pinCalls, unmount} = mount({});
+    try {
+        await waitFor(() => expect(container.textContent).toContain('project:traggo'));
+        const pinButton = container.querySelector<HTMLElement>('[aria-label="Pin project:traggo"]');
+        if (!pinButton) {
+            throw new Error('pin button not found');
+        }
+        await act(async () => {
+            pinButton.click();
+        });
+        await waitFor(() => expect(document.body.textContent).toContain('Pin to this profile'));
+        const profileItem = Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+            (item) => item.textContent === 'Pin to this profile'
+        );
+        if (!profileItem) {
+            throw new Error('pin to profile menu item not found');
+        }
+        await act(async () => {
+            profileItem.click();
+        });
+        await waitFor(() => expect(pinCalls).toHaveLength(1));
+        expect(pinCalls[0]).toEqual({tags: [{key: 'project', value: 'traggo'}], global: false});
+
+        await act(async () => {
+            pinButton.click();
+        });
+        await waitFor(() => expect(document.body.textContent).toContain('Pin to all profiles'));
+        const globalItem = Array.from(document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')).find(
+            (item) => item.textContent === 'Pin to all profiles'
+        );
+        if (!globalItem) {
+            throw new Error('pin to all profiles menu item not found');
+        }
+        await act(async () => {
+            globalItem.click();
+        });
+        await waitFor(() => expect(pinCalls).toHaveLength(2));
+        expect(pinCalls[1]).toEqual({tags: [{key: 'project', value: 'traggo'}], global: true});
     } finally {
         unmount();
     }

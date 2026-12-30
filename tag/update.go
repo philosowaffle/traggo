@@ -107,6 +107,17 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 				return fail(err)
 			}
 
+			pinsOfUser := tx.Model(new(model.QuickStartPin)).
+				Select("id").
+				Where("user_id = ?", userID).
+				SubQuery()
+			if err := tx.Model(new(model.QuickStartPinTag)).
+				Where("quick_start_pin_id in ?", pinsOfUser).
+				Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+				Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+				return fail(err)
+			}
+
 			usedInEntries, err := entriesUsingTag(tx, userID, 0, dashboardsOfUser, oldKey)
 			if err != nil {
 				return fail(err)
@@ -181,6 +192,17 @@ func (r *ResolverForTag) UpdateTag(ctx context.Context, key string, newKey *stri
 			SubQuery()
 		if err := tx.Model(new(model.QuickAddTagSetTag)).
 			Where("quick_add_tag_set_id in ?", quickAddSetIdsOfProfile).
+			Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
+			Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
+			return fail(err)
+		}
+
+		pinsOfProfile := tx.Model(new(model.QuickStartPin)).
+			Select("id").
+			Where("user_id = ? AND profile_id = ?", userID, profileID).
+			SubQuery()
+		if err := tx.Model(new(model.QuickStartPinTag)).
+			Where("quick_start_pin_id in ?", pinsOfProfile).
 			Where(database.QuoteIdent(tx, "key")+" = ?", oldKey).
 			Updates(map[string]interface{}{"key": renameTo}).Error; err != nil {
 			return fail(err)

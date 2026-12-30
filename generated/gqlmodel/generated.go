@@ -35,6 +35,11 @@ type AccountMergeResult struct {
 	TargetProfiles           []*Profile            `json:"targetProfiles"`
 }
 
+type CopyTagsResult struct {
+	Copied  []string `json:"copied"`
+	Skipped []string `json:"skipped"`
+}
+
 type Cursor struct {
 	HasMore  bool `json:"hasMore"`
 	Offset   int  `json:"offset"`
@@ -199,6 +204,13 @@ type QuickAddTagSet struct {
 	Name      string         `json:"name"`
 	Tags      []*TimeSpanTag `json:"tags"`
 	ProfileID int            `json:"profileId"`
+}
+
+type QuickStartPin struct {
+	ID        int            `json:"id"`
+	Global    bool           `json:"global"`
+	ProfileID *int           `json:"profileId,omitempty"`
+	Tags      []*TimeSpanTag `json:"tags"`
 }
 
 type Range struct {

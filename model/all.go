@@ -20,5 +20,7 @@ func All() []interface{} {
 		new(DashboardRange),
 		new(QuickAddTagSet),
 		new(QuickAddTagSetTag),
+		new(QuickStartPin),
+		new(QuickStartPinTag),
 	}
 }
