@@ -72,6 +72,47 @@ func Test_Stop_fail_alreadyFinished(t *testing.T) {
 	assertTimeSpanCount(t, db, 1)
 }
 
+func Test_Stop_crossOffset(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(2)
+	db.Create(&model.TimeSpan{
+		ID:            3,
+		UserID:        2,
+		ProfileID:     1,
+		StartUserTime: test.Time("2024-01-01T15:00:00Z"),
+		StartUTC:      test.Time("2024-01-01T13:00:00Z"),
+		OffsetUTC:     7200,
+		Tags:          []model.TimeSpanTag{},
+	})
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.StopTimeSpan(fake.User(2), 3, test.ModelTime("2024-01-01T13:30:00+00:00"))
+	require.NoError(t, err)
+
+	expected := &gqlmodel.TimeSpan{
+		ID:        3,
+		Start:     test.ModelTime("2024-01-01T15:00:00+02:00"),
+		End:       test.ModelTimeP("2024-01-01T15:30:00+02:00"),
+		Tags:      []*gqlmodel.TimeSpanTag{},
+		ProfileID: 1,
+	}
+	require.Equal(t, expected, timeSpan)
+
+	assertTimeSpanCount(t, db, 1)
+	assertTimeSpanExist(t, db, model.TimeSpan{
+		ID:            3,
+		UserID:        2,
+		ProfileID:     1,
+		StartUserTime: test.Time("2024-01-01T15:00:00Z"),
+		StartUTC:      test.Time("2024-01-01T13:00:00Z"),
+		EndUserTime:   test.TimeP("2024-01-01T15:30:00Z"),
+		EndUTC:        test.TimeP("2024-01-01T13:30:00Z"),
+		OffsetUTC:     7200,
+		Tags:          []model.TimeSpanTag{},
+	})
+}
+
 func Test_Stop(t *testing.T) {
 	db := test.InMemoryDB(t)
 	db.User(2)

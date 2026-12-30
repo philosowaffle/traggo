@@ -1,4 +1,10 @@
 # Changelog
+## [Unreleased]
+
+### Bug Fixes
+- **timespan:** cross-time-zone spans no longer give negative or zero dashboard and list totals (upstream #141, #221); existing data is repaired automatically on startup (FOUND-172)
+
+
 ## [0.24.0] - 2026-12-29
 
 ### Features

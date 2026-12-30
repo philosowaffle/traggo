@@ -181,6 +181,24 @@ func TestStats(t *testing.T) {
 					entry("type", "review", 133*time.Second),
 					entry("type", "support", 45*time.Second),
 					entry("type", "work", 101*time.Second))),
+		name("cross-offset span uses real elapsed duration").
+			Load(tsOffset("2024-01-01T15:00:00+02:00", "2024-01-01T13:30:00+00:00", tag("type", "work"))).
+			Keys("type").
+			Ranges(rangex("2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z")).
+			Expected(
+				result("2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z",
+					entry("type", "work", 30*time.Minute))),
+		name("cross-offset span splits across local day buckets").
+			Load(tsOffset("2024-01-01T23:30:00+02:00", "2024-01-02T00:30:00+02:00", tag("type", "work"))).
+			Keys("type").
+			Ranges(
+				rangex("2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z"),
+				rangex("2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z")).
+			Expected(
+				result("2024-01-01T00:00:00Z", "2024-01-02T00:00:00Z",
+					entry("type", "work", 30*time.Minute)),
+				result("2024-01-02T00:00:00Z", "2024-01-03T00:00:00Z",
+					entry("type", "work", 30*time.Minute))),
 		name("multiple 5").
 			Load(
 				ts("2019-06-11T10:00:00Z", 10*time.Second, tag("proj", "gotify"), tag("type", "review"), tag("issue", "13")),
@@ -248,6 +266,22 @@ func TestStats(t *testing.T) {
 			require.Len(t, stats, len(entry.expected))
 		})
 	}
+}
+
+func tsOffset(start, end string, tags ...model.TimeSpanTag) model.TimeSpan {
+	startTime := test.ModelTime(start)
+	endTime := test.ModelTime(end)
+	_, offset := startTime.Time().Zone()
+	span := model.TimeSpan{
+		StartUTC:      startTime.UTC(),
+		StartUserTime: model.UserWallClock(startTime.Time(), offset),
+		OffsetUTC:     offset,
+		UserID:        1,
+		ProfileID:     1,
+		Tags:          tags,
+	}
+	span.SetEnd(endTime.Time())
+	return span
 }
 
 func ts(start string, d time.Duration, tags ...model.TimeSpanTag) model.TimeSpan {

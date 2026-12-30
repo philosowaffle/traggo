@@ -55,6 +55,41 @@ func TestLoad_overlapAndBoundaries(t *testing.T) {
 	assert.NotContains(t, spanIDs(spans), runningStartedAfterTo.TimeSpan.ID)
 }
 
+func TestLoad_crossOffsetSpanInStartOffsetLocalDay(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(1)
+
+	start := test.Time("2024-01-01T15:00:00+02:00")
+	end := test.Time("2024-01-01T13:30:00+00:00")
+	_, offset := start.Zone()
+	span := model.TimeSpan{
+		UserID:        user.User.ID,
+		ProfileID:     user.Profile.ID,
+		StartUTC:      start.UTC(),
+		StartUserTime: model.UserWallClock(start, offset),
+		OffsetUTC:     offset,
+	}
+	span.SetEnd(end)
+	require.NoError(t, db.DB.Create(&span).Error)
+
+	// 14:00-16:00 on the start-offset local day: the repaired end_user_time (15:30)
+	// is inside; the old stop-zone end_user_time (13:30) would have excluded it.
+	from := test.Time("2024-01-01T14:00:00Z")
+	to := test.Time("2024-01-01T16:00:00Z")
+	spans, err := Load(db.DB, user.User.ID, []int{user.Profile.ID}, from, to)
+	require.NoError(t, err)
+	require.Len(t, spans, 1)
+	assert.Equal(t, []int{span.ID}, spanIDs(spans))
+
+	record := ToRecord(spans[0])
+	assert.Equal(t, "2024-01-01T15:00:00+02:00", record.Start)
+	require.NotNil(t, record.End)
+	assert.Equal(t, "2024-01-01T15:30:00+02:00", *record.End)
+	require.NotNil(t, record.DurationSeconds)
+	assert.Equal(t, int64(1800), *record.DurationSeconds)
+}
+
 func TestLoad_otherUserAndProfileScope(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()

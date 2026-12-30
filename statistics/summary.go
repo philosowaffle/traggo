@@ -59,6 +59,9 @@ func (r *ResolverForStatistics) statsForProfiles(ctx context.Context, profileIDs
 	queryExclude, excludeVars := build(excludeTags, "1 != 1")
 	variables = append(variables, excludeVars...)
 
+	// Durations and clipping compare start_user_time / end_user_time directly.
+	// By the ADR 005 invariant both are wall-clock values in the span's single
+	// OffsetUTC, so the difference is real elapsed time and is never negative.
 	query := fmt.Sprintf(`
 WITH dates(query_start, query_end) AS (
     VALUES %s

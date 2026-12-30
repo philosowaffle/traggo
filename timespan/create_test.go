@@ -76,6 +76,54 @@ func Test_Create(t *testing.T) {
 	})
 }
 
+func Test_Create_crossOffset(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.CreateTimeSpan(fake.User(5), test.ModelTime("2024-01-01T15:00:00+02:00"),
+		test.ModelTimeP("2024-01-01T13:30:00+00:00"), nil, "")
+	require.NoError(t, err)
+
+	expected := &gqlmodel.TimeSpan{
+		ID:        1,
+		Start:     test.ModelTime("2024-01-01T15:00:00+02:00"),
+		End:       test.ModelTimeP("2024-01-01T15:30:00+02:00"),
+		Tags:      []*gqlmodel.TimeSpanTag{},
+		Note:      "",
+		ProfileID: 1,
+	}
+	require.Equal(t, expected, timeSpan)
+
+	assertTimeSpanCount(t, db, 1)
+	assertTimeSpanExist(t, db, model.TimeSpan{
+		ID:            1,
+		UserID:        5,
+		ProfileID:     1,
+		StartUserTime: test.Time("2024-01-01T15:00:00Z"),
+		StartUTC:      test.Time("2024-01-01T13:00:00Z"),
+		EndUserTime:   test.TimeP("2024-01-01T15:30:00Z"),
+		EndUTC:        test.TimeP("2024-01-01T13:30:00Z"),
+		OffsetUTC:     7200,
+		Tags:          []model.TimeSpanTag{},
+		Note:          "",
+	})
+}
+
+func Test_Create_fail_endBeforeStart_crossOffset(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timeSpan, err := resolver.CreateTimeSpan(fake.User(5), test.ModelTime("2024-01-01T15:00:00+02:00"),
+		test.ModelTimeP("2024-01-01T12:30:00+00:00"), nil, "")
+	require.Nil(t, timeSpan)
+	require.EqualError(t, err, "start must be before end")
+	assertTimeSpanCount(t, db, 0)
+}
+
 func Test_Create_fail_endBeforeStart(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
