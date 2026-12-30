@@ -2,9 +2,9 @@
 id: MT-036
 title: Copy tags between profiles
 area: tags
-last_run: never
-status: not_run
-last_run_by:
+last_run: 2026-12-30
+status: pass
+last_run_by: Go Verification Engineer
 notes:
 ---
 

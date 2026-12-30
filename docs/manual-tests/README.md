@@ -79,8 +79,8 @@ Things to know while testing:
 | [MT-033](./033-tag-a-span-with-several-values.md) | Tag a span with several values of one key | Tag a span with two values for the same key, check duplicate rejection, edit a value, and see both in a dashboard. | timespans | 2026-12-28 | pass |
 | [MT-034](./034-see-the-running-timer-anywhere.md) | See the running timer from any page and tab | Start a timer, check the header and tab title on other pages, stop and promote multiple timers from the header, and confirm the title resets. | timespans | 2026-12-29 | pass |
 | [MT-035](./035-install-as-an-app.md) | Install Traggo as an app | Install Traggo on desktop, Android, and iOS, and confirm it opens standalone; optionally check a sub-path deployment. | deployment | 2026-12-29 | blocked |
-| [MT-036](./036-copy-tags-between-profiles.md) | Copy tags between profiles | Copy selected profile tags into another profile and confirm skipped conflicts. | tags | never | not_run |
-| [MT-037](./037-pin-quick-start-tag-sets.md) | Pin and unpin quick-start tag sets | Pin quick-start sets to a profile or all profiles and unpin them. | quickadd | never | not_run |
+| [MT-036](./036-copy-tags-between-profiles.md) | Copy tags between profiles | Copy selected profile tags into another profile and confirm skipped conflicts. | tags | 2026-12-30 | pass |
+| [MT-037](./037-pin-quick-start-tag-sets.md) | Pin and unpin quick-start tag sets | Pin quick-start sets to a profile or all profiles and unpin them. | quickadd | 2026-12-30 | pass |
 
 ## Coverage map
 
