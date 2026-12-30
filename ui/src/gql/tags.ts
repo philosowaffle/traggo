@@ -77,6 +77,15 @@ export const SetTagProfileOverride = gql`
     ${tagFields}
 `;
 
+export const CopyTagsToProfile = gql`
+    mutation CopyTagsToProfile($toProfileId: Int!, $keys: [String!]!) {
+        copyTagsToProfile(toProfileId: $toProfileId, keys: $keys) {
+            copied
+            skipped
+        }
+    }
+`;
+
 export const MakeTagGlobal = gql`
     mutation MakeTagGlobal($key: String!, $dryRun: Boolean!) {
         makeTagGlobal(key: $key, dryRun: $dryRun) {

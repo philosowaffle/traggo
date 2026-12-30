@@ -47,3 +47,42 @@ export const RemoveQuickAddTagSet = gql`
     }
     ${quickAddTagSetFields}
 `;
+
+const quickStartPinFields = gql`
+    fragment QuickStartPinFields on QuickStartPin {
+        id
+        global
+        profileId
+        tags {
+            key
+            value
+        }
+    }
+`;
+
+export const QuickStartPins = gql`
+    query QuickStartPins {
+        quickStartPins {
+            ...QuickStartPinFields
+        }
+    }
+    ${quickStartPinFields}
+`;
+
+export const PinQuickStart = gql`
+    mutation PinQuickStart($tags: [InputTimeSpanTag!]!, $global: Boolean!) {
+        pinQuickStart(tags: $tags, global: $global) {
+            ...QuickStartPinFields
+        }
+    }
+    ${quickStartPinFields}
+`;
+
+export const UnpinQuickStart = gql`
+    mutation UnpinQuickStart($id: Int!) {
+        unpinQuickStart(id: $id) {
+            ...QuickStartPinFields
+        }
+    }
+    ${quickStartPinFields}
+`;

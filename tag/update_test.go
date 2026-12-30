@@ -1,6 +1,7 @@
 package tag
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -57,6 +58,55 @@ func TestUpdateTag_rename_updatesQuickAddTagSets(t *testing.T) {
 
 	leftSet.AssertHasTag("mega", "mama", true).AssertHasTag("coolio", "mama", false)
 	rightSet.AssertHasTag("coolio", "mama", true).AssertHasTag("mega", "mama", false)
+}
+
+func TestUpdateTag_renameUpdatesQuickStartPins(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	work := user.InProfile("Work")
+	user.NewTagDefinition("coolio")
+	work.NewTagDefinition("coolio")
+	profilePin := user.QuickStartPin(model.QuickStartPinTag{Key: "coolio", StringValue: "a"})
+	globalPin := user.GlobalQuickStartPin(model.QuickStartPinTag{Key: "coolio", StringValue: "b"})
+	workPin := work.QuickStartPin(model.QuickStartPinTag{Key: "coolio", StringValue: "c"})
+
+	newTagName := "mega"
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.UpdateTag(fake.UserInProfile(5, strconv.Itoa(user.Profile.ID)), "coolio", &newTagName, "#abc", nil)
+	require.NoError(t, err)
+
+	assertPinTag := func(pinID int, want string) {
+		var found model.QuickStartPinTag
+		require.NoError(t, db.Where("quick_start_pin_id = ?", pinID).First(&found).Error)
+		assert.Equal(t, want, found.Key)
+	}
+	assertPinTag(profilePin.ID, "mega")
+	// Profile rename does not rewrite global pins or other profiles' pins.
+	assertPinTag(globalPin.ID, "coolio")
+	assertPinTag(workPin.ID, "coolio")
+}
+
+func TestUpdateTag_globalRenameUpdatesAllQuickStartPins(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	work := user.InProfile("Work")
+	globalTag(t, db, 5, "shared", "#111")
+	profilePin := user.QuickStartPin(model.QuickStartPinTag{Key: "shared", StringValue: "a"})
+	globalPin := user.GlobalQuickStartPin(model.QuickStartPinTag{Key: "shared", StringValue: "b"})
+	workPin := work.QuickStartPin(model.QuickStartPinTag{Key: "shared", StringValue: "c"})
+
+	newTagName := "renamed"
+	resolver := ResolverForTag{DB: db.DB}
+	_, err := resolver.UpdateTag(fake.UserInProfile(5, strconv.Itoa(user.Profile.ID)), "shared", &newTagName, "#abc", nil)
+	require.NoError(t, err)
+
+	for _, pinID := range []int{profilePin.ID, globalPin.ID, workPin.ID} {
+		var found model.QuickStartPinTag
+		require.NoError(t, db.Where("quick_start_pin_id = ?", pinID).First(&found).Error)
+		assert.Equal(t, "renamed", found.Key)
+	}
 }
 
 func TestUpdate_lowercases(t *testing.T) {

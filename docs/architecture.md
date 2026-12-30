@@ -44,7 +44,7 @@ flowchart LR
 | --- | --- | --- |
 | `main.go` (package `main`) | Wiring: dispatch `traggo healthcheck` before startup, otherwise load config, init logger, open DB, ensure default admin via `database.EnsureDefaultUser`, start device cleanup goroutine, build router (`/graphql`, `/export/timespans` + OIDC routes + embedded UI) wrapped with `health.Wrap`, start server with configured timeouts. Build metadata (`BuildMode`, `BuildCommit`, `BuildVersion`, `BuildDate`) is injected via ldflags. | `auth`, `config`, `config/mode`, `database`, `device`, `export`, `graphql`, `health`, `logger`, `model`, `oidc`, `server`, `ui` |
 | `config`, `config/mode` | Loads config from `TRAGGO_*` env vars and layered `.env` / `.ini` files via `envconfig` + `godotenv`; decodes the zerolog level; validates numeric bounds and timeouts; holds dev/prod build mode. | `config/mode` |
-| `model` | GORM entities (`User`, `Profile`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`, `QuickAddTagSet`, `QuickAddTagSetTag`), the GraphQL `Time` scalar, `Version`, device expiry helpers, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
+| `model` | GORM entities (`User`, `Profile`, `Device`, `TagDefinition`, `TimeSpan`, `TimeSpanTag`, `UserSetting`, `Dashboard`, `DashboardEntry`, `DashboardTagFilter`, `DashboardRange`, `QuickAddTagSet`, `QuickAddTagSetTag`, `QuickStartPin`, `QuickStartPinTag`), the GraphQL `Time` scalar, `Version`, device expiry helpers, and the `All()` AutoMigrate list. Leaf package. | stdlib only |
 | `database` | Opens the GORM connection, blank-imports sqlite3/mysql/postgres dialects, sets connection limits and SQLite pragma, creates the SQLite directory, runs `AutoMigrate(model.All()...)` (returning errors), invalidates legacy plaintext device tokens (`migrateDeviceTokens`), backfills profiles in one transactional startup step (`migrateProfiles`) and exposes `EnsureDefaultProfile`, ensures the default admin user, and provides dialect-aware identifier quoting (`QuoteIdent`). | `logger`, `model`, `user/password` |
 | `auth`, `auth/rand`, `auth/token` | HTTP middleware that hashes tokens for lookup, rejects and deletes expired devices at auth time, sets user/device/profile-header context values and session callbacks, implements the `@hasRole` directive, runs the expired-device cleanup goroutine, generates crypto-random tokens, and hashes device tokens with SHA-256. | `model`, `generated/gqlmodel` |
 | `profile` | Resolves `X-Traggo-Profile` into a single owned profile or all profiles (`Scope`/`Resolve`/`RequireSingle`), profile CRUD, delete/move-entry rules and `setLastProfile`; validates profile names. | `auth`, `database`, `model`, `generated/gqlmodel` |
@@ -53,11 +53,11 @@ flowchart LR
 | `graphql` | Builds the gqlgen handler and Playground handler, embeds all per-domain resolver structs into one resolver root plus `version`, registers the `hasRole` directive, enforces body-size and complexity limits. | all domain packages, `auth`, `logger`, `generated/*` |
 | `user`, `user/password` | Admin user CRUD, `currentUser`, bcrypt password hashing/comparison. | `auth`, `database`, `model`, `generated/gqlmodel` |
 | `device` | Login (with per-username failed-login throttling), `logout`, device CRUD, `currentDevice`, session cookie creation callback, token generation/hashing. | `auth`, `auth/rand`, `auth/token`, `model`, `user/password`, `generated/gqlmodel` |
-| `tag` | Profile-scoped tag definitions CRUD and suggestions; rename/remove cascades through that profile's time spans, quick-add items and dashboard entry keys in transactions; profile-scoped dashboard-reference checks. | `auth`, `database`, `model`, `profile`, `generated/gqlmodel` |
+| `tag` | Profile-scoped tag definitions CRUD and suggestions; copies selected tags between profiles; rename/remove cascades through that profile's time spans, quick-add items and dashboard entry keys in transactions; profile-scoped dashboard-reference checks. | `auth`, `database`, `model`, `profile`, `generated/gqlmodel` |
 | `timespan` | Profile-scoped time span CRUD, running timers (returned across profiles), stop/copy in the span's profile, tag replacement, tag suggestions, UTC/user-wall-time conversion, profile-scoped tag existence checks. | `auth`, `database`, `model`, `profile`, `generated/gqlmodel` |
 | `statistics` | `stats` / `stats2` aggregation scoped to the active profile(s); SQL group-by tag over ranges (SQLite-specific SQL). | `auth`, `model`, `profile`, `setting`, `time`, `generated/gqlmodel` |
 | `setting` | Per-user UI settings with defaults. | `auth`, `model`, `generated/gqlmodel` |
-| `quickadd` | Profile-scoped custom quick-add items (friendly name + ordered tags) CRUD; validates per-profile names and tag values, reuses `timespan.TagsExist` for tag-key checks. | `auth`, `model`, `profile`, `timespan`, `generated/gqlmodel` |
+| `quickadd` | Profile-scoped custom quick-add items (friendly name + ordered tags) CRUD and pinned quick starts (profile or global); validates per-profile names and tag values, reuses `timespan.TagsExist` for tag-key checks. | `auth`, `model`, `profile`, `timespan`, `generated/gqlmodel` |
 | `dashboard`, `dashboard/convert`, `dashboard/dbrange`, `dashboard/entry`, `dashboard/util` | Profile-scoped dashboard, entry and named-range CRUD; model <-> GraphQL conversion (enums, intervals, tag filters, positions). | `auth`, `model`, `profile`, `time`, `generated/gqlmodel`, internal subpackages |
 | `export` | Authenticated REST export (`GET /export/timespans?format=csv\|json&from=…&to=…`): user- and profile-scoped overlap query, chunked tag loading, CSV (RFC 4180, `;`-joined `key:value` tags) and JSON array writers. | `auth`, `profile`, `model` |
 | `time` | Parses relative/static date ranges via `go-timemath` and buckets ranges by interval. | `model`, `generated/gqlmodel` |
@@ -165,6 +165,9 @@ erDiagram
     PROFILE ||--o{ TIME_SPAN : tracks
     PROFILE ||--o{ DASHBOARD : owns
     PROFILE ||--o{ QUICK_ADD_TAG_SET : owns
+    USER ||--o{ QUICK_START_PIN : pins
+    PROFILE ||--o{ QUICK_START_PIN : owns
+    QUICK_START_PIN ||--o{ QUICK_START_PIN_TAG : has
     USER ||--o| USER_SETTING : configures
     QUICK_ADD_TAG_SET ||--o{ QUICK_ADD_TAG_SET_TAG : has
     TIME_SPAN ||--o{ TIME_SPAN_TAG : has
@@ -270,9 +273,21 @@ erDiagram
         string Key
         string StringValue
     }
+    QUICK_START_PIN {
+        int ID PK
+        int UserID FK
+        int ProfileID FK "NULL means global"
+    }
+    QUICK_START_PIN_TAG {
+        int ID PK
+        int QuickStartPinID FK
+        string Key
+        string StringValue
+    }
 ```
 
-- Entities are defined in `model/profile.go`, `model/user.go`, `model/device.go`, `model/tagdefinition.go`, `model/timespan.go`, `model/setting.go`, `model/dashboard.go`, and `model/quickadd.go`; `model.All()` is the AutoMigrate list.
+- Entities are defined in `model/profile.go`, `model/user.go`, `model/device.go`, `model/tagdefinition.go`, `model/timespan.go`, `model/setting.go`, `model/dashboard.go`, `model/quickadd.go`, and `model/quickstartpin.go`; `model.All()` is the AutoMigrate list.
+- Quick-start pins: `QuickStartPin` belongs to one user and optionally one profile (`profile_id IS NULL` means global, protected by `CreateGlobal`); `QuickStartPinTag` cascades from it and stores `key`/`value` with no FK on `Key`. `pinQuickStart`, `unpinQuickStart` and `quickStartPins` manage them; `copyTagsToProfile` copies selected profile tag definitions to another profile.
 - User-owned rows carry `UserID` with `REFERENCES users(id) ON DELETE CASCADE`; profile-owned rows additionally carry `ProfileID` (`REFERENCES profiles(id) ON DELETE CASCADE`). Resolvers resolve a profile scope (`profile.Resolve` from `X-Traggo-Profile`, defaulting to the oldest profile) and filter with explicit `profile_id IN (?)` conditions; writes that need one profile use `RequireSingle()`. SQLite also enforces foreign keys via `PRAGMA foreign_keys = ON` (`database/database.go`).
 - `TimeSpanTag` has no primary key and no foreign key to `TagDefinition`; tags are key/value strings bound by `Key`. `TagsExist` (`timespan/tagcheck.go`) rejects unknown tag keys and duplicate `key:value` pairs in application code. `TagDefinition.Usages` is computed (`gorm:"-"`), not a database column.
 - Time spans store both UTC instants and user wall-clock values plus `OffsetUTC` so local-day boundaries and the original zone can be reconstructed (`timespan/convert.go`). Both user-time columns are wall-clock values in the span's single start-derived `OffsetUTC` (`model.TimeSpan.SetEnd` / `model.UserWallClock`); the user-time columns are not instants (ADR 005). Running timers are rows with `EndUTC` / `EndUserTime` NULL. `oldStart` on the GraphQL type is computed for updates, not stored.
@@ -316,11 +331,11 @@ erDiagram
 | Route | Main modules under `ui/src/` | GraphQL module | Backend features |
 | --- | --- | --- | --- |
 | `/user/login` | `login/LoginPage.tsx`, `login/LoginForm.tsx` | `gql/user.ts` (`Login`, `Logout`, `CurrentUser`) | Login, device type, session cookie (`cookie: true`, `deviceName: "web ui"`) |
-| `/timesheet/list` | `timespan/DailyPage.tsx`, `timespan/Tracker.tsx`, `timespan/ActiveTrackers.tsx`, `timespan/DoneTrackers.tsx`, `timespan/TimeSpan.tsx`, `timespan/RefreshTimespans.tsx` | `gql/timeSpan.ts`, `gql/tags.ts` | Active timers, paged time spans, create/stop/update/remove |
+| `/timesheet/list` | `timespan/DailyPage.tsx`, `timespan/Tracker.tsx`, `timespan/QuickAdd.tsx`, `timespan/ActiveTrackers.tsx`, `timespan/DoneTrackers.tsx`, `timespan/TimeSpan.tsx`, `timespan/RefreshTimespans.tsx` | `gql/timeSpan.ts`, `gql/tags.ts`, `gql/quickAdd.ts` | Active timers, paged time spans, create/stop/update/remove, quick-start pins and custom items |
 | `/timesheet/calendar` | `timespan/calendar/CalendarPage.tsx`, `timespan/calendar/FullCalendarStyling.tsx` | `gql/timeSpan.ts`, `gql/tags.ts` | Range query `timeSpans(fromInclusive, toInclusive)` and create/edit/delete/start/stop; exposes `window.__TRAGGO_CALENDAR` debug handle |
 | `/dashboards`, `/dashboard/:id` | `dashboard/DashboardsPage.tsx`, `dashboard/DashboardPage.tsx`, `dashboard/DateRanges.tsx`, `dashboard/AddDashboardDialog.tsx`, `dashboard/Entry/*` | `gql/dashboard.ts`, `gql/statistics.ts`, `gql/tags.ts` | Dashboards, named ranges, entries, `stats`/`stats2`, layout updates |
 | `/user/profiles` | `profile/ProfilesPage.tsx` | `gql/profile.ts` | Profile list/counts, create, rename, delete (move or delete entries) |
-| `/user/tags` | `tag/TagPage.tsx`, `tag/AddTagDialog.tsx`, `tag/TagSelector.tsx`, `tag/FormTagSelector.tsx`, `tag/suggest.ts` | `gql/tags.ts`, `gql/dashboard.ts` | Tag CRUD, tag suggestions; dashboard refetch after tag changes |
+| `/user/tags` | `tag/TagPage.tsx`, `tag/AddTagDialog.tsx`, `tag/CopyTagsDialog.tsx`, `tag/TagSelector.tsx`, `tag/FormTagSelector.tsx`, `tag/suggest.ts` | `gql/tags.ts`, `gql/dashboard.ts`, `gql/quickAdd.ts` | Tag CRUD, copy tags between profiles, tag suggestions; dashboard and pin refetch after tag changes |
 | `/user/quick-add` | `quickadd/QuickAddSettingsPage.tsx`, `quickadd/QuickAddItemDialog.tsx`, `tag/FormTagSelector.tsx` | `gql/quickAdd.ts`, `gql/tags.ts` | Custom quick-add item CRUD, stale-tag flagging |
 | `/user/devices` | `devices/DevicesPage.tsx`, `devices/AddDeviceDialog.tsx`, `devices/typeutils.ts` | `gql/device.ts`, `gql/user.ts` | Device list/current device, create (returns token), update, remove |
 | `/user/settings` | `setting/SettingsPage.tsx`, `provider/ThemeProvider.tsx`, `provider/UserSettingsProvider.tsx` | `gql/settings.ts` | User settings: theme, date locale, first day of week, datetime input style |

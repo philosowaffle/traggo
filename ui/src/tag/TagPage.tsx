@@ -22,6 +22,8 @@ import {TextField} from '@mui/material';
 import Typography from '@mui/material/Typography';
 import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
+import Checkbox from '@mui/material/Checkbox';
+import Box from '@mui/material/Box';
 import FormControlLabel from '@mui/material/FormControlLabel';
 import Switch from '@mui/material/Switch';
 import {
@@ -36,6 +38,7 @@ import {
     MakeTagGlobalMutationVariables,
 } from '../gql/__generated__';
 import {AddTagDialog} from './AddTagDialog';
+import {CopyTagsDialog} from './CopyTagsDialog';
 import {TagColorField} from './TagColorField';
 import {isValidHexColor, normalizeHexColor} from './color';
 import {TagChip} from '../common/TagChip';
@@ -89,12 +92,23 @@ type MakeGlobalPreview = MakeTagGlobalMutation['makeTagGlobal'];
 
 export const TagPage = () => {
     const classes = useStyles();
-    const {active} = useProfile();
+    const {active, profiles} = useProfile();
     const activeProfileId = typeof active === 'number' ? active : undefined;
     const {data, loading} = useQuery<TagsQuery>(gqlTag.Tags);
     const [removeTagConfirm, setRemoveTagConfirm] = React.useState('');
+    const [selectedKeys, setSelectedKeys] = React.useState<string[]>([]);
+    const [copyOpen, setCopyOpen] = React.useState(false);
+    React.useEffect(() => {
+        setSelectedKeys([]);
+        setCopyOpen(false);
+    }, [activeProfileId]);
     const refetch = {
-        refetchQueries: [{query: gqlTag.Tags}, {query: gqlDashboard.Dashboards}, {query: gqlQuickAdd.QuickAddTagSets}],
+        refetchQueries: [
+            {query: gqlTag.Tags},
+            {query: gqlDashboard.Dashboards},
+            {query: gqlQuickAdd.QuickAddTagSets},
+            {query: gqlQuickAdd.QuickStartPins},
+        ],
     };
     const {enqueueSnackbar} = useSnackbar();
     const [removeTag] = useMutation<RemoveTagMutation, RemoveTagMutationVariables>(gqlTag.RemoveTag, refetch);
@@ -133,6 +147,25 @@ export const TagPage = () => {
         makeTagGlobal({variables: {key: makeGlobalPreview.key, dryRun: false}})
             .then(() => enqueueSnackbar('tag is now global', {variant: 'success'}))
             .catch(handleError('Make Tag Global', enqueueSnackbar));
+    };
+
+    const canCopy = activeProfileId !== undefined && profiles.length >= 2;
+    const selectableKeys = canCopy ? data.tags.filter((tag) => !tag.global).map((tag) => tag.key) : [];
+    const effectiveSelectedKeys = canCopy ? selectedKeys.filter((key) => selectableKeys.includes(key)) : [];
+    const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => effectiveSelectedKeys.includes(key));
+    const someSelected = selectableKeys.some((key) => effectiveSelectedKeys.includes(key));
+    const toggleKey = (key: string) => {
+        setSelectedKeys((current) => {
+            const effective = current.filter((k) => selectableKeys.includes(k));
+            return effective.includes(key) ? effective.filter((k) => k !== key) : [...effective, key];
+        });
+    };
+    const toggleAll = () => {
+        if (allSelected) {
+            setSelectedKeys([]);
+        } else {
+            setSelectedKeys(selectableKeys);
+        }
     };
 
     // eslint-disable-next-line sonarjs/cognitive-complexity, complexity
@@ -218,6 +251,17 @@ export const TagPage = () => {
             <TableRow
                 key={tag.global ? `global:${tag.key}` : `${tag.profileId}:${tag.key}`}
                 style={{opacity: isHidden ? 0.6 : 1}}>
+                {canCopy ? (
+                    <TableCell padding="checkbox">
+                        {!tag.global && showProfileTagActions ? (
+                            <Checkbox
+                                checked={effectiveSelectedKeys.includes(tag.key)}
+                                onChange={() => toggleKey(tag.key)}
+                                inputProps={{'aria-label': `Select ${tag.key}`}}
+                            />
+                        ) : null}
+                    </TableCell>
+                ) : null}
                 <TableCell>
                     {isEdited ? (
                         <TextField
@@ -342,18 +386,35 @@ export const TagPage = () => {
     const removeTarget = data.tags.find((tag) => tag.key === removeTagConfirm);
     return (
         <Paper elevation={1} square={true} className={classes.root}>
-            <Button
-                color={'primary'}
-                variant={'outlined'}
-                size="small"
-                onClick={() => setAddActive(true)}
-                fullWidth
-                style={{marginBottom: 10}}>
-                Create Tag
-            </Button>
+            <Box style={{display: 'flex', gap: 8, marginBottom: 10}}>
+                <Button color={'primary'} variant={'outlined'} size="small" onClick={() => setAddActive(true)} style={{flex: 1}}>
+                    Create Tag
+                </Button>
+                {canCopy ? (
+                    <Button
+                        color={'primary'}
+                        variant={'outlined'}
+                        size="small"
+                        disabled={effectiveSelectedKeys.length === 0}
+                        onClick={() => setCopyOpen(true)}
+                        style={{flex: 1}}>
+                        Copy to profile…
+                    </Button>
+                ) : null}
+            </Box>
             <Table>
                 <TableHead>
                     <TableRow>
+                        {canCopy ? (
+                            <TableCell padding="checkbox">
+                                <Checkbox
+                                    checked={allSelected}
+                                    indeterminate={someSelected && !allSelected}
+                                    onChange={toggleAll}
+                                    inputProps={{'aria-label': 'Select all tags'}}
+                                />
+                            </TableCell>
+                        ) : null}
                         <TableCell>Key</TableCell>
                         <TableCell>Description</TableCell>
                         <TableCell>Color</TableCell>
@@ -363,6 +424,23 @@ export const TagPage = () => {
                 </TableHead>
                 <TableBody>
                     {addActive ? <AddTagDialog initialName={''} open={true} close={() => setAddActive(false)} /> : null}
+                    {copyOpen && activeProfileId !== undefined ? (
+                        <CopyTagsDialog
+                            selectedKeys={effectiveSelectedKeys}
+                            activeProfileId={activeProfileId}
+                            profiles={profiles}
+                            close={() => setCopyOpen(false)}
+                            onSuccess={(copied, skipped, targetName) => {
+                                setSelectedKeys([]);
+                                setCopyOpen(false);
+                                const skippedText =
+                                    skipped.length > 0 ? `; skipped ${skipped.length} already there: ${skipped.join(', ')}` : '';
+                                enqueueSnackbar(`Copied ${copied.length} tag(s) to ${targetName}${skippedText}`, {
+                                    variant: 'success',
+                                });
+                            }}
+                        />
+                    ) : null}
                     {tags}
                     {removeTagConfirm ? (
                         <ConfirmDialog

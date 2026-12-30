@@ -32,6 +32,7 @@ type RootMutation {
     removeTag(key: String!): TagDefinition @hasRole(role: USER)
     setTagProfileOverride(key: String!, color: String, hidden: Boolean!): TagDefinition! @hasRole(role: USER)
     makeTagGlobal(key: String!, dryRun: Boolean!): MakeTagGlobalResult! @hasRole(role: USER)
+    copyTagsToProfile(toProfileId: Int!, keys: [String!]!): CopyTagsResult! @hasRole(role: USER)
 
     createUser(name: String!, pass: String!, admin: Boolean!): User @hasRole(role: ADMIN)
     removeUser(id: Int!): User @hasRole(role: ADMIN)
@@ -59,6 +60,8 @@ type RootMutation {
     createQuickAddTagSet(name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
     updateQuickAddTagSet(id: Int!, name: String!, tags: [InputTimeSpanTag!]!): QuickAddTagSet! @hasRole(role: USER)
     removeQuickAddTagSet(id: Int!): QuickAddTagSet! @hasRole(role: USER)
+    pinQuickStart(tags: [InputTimeSpanTag!]!, global: Boolean!): QuickStartPin! @hasRole(role: USER)
+    unpinQuickStart(id: Int!): QuickStartPin! @hasRole(role: USER)
 
     addDashboardRange(dashboardId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
     updateDashboardRange(rangeId: Int!, range: InputNamedDateRange!): NamedDateRange @hasRole(role: USER)
@@ -91,6 +94,7 @@ type RootQuery {
     version: Version!
     dashboards: [Dashboard!] @hasRole(role: USER)
     quickAddTagSets: [QuickAddTagSet!]! @hasRole(role: USER)
+    quickStartPins: [QuickStartPin!]! @hasRole(role: USER)
     userSettings: UserSettings!
 }
 
@@ -346,6 +350,18 @@ type QuickAddTagSet {
     name: String!
     tags: [TimeSpanTag!]!
     profileId: Int!
+}
+
+type CopyTagsResult {
+    copied: [String!]!
+    skipped: [String!]!
+}
+
+type QuickStartPin {
+    id: Int!
+    global: Boolean!
+    profileId: Int
+    tags: [TimeSpanTag!]!
 }
 
 type NamedDateRange {

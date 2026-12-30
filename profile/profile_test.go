@@ -155,6 +155,31 @@ func TestRemoveProfile(t *testing.T) {
 	assert.Equal(t, 0, count)
 }
 
+func TestRemoveProfile_RemovesProfilePinsAndKeepsGlobalPins(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	u := db.User(1)
+	work := u.InProfile("Work")
+	work.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "work"})
+	globalPin := u.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "global"})
+	work.TimeSpan("2024-01-01T10:00:00Z", "2024-01-01T11:00:00Z")
+
+	r := ResolverForProfile{DB: db.DB}
+	_, err := r.RemoveProfile(fake.User(1), work.Profile.ID, true)
+	require.NoError(t, err)
+
+	var pins []model.QuickStartPin
+	require.NoError(t, db.Where("user_id = ?", 1).Find(&pins).Error)
+	require.Len(t, pins, 1)
+	assert.Equal(t, globalPin.ID, pins[0].ID)
+	assert.Nil(t, pins[0].ProfileID)
+
+	var pinTags []model.QuickStartPinTag
+	require.NoError(t, db.Find(&pinTags).Error)
+	require.Len(t, pinTags, 1)
+	assert.Equal(t, "global", pinTags[0].StringValue)
+}
+
 func TestMoveProfileTimeSpans(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()

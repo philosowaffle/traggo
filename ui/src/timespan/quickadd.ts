@@ -26,6 +26,27 @@ const compareStrings = (a: string, b: string) => {
     return 0;
 };
 
+export const canonicalTags = (tags: ReadonlyArray<{key: string; value: string}>): InputTag[] => {
+    const seen = new Set<string>();
+    const deduped: InputTag[] = [];
+    for (const tag of tags) {
+        const pair = tag.key + '\u0000' + tag.value;
+        if (seen.has(pair)) {
+            continue;
+        }
+        seen.add(pair);
+        deduped.push({key: tag.key, value: tag.value});
+    }
+    deduped.sort((a, b) => (a.key === b.key ? compareStrings(a.value, b.value) : compareStrings(a.key, b.key)));
+    return deduped;
+};
+
+export const tagSetKey = (tags: ReadonlyArray<{key: string; value: string}>): string => {
+    return canonicalTags(tags)
+        .map((tag) => tag.key + '\u0000' + tag.value)
+        .join('\u0001');
+};
+
 export const topTagSets = (spans: QuickAddSpan[], knownKeys: ReadonlySet<string>, limit = QUICK_ADD_LIMIT): QuickAddSet[] => {
     interface GroupedSet {
         key: string;
@@ -36,21 +57,11 @@ export const topTagSets = (spans: QuickAddSpan[], knownKeys: ReadonlySet<string>
     }
     const grouped = new Map<string, GroupedSet>();
     for (const span of spans) {
-        const seen = new Set<string>();
-        const deduped: InputTag[] = [];
-        for (const tag of span.tags || []) {
-            const pair = tag.key + '\u0000' + tag.value;
-            if (seen.has(pair)) {
-                continue;
-            }
-            seen.add(pair);
-            deduped.push({key: tag.key, value: tag.value});
-        }
+        const deduped = canonicalTags(span.tags || []);
         if (deduped.length === 0 || deduped.some((tag) => !knownKeys.has(tag.key))) {
             continue;
         }
-        deduped.sort((a, b) => (a.key === b.key ? compareStrings(a.value, b.value) : compareStrings(a.key, b.key)));
-        const key = deduped.map((tag) => tag.key + '\u0000' + tag.value).join('\u0001');
+        const key = tagSetKey(deduped);
         const label = deduped.map((tag) => `${tag.key}:${tag.value}`).join(' ');
         const lastUsed = moment(span.start).valueOf();
         const existing = grouped.get(key);

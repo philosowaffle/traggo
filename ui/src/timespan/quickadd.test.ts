@@ -1,8 +1,21 @@
-import {QuickAddSpan, topTagSets} from './quickadd';
+import {QuickAddSpan, tagSetKey, topTagSets} from './quickadd';
 
 const span = (start: string, tags: QuickAddSpan['tags'] = []): QuickAddSpan => ({start, tags});
 
 const known = new Set(['project', 'type', 'a', 'b']);
+
+describe('tagSetKey', () => {
+    it('dedupes exact pairs, sorts by key and value, and joins canonically', () => {
+        const key = tagSetKey([
+            {key: 'b', value: '2'},
+            {key: 'a', value: '2'},
+            {key: 'a', value: '1'},
+            {key: 'a', value: '1'},
+        ]);
+        expect(key).toBe('a\u00001\u0001a\u00002\u0001b\u00002');
+        expect(tagSetKey([])).toBe('');
+    });
+});
 
 describe('topTagSets', () => {
     it('groups the same tag set in a different tag order as one entry', () => {

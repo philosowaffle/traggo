@@ -87,6 +87,23 @@ func TestMigrateProfiles_GlobalRowsSurviveRestart(t *testing.T) {
 	assert.Nil(t, dashProfileID)
 }
 
+func TestMigrateProfiles_GlobalQuickStartPinSurvivesRestart(t *testing.T) {
+	db, err := New("sqlite3", ":memory:")
+	require.NoError(t, err)
+	defer db.Close()
+	require.NoError(t, db.Create(&model.User{ID: 1, Name: "a"}).Error)
+	_, err = EnsureDefaultProfile(db, 1)
+	require.NoError(t, err)
+	require.NoError(t, db.Exec("DELETE FROM schema_markers").Error)
+	require.NoError(t, db.Create(&model.QuickStartPin{UserID: 1, CreateGlobal: true}).Error)
+	require.NoError(t, migrateProfiles(db))
+	require.NoError(t, migrateProfiles(db))
+
+	var profileID *int
+	require.NoError(t, db.Raw("SELECT profile_id FROM quick_start_pins WHERE user_id = 1").Row().Scan(&profileID))
+	assert.Nil(t, profileID)
+}
+
 func TestMigrateProfiles_ReturnsError(t *testing.T) {
 	db, err := New("sqlite3", ":memory:")
 	require.NoError(t, err)

@@ -474,6 +474,62 @@ func TestMerge_DryRun_NoChanges(t *testing.T) {
 	}
 }
 
+func TestMerge_MovesQuickStartPinsAndDropsDuplicates(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	target := db.User(1)
+	source := db.User(2)
+
+	target.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "dup"})
+	globalTarget := target.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "gdup"})
+	sourcePin := source.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "unique"})
+	source.QuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "dup"})
+	sourceGlobal := source.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "gunique"})
+	source.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "gdup"})
+
+	mappings := []Mapping{{SourceProfileID: source.Profile.ID, TargetProfileID: intPtr(target.Profile.ID)}}
+	_, err := run(t, db.DB, source.User.ID, target.User.ID, mappings, false)
+	require.NoError(t, err)
+
+	var targetPins []model.QuickStartPin
+	require.NoError(t, db.Preload("Tags").Where("user_id = ? AND profile_id = ?", target.User.ID, target.Profile.ID).Order("id asc").Find(&targetPins).Error)
+	require.Len(t, targetPins, 2)
+	assert.Equal(t, "dup", targetPins[0].Tags[0].StringValue)
+	assert.Equal(t, sourcePin.ID, targetPins[1].ID)
+	assert.Equal(t, "unique", targetPins[1].Tags[0].StringValue)
+
+	var globalPins []model.QuickStartPin
+	require.NoError(t, db.Preload("Tags").Where("user_id = ? AND profile_id IS NULL", target.User.ID).Order("id asc").Find(&globalPins).Error)
+	require.Len(t, globalPins, 2)
+	assert.Equal(t, globalTarget.ID, globalPins[0].ID)
+	assert.Equal(t, "gdup", globalPins[0].Tags[0].StringValue)
+	assert.Equal(t, sourceGlobal.ID, globalPins[1].ID)
+	assert.Equal(t, "gunique", globalPins[1].Tags[0].StringValue)
+
+	var remaining int
+	require.NoError(t, db.Model(new(model.QuickStartPin)).Where("user_id = ?", source.User.ID).Count(&remaining).Error)
+	assert.Equal(t, 0, remaining)
+	var remainingTags int
+	require.NoError(t, db.Model(new(model.QuickStartPinTag)).
+		Where("quick_start_pin_id IN (?)", []int{sourcePin.ID, sourceGlobal.ID}).Count(&remainingTags).Error)
+	assert.Equal(t, 2, remainingTags)
+}
+
+func TestMerge_GlobalQuickStartPinsDoNotFailResidualCheck(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	target := db.User(1)
+	source := db.User(2)
+	source.GlobalQuickStartPin(model.QuickStartPinTag{Key: "project", StringValue: "g"})
+
+	_, err := run(t, db.DB, source.User.ID, target.User.ID, nil, false)
+	require.NoError(t, err)
+
+	var pins []model.QuickStartPin
+	require.NoError(t, db.Where("user_id = ? AND profile_id IS NULL", target.User.ID).Find(&pins).Error)
+	require.Len(t, pins, 1)
+}
+
 func TestMerge_RejectsSameUser(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()

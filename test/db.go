@@ -191,6 +191,37 @@ func (d *UserWithDatabase) QuickAddTagSet(name string, tags ...model.QuickAddTag
 	}
 }
 
+// QuickStartPin adds a profile-scoped pinned quick start.
+func (d *UserWithDatabase) QuickStartPin(tags ...model.QuickStartPinTag) model.QuickStartPin {
+	profileID := d.Profile.ID
+	pin := model.QuickStartPin{
+		UserID:    d.User.ID,
+		ProfileID: &profileID,
+	}
+	d.DB.Create(&pin)
+	for i := range tags {
+		tags[i].QuickStartPinID = pin.ID
+		d.DB.Create(&tags[i])
+		pin.Tags = append(pin.Tags, tags[i])
+	}
+	return pin
+}
+
+// GlobalQuickStartPin adds a global pinned quick start.
+func (d *UserWithDatabase) GlobalQuickStartPin(tags ...model.QuickStartPinTag) model.QuickStartPin {
+	pin := model.QuickStartPin{
+		UserID:       d.User.ID,
+		CreateGlobal: true,
+	}
+	d.DB.Create(&pin)
+	for i := range tags {
+		tags[i].QuickStartPinID = pin.ID
+		d.DB.Create(&tags[i])
+		pin.Tags = append(pin.Tags, tags[i])
+	}
+	return pin
+}
+
 // QuickAddTagSetWithDatabase wraps gorm.DB and provides helper methods
 type QuickAddTagSetWithDatabase struct {
 	User           model.User

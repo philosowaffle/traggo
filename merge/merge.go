@@ -229,6 +229,9 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 		if err := moveQuickAddTagSets(tx, sourceID, sp.ID, targetID, dest.ID, &pr); err != nil {
 			return Result{}, err
 		}
+		if err := moveQuickStartPins(tx, sourceID, sp.ID, targetID, dest.ID, false); err != nil {
+			return Result{}, err
+		}
 
 		result.TimeSpans += pr.TimeSpans
 		result.Tags += pr.Tags
@@ -243,6 +246,9 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 	if err := moveGlobalDashboards(tx, sourceID, targetID, destBySource, &result); err != nil {
 		return Result{}, err
 	}
+	if err := moveQuickStartPins(tx, sourceID, 0, targetID, 0, true); err != nil {
+		return Result{}, err
+	}
 
 	// A concurrent write could have inserted rows for the source after its profile was moved.
 	// Refuse to let the user delete cascade those rows away silently.
@@ -251,6 +257,7 @@ func Accounts(tx *gorm.DB, sourceID, targetID int, mappings []Mapping) (Result, 
 		new(model.TagDefinition),
 		new(model.Dashboard),
 		new(model.QuickAddTagSet),
+		new(model.QuickStartPin),
 		new(model.TagProfileOverride),
 	} {
 		var remaining int
@@ -421,6 +428,53 @@ func moveQuickAddTagSets(tx *gorm.DB, sourceID, sourceProfileID, targetID, destP
 			pr.RenamedQuickAddTagSets = append(pr.RenamedQuickAddTagSets, Rename{From: s.Name, To: name})
 		}
 		pr.QuickAddTagSets++
+	}
+	return nil
+}
+
+func moveQuickStartPins(tx *gorm.DB, sourceID, sourceProfileID, targetID, destProfileID int, global bool) error {
+	destQuery := tx.Preload("Tags").Where("user_id = ?", targetID)
+	sourceQuery := tx.Preload("Tags").Where("user_id = ?", sourceID)
+	if global {
+		destQuery = destQuery.Where("profile_id IS NULL")
+		sourceQuery = sourceQuery.Where("profile_id IS NULL")
+	} else {
+		destQuery = destQuery.Where("profile_id = ?", destProfileID)
+		sourceQuery = sourceQuery.Where("profile_id = ?", sourceProfileID)
+	}
+	var destPins []model.QuickStartPin
+	if err := destQuery.Find(&destPins).Error; err != nil {
+		return err
+	}
+	taken := make(map[string]bool, len(destPins))
+	for _, pin := range destPins {
+		taken[model.PinSetKey(pin.Tags)] = true
+	}
+	var sourcePins []model.QuickStartPin
+	if err := sourceQuery.Order("id asc").Find(&sourcePins).Error; err != nil {
+		return err
+	}
+	for _, pin := range sourcePins {
+		key := model.PinSetKey(pin.Tags)
+		if taken[key] {
+			if err := tx.Where("quick_start_pin_id = ?", pin.ID).Delete(new(model.QuickStartPinTag)).Error; err != nil {
+				return err
+			}
+			if err := tx.Where("id = ?", pin.ID).Delete(new(model.QuickStartPin)).Error; err != nil {
+				return err
+			}
+			continue
+		}
+		taken[key] = true
+		updates := map[string]interface{}{"user_id": targetID}
+		if !global {
+			updates["profile_id"] = destProfileID
+		}
+		if err := tx.Model(new(model.QuickStartPin)).
+			Where("id = ?", pin.ID).
+			Updates(updates).Error; err != nil {
+			return err
+		}
 	}
 	return nil
 }
