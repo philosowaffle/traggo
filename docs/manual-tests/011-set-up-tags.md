@@ -2,10 +2,10 @@
 id: MT-011
 title: Set up tags
 area: tags
-last_run: 2026-12-29
+last_run: 2026-12-30
 status: pass
 last_run_by: Go Verification Engineer
-notes:
+notes: "Verified on PR #81: both tag-create entry points preselect palette colors; typed hex override and edit flow unchanged."
 ---
 
 ## Goal
