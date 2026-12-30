@@ -19,7 +19,7 @@ import {profileHeaders} from '../provider/profileHeader';
 import {useProfile} from '../provider/profile';
 import {DialogCancelButton, DialogConfirmButton} from '../common/DialogButtons';
 import {TagColorField} from './TagColorField';
-import {isValidHexColor, normalizeHexColor} from './color';
+import {isValidHexColor, normalizeHexColor, randomTagColor} from './color';
 
 interface AddTagDialogProps {
     initialName: string;
@@ -33,7 +33,7 @@ export const AddTagDialog: React.FC<AddTagDialogProps> = ({close, open, initialN
     const {active} = useProfile();
     const forceGlobal = active === 'all' && profileId === undefined;
     const [name, setName] = React.useState(initialName);
-    const [color, setColor] = React.useState('#e6b3b3');
+    const [color, setColor] = React.useState(randomTagColor);
     const [description, setDescription] = React.useState('');
     const [global, setGlobal] = React.useState(forceGlobal);
     const {enqueueSnackbar} = useSnackbar();

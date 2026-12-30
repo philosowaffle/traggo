@@ -5,6 +5,7 @@ import {ApolloClient, ApolloLink, ApolloProvider, InMemoryCache, Observable} fro
 import {createTheme, StyledEngineProvider, ThemeProvider} from '@mui/material/styles';
 import {SnackbarProvider} from '../provider/SnackbarProvider';
 import {AddTagDialog} from './AddTagDialog';
+import {TAG_COLOR_PALETTE} from './color';
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -207,6 +208,53 @@ it('creates the tag with the typed and normalized hex color', async () => {
         expect(requests.find((r) => r.name === 'AddTag')?.variables.color).toBe('#1a2b3c');
     } finally {
         unmount();
+    }
+});
+
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+it('preselects a random palette color and sends it when untouched', async () => {
+    vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const {requests, button, hexInput, unmount} = mountDialog();
+    try {
+        expect(hexInput().value.toLowerCase()).toBe(TAG_COLOR_PALETTE[8]);
+        const name = document.querySelector<HTMLInputElement>('#name');
+        if (!name) {
+            throw new Error('name input not found');
+        }
+        await act(async () => {
+            setInputValue(name, 'newtag');
+        });
+        await act(async () => {
+            button('Create Tag').click();
+        });
+        await waitFor(() => expect(requests.filter((r) => r.name === 'AddTag')).toHaveLength(1));
+        expect(requests.find((r) => r.name === 'AddTag')?.variables.color).toBe(TAG_COLOR_PALETTE[8]);
+    } finally {
+        unmount();
+    }
+});
+
+it('preselects a different color on each open', () => {
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    const first = mountDialog();
+    let firstColor: string;
+    try {
+        firstColor = first.hexInput().value.toLowerCase();
+    } finally {
+        first.unmount();
+    }
+    random.mockReturnValue(0.99);
+    const second = mountDialog();
+    try {
+        const secondColor = second.hexInput().value.toLowerCase();
+        expect(secondColor).not.toBe(firstColor);
+        expect(TAG_COLOR_PALETTE).toContain(firstColor);
+        expect(TAG_COLOR_PALETTE).toContain(secondColor);
+    } finally {
+        second.unmount();
     }
 });
 
