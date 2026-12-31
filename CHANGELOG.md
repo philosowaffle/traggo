@@ -1,5 +1,9 @@
 # Changelog
-## [Unreleased]
+## [0.27.0] - 2026-12-31
+
+### Features
+- **ui:** sortable columns in dashboard tables (FOUND-170) (#87)
+
 
 ### Bug Fixes
 - **api:** make timeSpans cursor.hasMore report whether another page exists (#85)
