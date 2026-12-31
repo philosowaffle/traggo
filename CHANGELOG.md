@@ -1,4 +1,10 @@
 # Changelog
+## [0.25.1] - 2026-12-31
+
+### Bug Fixes
+- **ui:** bump minimatch to >=11.0.25 (GHSA-p9q2-3w37-w9wr) (#84)
+
+
 ## [0.25.0] - 2026-12-30
 
 ### Features
