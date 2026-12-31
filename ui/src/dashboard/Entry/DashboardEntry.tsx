@@ -15,6 +15,7 @@ import {Center} from '../../common/Center';
 import {findRange, Range} from '../../utils/range';
 import {localizeTime} from '../../utils/time';
 import {DashboardTable} from './DashboardTable';
+import {TableSort} from './tableSort';
 import {useSettings} from '../../gql/settings';
 
 interface DashboardEntryProps {
@@ -50,6 +51,7 @@ const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range; dash
     dashboardId,
 }) => {
     const {durationFormat} = useSettings();
+    const [tableSort, setTableSort] = React.useState<TableSort | null>(null);
     const interval = entry.statsSelection.interval;
     const stats = useQuery<Stats2Query, Stats2QueryVariables>(gqlStats.Stats2, {
         variables: {
@@ -122,6 +124,8 @@ const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range; dash
                     interval={interval}
                     total={entry.total}
                     durationFormat={durationFormat}
+                    sort={tableSort}
+                    onSortChange={setTableSort}
                 />
             );
         case EntryType.HorizontalTable:
@@ -132,6 +136,8 @@ const SpecificDashboardEntry: React.FC<{entry: DashboardItem; range: Range; dash
                     interval={interval}
                     total={entry.total}
                     durationFormat={durationFormat}
+                    sort={tableSort}
+                    onSortChange={setTableSort}
                 />
             );
         default:
