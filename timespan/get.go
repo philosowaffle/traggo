@@ -19,6 +19,12 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 	}
 	cursor = normalize(cursor)
 
+	pageSize := *cursor.PageSize
+	limit := pageSize
+	if pageSize >= 0 {
+		limit = pageSize + 1 // read one extra row to detect another page
+	}
+
 	if cursor.StartID == nil {
 		var s model.TimeSpan
 		if err := r.DB.Model(new(model.TimeSpan)).Select("max(id) as id").Find(&s).Error; err != nil {
@@ -27,7 +33,7 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 		cursor.StartID = &s.ID
 	}
 
-	call := r.DB.Preload("Tags").Where("user_id = ?", user.ID).Where("profile_id IN (?)", scope.IDs).Not("end_user_time is NULL").Order("start_user_time DESC").Limit(*cursor.PageSize)
+	call := r.DB.Preload("Tags").Where("user_id = ?", user.ID).Where("profile_id IN (?)", scope.IDs).Not("end_user_time is NULL").Order("start_user_time DESC").Limit(limit)
 	if cursor.Offset != nil && cursor.StartID != nil {
 		call = call.Where("id <= ?", *cursor.StartID).Offset(*cursor.Offset)
 	}
@@ -48,6 +54,11 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 	var timeSpans []model.TimeSpan
 	call.Find(&timeSpans)
 
+	hasMore := pageSize >= 0 && len(timeSpans) > pageSize
+	if hasMore {
+		timeSpans = timeSpans[:pageSize]
+	}
+
 	var result []*gqlmodel.TimeSpan
 	for _, span := range timeSpans {
 		result = append(result, timeSpanToExternal(span))
@@ -55,7 +66,7 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 	return &gqlmodel.PagedTimeSpans{
 		TimeSpans: result,
 		Cursor: &gqlmodel.Cursor{
-			HasMore:  len(timeSpans) != 0 && *cursor.Offset%*cursor.PageSize == 0,
+			HasMore:  hasMore,
 			Offset:   *cursor.Offset + len(timeSpans),
 			StartID:  *cursor.StartID,
 			PageSize: *cursor.PageSize},
