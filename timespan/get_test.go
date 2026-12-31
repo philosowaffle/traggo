@@ -270,6 +270,86 @@ func TestGet(t *testing.T) {
 	}
 }
 
+func TestGet_cursor(t *testing.T) {
+	allSpans := []*model.TimeSpan{timeSpan1, timeSpan2, timeSpan3, timeSpan4}
+	d := []struct {
+		name           string
+		DB             []*model.TimeSpan
+		Cursor         *gqlmodel.InputCursor
+		Expected       []*gqlmodel.TimeSpan
+		ExpectedCursor *gqlmodel.Cursor
+	}{
+		{
+			name:           "empty result",
+			DB:             []*model.TimeSpan{timeSpanOtherUser},
+			Cursor:         nil,
+			Expected:       nil,
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: false, Offset: 0, StartID: 6, PageSize: 100},
+		},
+		{
+			name:           "short page",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(10)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan3, &modelTimeSpan2, &modelTimeSpan1, &modelTimeSpan4},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: false, Offset: 4, StartID: 4, PageSize: 10},
+		},
+		{
+			name:           "exact-multiple last page",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(2), Offset: p(2), StartID: p(4)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan1, &modelTimeSpan4},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: false, Offset: 4, StartID: 4, PageSize: 2},
+		},
+		{
+			name:           "exact single full page",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(4)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan3, &modelTimeSpan2, &modelTimeSpan1, &modelTimeSpan4},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: false, Offset: 4, StartID: 4, PageSize: 4},
+		},
+		{
+			name:           "full page with more after",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(2)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan3, &modelTimeSpan2},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: true, Offset: 2, StartID: 4, PageSize: 2},
+		},
+		{
+			name:           "short last page at non-zero offset",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(3), Offset: p(3), StartID: p(4)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan4},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: false, Offset: 4, StartID: 4, PageSize: 3},
+		},
+		{
+			name:           "unaligned offset with more after",
+			DB:             allSpans,
+			Cursor:         &gqlmodel.InputCursor{PageSize: p(1), Offset: p(1), StartID: p(4)},
+			Expected:       []*gqlmodel.TimeSpan{&modelTimeSpan2},
+			ExpectedCursor: &gqlmodel.Cursor{HasMore: true, Offset: 2, StartID: 4, PageSize: 1},
+		},
+	}
+
+	for _, testData := range d {
+		t.Run(testData.name, func(t *testing.T) {
+			db := test.InMemoryDB(t)
+			db.User(5)
+			db.User(2)
+			defer db.Close()
+			for _, entry := range testData.DB {
+				db.Create(entry)
+			}
+
+			resolver := ResolverForTimeSpan{DB: db.DB}
+			timeSpans, err := resolver.TimeSpans(fake.User(5), nil, nil, testData.Cursor)
+
+			require.NoError(t, err)
+			require.Equal(t, testData.Expected, timeSpans.TimeSpans)
+			require.Equal(t, testData.ExpectedCursor, timeSpans.Cursor)
+		})
+	}
+}
+
 func TestGet_fail_toBeforeStart(t *testing.T) {
 	db := test.InMemoryDB(t)
 	defer db.Close()
