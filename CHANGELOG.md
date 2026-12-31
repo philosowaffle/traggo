@@ -1,4 +1,16 @@
 # Changelog
+## [Unreleased]
+
+### Bug Fixes
+- **api:** make timeSpans cursor.hasMore report whether another page exists (#85)
+
+
+## [0.26.0] - 2026-12-31
+
+### Features
+- **settings:** add ISO 8601 date locale (#80)
+
+
 ## [0.25.1] - 2026-12-31
 
 ### Bug Fixes
