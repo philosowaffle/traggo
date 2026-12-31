@@ -81,6 +81,7 @@ Things to know while testing:
 | [MT-035](./035-install-as-an-app.md) | Install Traggo as an app | Install Traggo on desktop, Android, and iOS, and confirm it opens standalone; optionally check a sub-path deployment. | deployment | 2026-12-29 | blocked |
 | [MT-036](./036-copy-tags-between-profiles.md) | Copy tags between profiles | Copy selected profile tags into another profile and confirm skipped conflicts. | tags | 2026-12-30 | pass |
 | [MT-037](./037-pin-quick-start-tag-sets.md) | Pin and unpin quick-start tag sets | Pin quick-start sets to a profile or all profiles and unpin them. | quickadd | 2026-12-30 | pass |
+| [MT-038](./038-color-calendar-by-tag.md) | Color calendar entries by tag | Turn on first-tag calendar coloring, check legibility across themes, and confirm persistence. | settings | never | not_run |
 
 ## Coverage map
 
@@ -91,7 +92,7 @@ Things to know while testing:
 | Deployment: OIDC | `/auth/oidc/*`, `#/user/login` | MT-003 |
 | Install as an app | `/`, `manifest.json`, icons | MT-035 |
 | Timesheet list | `#/timesheet/list` | MT-004, MT-005, MT-006, MT-007, MT-008, MT-029, MT-033, MT-034, MT-037 |
-| Calendar | `#/timesheet/calendar` | MT-009, MT-010 |
+| Calendar | `#/timesheet/calendar` | MT-009, MT-010, MT-038 |
 | Profiles | `#/user/profiles` | MT-028, MT-029, MT-030 |
 | Tags | `#/user/tags` | MT-011, MT-012, MT-013, MT-036 |
 | Quick-add | `#/user/quick-add` | MT-031 |
@@ -99,7 +100,7 @@ Things to know while testing:
 | Dashboard detail and statistics | `#/dashboard/:id` | MT-015, MT-016, MT-017, MT-018, MT-019, MT-027, MT-033 |
 | Devices | `#/user/devices` | MT-020, MT-021 |
 | Users (admin) | `#/admin/users` | MT-022, MT-023, MT-024, MT-030 |
-| Settings | `#/user/settings` | MT-025, MT-026, MT-027, MT-032 |
+| Settings | `#/user/settings` | MT-025, MT-026, MT-027, MT-032, MT-038 |
 | Navigation shell (sidebar, profile switcher, user menu, version, active-timer header and tab title) | all pages | MT-001, MT-002, MT-014, MT-024, MT-029, MT-034 |
 
 ## Retired IDs

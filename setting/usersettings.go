@@ -18,6 +18,7 @@ func (r *ResolverForSettings) SetUserSettings(ctx context.Context, settings gqlm
 		DateLocale:         toInternalDateLocale(settings.DateLocale),
 		DateTimeInputStyle: toInternalDateTimeInputStyle(settings.DateTimeInputStyle),
 		DurationFormat:     toInternalDurationFormat(settings.DurationFormat),
+		CalendarEntryColor: toInternalCalendarEntryColor(settings.CalendarEntryColor),
 	}
 
 	save := r.DB.Save(internal)
@@ -38,6 +39,7 @@ func toExternal(internal model.UserSetting) *gqlmodel.UserSettings {
 		FirstDayOfTheWeek:  toExternalWeekday(internal.FirstDayOfTheWeekTimeWeekday()),
 		DateTimeInputStyle: toExternalDateTimeInputStyle(internal.DateTimeInputStyle),
 		DurationFormat:     toExternalDurationFormat(internal.DurationFormat),
+		CalendarEntryColor: toExternalCalendarEntryColor(internal.CalendarEntryColor),
 	}
 }
 
@@ -157,5 +159,23 @@ func toExternalDurationFormat(format string) gqlmodel.DurationFormat {
 		return gqlmodel.DurationFormatHours
 	default:
 		return gqlmodel.DurationFormatDays
+	}
+}
+
+func toInternalCalendarEntryColor(color gqlmodel.CalendarEntryColor) string {
+	switch color {
+	case gqlmodel.CalendarEntryColorTag:
+		return model.CalendarEntryColorTag
+	default:
+		return model.CalendarEntryColorGenerated
+	}
+}
+
+func toExternalCalendarEntryColor(color string) gqlmodel.CalendarEntryColor {
+	switch color {
+	case model.CalendarEntryColorTag:
+		return gqlmodel.CalendarEntryColorTag
+	default:
+		return gqlmodel.CalendarEntryColorGenerated
 	}
 }

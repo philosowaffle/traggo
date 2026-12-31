@@ -19,6 +19,7 @@ func TestGet_noUser(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, model.ThemeGruvboxDark, settings.Theme)
 	require.Equal(t, model.DurationFormatDays, settings.DurationFormat)
+	require.Equal(t, model.CalendarEntryColorGenerated, settings.CalendarEntryColor)
 }
 
 func TestGet_user_noSettings(t *testing.T) {
@@ -30,6 +31,7 @@ func TestGet_user_noSettings(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, model.ThemeGruvboxDark, settings.Theme)
 	require.Equal(t, model.DurationFormatDays, settings.DurationFormat)
+	require.Equal(t, model.CalendarEntryColorGenerated, settings.CalendarEntryColor)
 }
 
 func TestGet_user(t *testing.T) {

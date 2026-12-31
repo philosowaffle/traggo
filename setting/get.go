@@ -19,6 +19,7 @@ func Get(ctx context.Context, db *gorm.DB) (model.UserSetting, error) {
 		FirstDayOfTheWeek:  time.Monday.String(),
 		DateTimeInputStyle: model.DateTimeInputFancy,
 		DurationFormat:     model.DurationFormatDays,
+		CalendarEntryColor: model.CalendarEntryColorGenerated,
 	}
 
 	if user == nil {

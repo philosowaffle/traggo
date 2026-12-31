@@ -6,6 +6,7 @@ import {
     WeekDay,
     DateTimeInputStyle,
     DurationFormat,
+    CalendarEntryColor,
 } from './__generated__';
 import {stripTypename} from '../utils/strip';
 
@@ -17,6 +18,7 @@ export const Settings = gql`
             firstDayOfTheWeek
             dateTimeInputStyle
             durationFormat
+            calendarEntryColor
         }
     }
 `;
@@ -36,6 +38,7 @@ const defaultSettings = {
     firstDayOfTheWeek: WeekDay.Monday,
     dateTimeInputStyle: DateTimeInputStyle.Fancy,
     durationFormat: DurationFormat.Days,
+    calendarEntryColor: CalendarEntryColor.Generated,
 } as const;
 
 export const useSettings = (): {done: boolean} & Omit<SettingsQueryResponse['userSettings'], '__typename'> => {

@@ -15,7 +15,7 @@ import {ThemeProvider} from './ThemeProvider';
 import {SnackbarProvider} from './SnackbarProvider';
 import {LocalizationProvider} from '@mui/x-date-pickers';
 import {AdapterMoment} from '@mui/x-date-pickers/AdapterMoment';
-import {DateLocale, DateTimeInputStyle, DurationFormat, Theme, WeekDay} from '../gql/__generated__';
+import {CalendarEntryColor, DateLocale, DateTimeInputStyle, DurationFormat, Theme, WeekDay} from '../gql/__generated__';
 
 (globalThis as {IS_REACT_ACT_ENVIRONMENT?: boolean}).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -196,6 +196,7 @@ const settingsFor = (locale: DateLocale) => ({
         firstDayOfTheWeek: WeekDay.Monday,
         dateTimeInputStyle: DateTimeInputStyle.Fancy,
         durationFormat: DurationFormat.Days,
+        calendarEntryColor: CalendarEntryColor.Generated,
     },
 });
 
