@@ -2,7 +2,7 @@
 id: MT-026
 title: Set locale and week start
 area: settings
-last_run: 2026-12-27
+last_run: 2026-12-31
 status: pass
 last_run_by: Go Verification Engineer
 notes:
