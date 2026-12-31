@@ -59,7 +59,7 @@ Things to know while testing:
 | [MT-013](./013-remove-an-unused-tag.md) | Remove an unused tag | Create an unreferenced tag, delete it, and confirm it is gone from suggestions. | tags | 2026-12-27 | pass |
 | [MT-014](./014-create-and-manage-dashboards.md) | Create and manage dashboards | Create a dashboard, find it in the sidebar, rename it, and delete it. | dashboards | 2026-12-27 | pass |
 | [MT-015](./015-chart-time-by-tag.md) | Chart time by tag | Add a dashboard entry with tags, a range, and an interval; preview and save it. | dashboards | 2026-12-27 | pass |
-| [MT-016](./016-try-every-visualization.md) | Try every visualization | Preview every chart and table type and every interval for a dashboard entry. | dashboards | 2026-12-27 | pass |
+| [MT-016](./016-try-every-visualization.md) | Try every visualization | Preview every chart and table type and every interval for a dashboard entry. | dashboards | 2026-12-31 | pass |
 | [MT-017](./017-reuse-date-ranges.md) | Reuse date ranges | Create, rename, and delete a named range; bind an entry and use one-off ranges. | dashboards | 2026-12-27 | pass |
 | [MT-018](./018-focus-on-specific-tags.md) | Focus on specific tags | Filter an entry with include and exclude tags and turn on totals. | dashboards | 2026-12-27 | pass |
 | [MT-019](./019-arrange-a-dashboard.md) | Arrange a dashboard | Edit and delete entries, move and resize them, and switch layouts. | dashboards | 2026-12-27 | pass |
