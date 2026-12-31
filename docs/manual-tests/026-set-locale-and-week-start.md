@@ -2,7 +2,7 @@
 id: MT-026
 title: Set locale and week start
 area: settings
-last_run: 2026-12-27
+last_run: 2026-12-31
 status: pass
 last_run_by: Go Verification Engineer
 notes:
@@ -29,6 +29,9 @@ day that matches how they plan their work.
    date and time labels use the chosen locale.
 6. Open the Timesheet list (`#/timesheet/list`) and confirm the displayed dates and times use the
    locale and the week totals follow the chosen week start.
+7. Change the Date Locale to **ISO 8601 (YYYY-MM-DD, 24h)** and confirm dates and times render as
+   ISO 8601: the timesheet day header shows `Monday, 2026-01-05`, the picker shows
+   `2026-01-05 14:30`, and a dashboard label shows `2026-01-05`.
 
 ## Expected outcome
 

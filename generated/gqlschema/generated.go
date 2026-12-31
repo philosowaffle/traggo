@@ -2087,7 +2087,7 @@ enum Theme {
 }
 
 enum DateLocale {
-    American, American24h, German, Australian, British
+    American, American24h, German, Australian, British, ISO8601
 }
 
 enum DateTimeInputStyle {

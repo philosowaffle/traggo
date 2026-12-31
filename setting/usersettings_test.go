@@ -49,6 +49,34 @@ func TestSettingsResolver(t *testing.T) {
 	}, settings)
 }
 
+func TestSettingsResolverISO8601(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+
+	db.User(1)
+
+	resolver := &ResolverForSettings{DB: db.DB}
+
+	_, err := resolver.SetUserSettings(fake.User(1), gqlmodel.InputUserSettings{
+		Theme:              gqlmodel.ThemeGruvboxLight,
+		DateLocale:         gqlmodel.DateLocaleIso8601,
+		FirstDayOfTheWeek:  gqlmodel.WeekDayMonday,
+		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
+		DurationFormat:     gqlmodel.DurationFormatDays,
+	})
+	require.NoError(t, err)
+
+	settings, err := resolver.UserSettings(fake.User(1))
+	require.NoError(t, err)
+	require.Equal(t, gqlmodel.DateLocaleIso8601, settings.DateLocale)
+}
+
+func TestDateLocaleConvert(t *testing.T) {
+	for _, locale := range gqlmodel.AllDateLocale {
+		require.Equal(t, locale, toExternalDateLocale(toInternalDateLocale(locale)))
+	}
+}
+
 func TestWeekDayConvert(t *testing.T) {
 	for _, day := range gqlmodel.AllWeekDay {
 		require.Equal(t, day, toExternalWeekday(toInternalWeekday(day)))

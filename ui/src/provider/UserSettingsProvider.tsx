@@ -33,6 +33,9 @@ const setLocale = (locale: DateLocale, spec: LocaleSpecification) => {
         case DateLocale.German:
             moment.locale('de', spec);
             return;
+        case DateLocale.Iso8601:
+            moment.locale('en-iso', spec);
+            return;
         default:
             expectNever(locale);
             return;

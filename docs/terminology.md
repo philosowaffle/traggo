@@ -53,7 +53,7 @@ Account merge moves an existing Traggo account into one or more profiles of anot
 Each user can change these settings at `/user/settings`:
 
 - **Theme:** `GruvboxDark`, `GruvboxLight`, `MaterialDark`, or `MaterialLight`
-- **Date locale:** `American`, `American24h`, `German`, `Australian`, or `British`
+- **Date locale:** `American`, `American24h`, `German`, `Australian`, `British`, or `ISO8601`
 - **First day of the week:** `Monday` through `Sunday`
 - **Datetime input style:** `Fancy` or `Native`
 

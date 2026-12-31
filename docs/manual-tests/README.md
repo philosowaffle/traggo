@@ -69,7 +69,7 @@ Things to know while testing:
 | [MT-023](./023-manage-user-accounts.md) | Manage user accounts | As admin, edit a user's name, password, and admin flag, then delete a user. | users | 2026-12-27 | pass |
 | [MT-024](./024-work-as-a-regular-user.md) | Work as a regular user | A non-admin signs in, has no admin area, and sees only their own data. | users | 2026-12-27 | pass |
 | [MT-025](./025-personalize-appearance-and-input.md) | Personalize appearance and input | Change the theme and datetime input style and confirm both persist. | settings | 2026-12-27 | pass |
-| [MT-026](./026-set-locale-and-week-start.md) | Set locale and week start | Change the date locale and first day of the week and see them applied. | settings | 2026-12-27 | pass |
+| [MT-026](./026-set-locale-and-week-start.md) | Set locale and week start | Change the date locale and first day of the week and see them applied. | settings | 2026-12-31 | pass |
 | [MT-027](./027-choose-duration-format.md) | Choose duration format | Switch the dashboard duration format between Days and Hours. | settings | 2026-12-27 | pass |
 | [MT-028](./028-manage-profiles.md) | Manage profiles | Create, rename and delete profiles, moving or deleting entries first. | profiles | 2026-12-27 | pass |
 | [MT-029](./029-switch-profiles-and-timers.md) | Switch profiles and keep timers running | Switch profiles without logging in, keep timers visible, and use All profiles. | profiles | 2026-12-27 | pass |

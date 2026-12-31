@@ -181,3 +181,26 @@ moment.defineLocale('en-gb', {
         doy: 4,
     },
 });
+
+// ISO 8601 date/time formats with English month/day names. Defined as its own locale (not by
+// mutating 'en') so switching to/from it never leaks formats into other options.
+moment.defineLocale('en-iso', {
+    parentLocale: 'en-gb',
+    longDateFormat: {
+        LT: 'HH:mm',
+        LTS: 'HH:mm:ss',
+        L: 'YYYY-MM-DD',
+        LL: 'YYYY-MM-DD',
+        LLL: 'YYYY-MM-DD HH:mm',
+        LLLL: 'dddd, YYYY-MM-DD HH:mm',
+        // Explicit lowercase keys: moment would otherwise derive l = 'YYYY-M-D'.
+        l: 'YYYY-MM-DD',
+        ll: 'YYYY-MM-DD',
+        lll: 'YYYY-MM-DD HH:mm',
+        llll: 'ddd, YYYY-MM-DD HH:mm',
+    } as moment.LongDateFormatSpec,
+    week: {
+        dow: 1,
+        doy: 4,
+    },
+});

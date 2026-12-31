@@ -34,6 +34,8 @@ const useStyles = makeStyles((theme) => ({
     },
 }));
 
+const dateLocaleLabel = (locale: DateLocale): string => (locale === DateLocale.Iso8601 ? 'ISO 8601 (YYYY-MM-DD, 24h)' : locale);
+
 export const SettingsPage: React.FC = () => {
     const classes = useStyles();
     const {done, ...settings} = useSettings();
@@ -75,7 +77,7 @@ export const SettingsPage: React.FC = () => {
                         }}>
                         {Object.values(DateLocale).map((type) => (
                             <option key={type} value={type}>
-                                {type}
+                                {dateLocaleLabel(type)}
                             </option>
                         ))}
                     </Select>
