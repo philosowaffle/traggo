@@ -3,7 +3,6 @@ package device
 import (
 	"context"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
@@ -14,7 +13,9 @@ func (r *ResolverForDevice) Devices(ctx context.Context) ([]*gqlmodel.Device, er
 	user := auth.GetUser(ctx)
 	var devices []model.Device
 	find := r.DB.Where(&model.Device{UserID: user.ID}).Order("active_at DESC").Find(&devices)
-	var result []*gqlmodel.Device
-	copier.Copy(&result, &devices)
+	result := make([]*gqlmodel.Device, 0, len(devices))
+	for i := range devices {
+		result = append(result, toGQLDevice(&devices[i]))
+	}
 	return result, find.Error
 }

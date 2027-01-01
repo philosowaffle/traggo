@@ -105,6 +105,7 @@ type ComplexityRoot struct {
 	Device struct {
 		ActiveAt  func(childComplexity int) int
 		CreatedAt func(childComplexity int) int
+		ExpiresAt func(childComplexity int) int
 		ID        func(childComplexity int) int
 		Name      func(childComplexity int) int
 		Type      func(childComplexity int) int
@@ -201,7 +202,7 @@ type ComplexityRoot struct {
 		CopyTagsToProfile     func(childComplexity int, toProfileID int, keys []string) int
 		CopyTimeSpan          func(childComplexity int, id int, start model.Time, end *model.Time) int
 		CreateDashboard       func(childComplexity int, name string, scope *gqlmodel.InputDashboardScope) int
-		CreateDevice          func(childComplexity int, name string, typeArg gqlmodel.DeviceType) int
+		CreateDevice          func(childComplexity int, name string, typeArg gqlmodel.DeviceType, expiresInDays *int) int
 		CreateProfile         func(childComplexity int, name string) int
 		CreateQuickAddTagSet  func(childComplexity int, name string, tags []*gqlmodel.InputTimeSpanTag) int
 		CreateTag             func(childComplexity int, key string, color string, description *string, global *bool) int
@@ -355,7 +356,7 @@ type RootMutationResolver interface {
 	UpdateUser(ctx context.Context, id int, name string, pass *string, admin bool) (*gqlmodel.User, error)
 	Login(ctx context.Context, username string, pass string, deviceName string, typeArg gqlmodel.DeviceType, cookie bool) (*gqlmodel.Login, error)
 	Logout(ctx context.Context) (bool, error)
-	CreateDevice(ctx context.Context, name string, typeArg gqlmodel.DeviceType) (*gqlmodel.Login, error)
+	CreateDevice(ctx context.Context, name string, typeArg gqlmodel.DeviceType, expiresInDays *int) (*gqlmodel.Login, error)
 	UpdateDevice(ctx context.Context, id int, name string, typeArg gqlmodel.DeviceType) (*gqlmodel.Device, error)
 	RemoveDevice(ctx context.Context, id int) (*gqlmodel.Device, error)
 	RemoveCurrentDevice(ctx context.Context) (*gqlmodel.Device, error)
@@ -697,6 +698,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 		}
 
 		return e.ComplexityRoot.Device.CreatedAt(childComplexity), true
+	case "Device.expiresAt":
+		if e.ComplexityRoot.Device.ExpiresAt == nil {
+			break
+		}
+
+		return e.ComplexityRoot.Device.ExpiresAt(childComplexity), true
 	case "Device.id":
 		if e.ComplexityRoot.Device.ID == nil {
 			break
@@ -1070,7 +1077,7 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 			return 0, false
 		}
 
-		return e.ComplexityRoot.RootMutation.CreateDevice(childComplexity, args["name"].(string), args["type"].(gqlmodel.DeviceType)), true
+		return e.ComplexityRoot.RootMutation.CreateDevice(childComplexity, args["name"].(string), args["type"].(gqlmodel.DeviceType), args["expiresInDays"].(*int)), true
 	case "RootMutation.createProfile":
 		if e.ComplexityRoot.RootMutation.CreateProfile == nil {
 			break
@@ -2012,7 +2019,7 @@ type RootMutation {
     login(username: String!, pass: String!, deviceName: String!, type: DeviceType!, cookie: Boolean!): Login
     logout: Boolean!
 
-    createDevice(name: String!, type: DeviceType!): Login @hasRole(role: USER)
+    createDevice(name: String!, type: DeviceType!, expiresInDays: Int): Login @hasRole(role: USER)
     updateDevice(id: Int!, name: String!, type: DeviceType!): Device @hasRole(role: USER)
     removeDevice(id: Int!): Device @hasRole(role: USER)
     removeCurrentDevice: Device! @hasRole(role: USER)
@@ -2150,6 +2157,7 @@ type Device {
     type: DeviceType!
     createdAt: Time!
     activeAt: Time!
+    expiresAt: Time
 }
 
 enum DeviceType {
@@ -2577,6 +2585,8 @@ func (ec *executionContext) childFields_Device(ctx context.Context, field graphq
 		return ec.fieldContext_Device_createdAt(ctx, field)
 	case "activeAt":
 		return ec.fieldContext_Device_activeAt(ctx, field)
+	case "expiresAt":
+		return ec.fieldContext_Device_expiresAt(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type Device", field.Name)
 }
@@ -3192,6 +3202,14 @@ func (ec *executionContext) field_RootMutation_createDevice_args(ctx context.Con
 		return nil, err
 	}
 	args["type"] = arg1
+	arg2, err := graphql.ProcessArgField(ctx, rawArgs, "expiresInDays",
+		func(ctx context.Context, v any) (*int, error) {
+			return ec.unmarshalOInt2ᚖint(ctx, v)
+		})
+	if err != nil {
+		return nil, err
+	}
+	args["expiresInDays"] = arg2
 	return args, nil
 }
 
@@ -5466,6 +5484,29 @@ func (ec *executionContext) fieldContext_Device_activeAt(_ context.Context, fiel
 	return graphql.NewScalarFieldContext("Device", field, false, false, "Time")
 }
 
+func (ec *executionContext) _Device_expiresAt(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Device) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_Device_expiresAt(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.ExpiresAt, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v *model.Time) graphql.Marshaler {
+			return ec.marshalOTime2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋmodelᚐTime(ctx, selections, v)
+		},
+		true,
+		false,
+	)
+}
+func (ec *executionContext) fieldContext_Device_expiresAt(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("Device", field, false, false, "Time")
+}
+
 func (ec *executionContext) _Login_token(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Login) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -7657,7 +7698,7 @@ func (ec *executionContext) _RootMutation_createDevice(ctx context.Context, fiel
 		},
 		func(ctx context.Context) (any, error) {
 			fc := graphql.GetFieldContext(ctx)
-			return ec.Resolvers.RootMutation().CreateDevice(ctx, fc.Args["name"].(string), fc.Args["type"].(gqlmodel.DeviceType))
+			return ec.Resolvers.RootMutation().CreateDevice(ctx, fc.Args["name"].(string), fc.Args["type"].(gqlmodel.DeviceType), fc.Args["expiresInDays"].(*int))
 		},
 		func(ctx context.Context, next graphql.Resolver) graphql.Resolver {
 			directive0 := next
@@ -13488,6 +13529,11 @@ func (ec *executionContext) _Device(ctx context.Context, sel ast.SelectionSet, o
 		case "activeAt":
 			out.Values[i] = ec._Device_activeAt(ctx, field, obj)
 			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
+		case "expiresAt":
+			out.Values[i] = ec._Device_expiresAt(ctx, field, obj)
+			if out.Values[i] == graphql.RequiredNull {
 				out.Invalids++
 			}
 		default:

@@ -151,10 +151,18 @@ func reqisterUser(request *http.Request, writer http.ResponseWriter, db *gorm.DB
 }
 
 func getToken(request *http.Request) (string, error) {
-	if value := request.Header.Get("Authorization"); value != "" && strings.HasPrefix(value, "traggo ") {
-		log.Debug().Msg("Using authorization header for authentication")
-		key := strings.TrimPrefix(value, "traggo ")
-		return key, nil
+	if value := strings.TrimSpace(request.Header.Get("Authorization")); value != "" {
+		parts := strings.SplitN(value, " ", 2)
+		if len(parts) == 2 {
+			scheme := strings.ToLower(parts[0])
+			if scheme == "traggo" || scheme == "bearer" {
+				key := strings.TrimSpace(parts[1])
+				if key != "" {
+					log.Debug().Msg("Using authorization header for authentication")
+					return key, nil
+				}
+			}
+		}
 	}
 
 	if cookie, err := request.Cookie("traggo"); err == nil && cookie != nil && cookie.Value != "" {

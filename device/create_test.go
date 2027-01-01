@@ -140,7 +140,8 @@ func TestGQL_CreateDevice_succeeds(t *testing.T) {
 	login, err := resolver.CreateDevice(
 		auth.WithUser(context.Background(), user),
 		"test",
-		gqlmodel.DeviceTypeLongExpiry)
+		gqlmodel.DeviceTypeLongExpiry,
+		nil)
 
 	assert.Nil(t, err)
 
@@ -347,6 +348,86 @@ func TestGQL_Login_repeatedSuccessfulLoginsUnaffected(t *testing.T) {
 	assertDeviceCount(t, db, 3)
 }
 
+func TestGQL_CreateDevice_withExpiryDays(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := &model.User{Name: "jmattheis", ID: 1, Pass: existingPassword}
+	db.Create(user)
+
+	tokenDispose := fakeToken("firstToken")
+	defer tokenDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	days := 30
+	resolver := ResolverForDevice{DB: db.DB}
+	login, err := resolver.CreateDevice(
+		auth.WithUser(context.Background(), user),
+		"script",
+		gqlmodel.DeviceTypeNoExpiry,
+		&days)
+	require.NoError(t, err)
+
+	expectedExpiry := now.UTC().AddDate(0, 0, 30)
+	require.NotNil(t, login.Device.ExpiresAt)
+	assert.Equal(t, model.Time(expectedExpiry), *login.Device.ExpiresAt)
+	assert.Equal(t, gqlmodel.DeviceTypeNoExpiry, login.Device.Type)
+
+	var stored model.Device
+	require.NoError(t, db.First(&stored).Error)
+	require.NotNil(t, stored.ExpiresAt)
+	assert.Equal(t, expectedExpiry, stored.ExpiresAt.UTC())
+}
+
+func TestGQL_CreateDevice_withoutExpiryDays(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := &model.User{Name: "jmattheis", ID: 1, Pass: existingPassword}
+	db.Create(user)
+
+	tokenDispose := fakeToken("firstToken")
+	defer tokenDispose()
+
+	now := test.Time("2018-06-30T18:30:00+02:00")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	resolver := ResolverForDevice{DB: db.DB}
+	login, err := resolver.CreateDevice(
+		auth.WithUser(context.Background(), user),
+		"script",
+		gqlmodel.DeviceTypeNoExpiry,
+		nil)
+	require.NoError(t, err)
+	require.Nil(t, login.Device.ExpiresAt)
+
+	var stored model.Device
+	require.NoError(t, db.First(&stored).Error)
+	require.Nil(t, stored.ExpiresAt)
+}
+
+func TestGQL_CreateDevice_rejectsInvalidExpiryDays(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := &model.User{Name: "jmattheis", ID: 1, Pass: existingPassword}
+	db.Create(user)
+
+	resolver := ResolverForDevice{DB: db.DB}
+	for _, days := range []int{0, -1, 3651} {
+		value := days
+		login, err := resolver.CreateDevice(
+			auth.WithUser(context.Background(), user),
+			"script",
+			gqlmodel.DeviceTypeNoExpiry,
+			&value)
+		require.Nil(t, login)
+		require.EqualError(t, err, "expiresInDays must be between 1 and 3650")
+	}
+	assertDeviceCount(t, db, 0)
+}
+
 func fakePassword() func() {
 	old := comparePassword
 	comparePassword = func(hashedPassword, password []byte) bool {
@@ -428,7 +509,7 @@ func TestCreate_returnsRawTokenAndStoresHash(t *testing.T) {
 	timeDispose := fakeTime(now)
 	defer timeDispose()
 
-	created, rawToken, err := Create(db.DB, user, "test", model.TypeLongExpiry)
+	created, rawToken, err := Create(db.DB, user, "test", model.TypeLongExpiry, nil)
 	require.NoError(t, err)
 	assert.Equal(t, "rawToken", rawToken)
 	assert.Equal(t, token.Hash(rawToken), created.Token)
@@ -449,7 +530,7 @@ func TestCreate_tokenLookupError(t *testing.T) {
 	tokenDispose := fakeToken("firstToken")
 	defer tokenDispose()
 
-	created, rawToken, err := Create(db.DB, &user, "test", model.TypeLongExpiry)
+	created, rawToken, err := Create(db.DB, &user, "test", model.TypeLongExpiry, nil)
 	require.Nil(t, created)
 	require.Equal(t, "", rawToken)
 	require.Error(t, err)

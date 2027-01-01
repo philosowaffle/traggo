@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
@@ -27,7 +26,5 @@ func (r *ResolverForDevice) UpdateDevice(ctx context.Context, id int, name strin
 		return nil, err
 	}
 	update := r.DB.Save(device)
-	gqlDevice := &gqlmodel.Device{}
-	copier.Copy(gqlDevice, device)
-	return gqlDevice, update.Error
+	return toGQLDevice(device), update.Error
 }

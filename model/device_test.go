@@ -53,12 +53,15 @@ func TestDeviceTypeScan(t *testing.T) {
 
 func TestDeviceExpired(t *testing.T) {
 	now := time.Date(2018, 6, 30, 18, 30, 0, 0, time.UTC)
+	past := now.Add(-time.Second)
+	future := now.Add(time.Second)
 
 	tests := []struct {
-		name     string
-		type_    DeviceType
-		activeAt time.Time
-		expired  bool
+		name      string
+		type_     DeviceType
+		activeAt  time.Time
+		expiresAt *time.Time
+		expired   bool
 	}{
 		{name: "short not expired", type_: TypeShortExpiry, activeAt: now.Add(-time.Hour + time.Second), expired: false},
 		{name: "short at boundary", type_: TypeShortExpiry, activeAt: now.Add(-time.Hour), expired: false},
@@ -67,11 +70,18 @@ func TestDeviceExpired(t *testing.T) {
 		{name: "long at boundary", type_: TypeLongExpiry, activeAt: now.Add(-30 * 24 * time.Hour), expired: false},
 		{name: "long expired", type_: TypeLongExpiry, activeAt: now.Add(-30*24*time.Hour - time.Second), expired: true},
 		{name: "no expiry never expires", type_: TypeNoExpiry, activeAt: now.Add(-10 * 365 * 24 * time.Hour), expired: false},
+		{name: "absolute future on no expiry", type_: TypeNoExpiry, activeAt: now, expiresAt: &future, expired: false},
+		{name: "absolute past on no expiry", type_: TypeNoExpiry, activeAt: now, expiresAt: &past, expired: true},
+		{name: "absolute boundary on no expiry", type_: TypeNoExpiry, activeAt: now, expiresAt: &now, expired: true},
+		{name: "absolute future on short expiry keeps inactivity rule", type_: TypeShortExpiry, activeAt: now.Add(-2 * time.Hour), expiresAt: &future, expired: true},
+		{name: "absolute past on long expiry", type_: TypeLongExpiry, activeAt: now, expiresAt: &past, expired: true},
+		{name: "absolute future on long expiry", type_: TypeLongExpiry, activeAt: now, expiresAt: &future, expired: false},
+		{name: "absolute nil keeps inactivity rule", type_: TypeShortExpiry, activeAt: now.Add(-2 * time.Hour), expiresAt: nil, expired: true},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			device := Device{Type: tt.type_, ActiveAt: tt.activeAt}
+			device := Device{Type: tt.type_, ActiveAt: tt.activeAt, ExpiresAt: tt.expiresAt}
 			require.Equal(t, tt.expired, device.Expired(now))
 		})
 	}

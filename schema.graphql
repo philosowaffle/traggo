@@ -41,7 +41,7 @@ type RootMutation {
     login(username: String!, pass: String!, deviceName: String!, type: DeviceType!, cookie: Boolean!): Login
     logout: Boolean!
 
-    createDevice(name: String!, type: DeviceType!): Login @hasRole(role: USER)
+    createDevice(name: String!, type: DeviceType!, expiresInDays: Int): Login @hasRole(role: USER)
     updateDevice(id: Int!, name: String!, type: DeviceType!): Device @hasRole(role: USER)
     removeDevice(id: Int!): Device @hasRole(role: USER)
     removeCurrentDevice: Device! @hasRole(role: USER)
@@ -179,6 +179,7 @@ type Device {
     type: DeviceType!
     createdAt: Time!
     activeAt: Time!
+    expiresAt: Time
 }
 
 enum DeviceType {

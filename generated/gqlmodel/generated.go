@@ -76,11 +76,12 @@ type DashboardEntryPos struct {
 }
 
 type Device struct {
-	ID        int        `json:"id"`
-	Name      string     `json:"name"`
-	Type      DeviceType `json:"type"`
-	CreatedAt model.Time `json:"createdAt"`
-	ActiveAt  model.Time `json:"activeAt"`
+	ID        int         `json:"id"`
+	Name      string      `json:"name"`
+	Type      DeviceType  `json:"type"`
+	CreatedAt model.Time  `json:"createdAt"`
+	ActiveAt  model.Time  `json:"activeAt"`
+	ExpiresAt *model.Time `json:"expiresAt,omitempty"`
 }
 
 type InputCursor struct {

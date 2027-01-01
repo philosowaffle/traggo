@@ -27,6 +27,7 @@ import IconButton from '@mui/material/IconButton';
 import {useSnackbar} from 'notistack';
 import {TextField} from '@mui/material';
 import Button from '@mui/material/Button';
+import Typography from '@mui/material/Typography';
 import {AddDeviceDialog} from './AddDeviceDialog';
 import {deviceTypeToString} from './typeutils';
 import Select from '@mui/material/NativeSelect';
@@ -101,6 +102,9 @@ export const DevicesPage = () => {
                     )}
                 </TableCell>
                 <TableCell title={device.createdAt}>{moment(device.createdAt).fromNow()}</TableCell>
+                <TableCell title={device.expiresAt ?? undefined}>
+                    {device.expiresAt ? moment(device.expiresAt).fromNow() : '—'}
+                </TableCell>
                 <TableCell title={device.type} style={{minWidth: 128}}>
                     {isEdited ? (
                         <Select
@@ -145,6 +149,9 @@ export const DevicesPage = () => {
 
     return (
         <Paper elevation={1} square={true} className={classes.root}>
+            <Typography variant="body2" color="textSecondary" style={{marginBottom: 12}}>
+                Devices include API tokens for scripts and services. A token is shown once when created.
+            </Typography>
             <Button
                 color={'primary'}
                 variant={'outlined'}
@@ -152,7 +159,7 @@ export const DevicesPage = () => {
                 onClick={() => setAddActive(true)}
                 fullWidth
                 style={{marginBottom: 10}}>
-                Create Device
+                Create API token
             </Button>
             <Table>
                 <TableHead>
@@ -160,8 +167,9 @@ export const DevicesPage = () => {
                         <TableCell>ID</TableCell>
                         <TableCell>Name</TableCell>
                         <TableCell>Created</TableCell>
-                        <TableCell>Expires after</TableCell>
-                        <TableCell>Last Active</TableCell>
+                        <TableCell>Expires</TableCell>
+                        <TableCell>Inactivity expiry</TableCell>
+                        <TableCell>Last used</TableCell>
                         <TableCell style={{width: 150}} />
                     </TableRow>
                 </TableHead>

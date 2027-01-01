@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/jinzhu/copier"
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
@@ -22,7 +21,5 @@ func (r *ResolverForDevice) RemoveDevice(ctx context.Context, id int) (*gqlmodel
 	}
 
 	remove := r.DB.Delete(&device)
-	gqlDevice := &gqlmodel.Device{}
-	copier.Copy(gqlDevice, &device)
-	return gqlDevice, remove.Error
+	return toGQLDevice(&device), remove.Error
 }

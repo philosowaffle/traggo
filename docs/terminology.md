@@ -32,7 +32,9 @@ Examples: `now-1d`, `now/w`, `now-1M/M`, and `now-1w/w+5d`.
 
 A login creates a device. Devices can be set to expire after one hour of inactivity (`ShortExpiry`), 30 days of inactivity (`LongExpiry`), or never (`NoExpiry`; its browser session cookie lasts one year and its token remains valid until the device is removed).
 
-Manage devices at `/user/devices`, where you can create a device and copy its authentication token. API clients send the token as `Authorization: traggo <token>`; see [GraphQL API](./api.md#authentication) for authentication details.
+Manage devices at `/user/devices` (linked from Settings), where you can create a device and copy its authentication token. API clients send the token as `Authorization: Bearer <token>`; legacy `Authorization: traggo <token>` still works. See [GraphQL API](./api.md#authentication) for authentication details.
+
+An **API token** is a device created for scripts and services, optionally with an absolute expiry (`expiresInDays`, stored as `Device.expiresAt`). A device expires when either its absolute expiry passes or its inactivity expiry elapses. API tokens have their owner's full permissions; per-token scopes are not supported.
 
 ## Users
 
