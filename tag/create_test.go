@@ -208,3 +208,16 @@ func TestGQL_CreateTag_normalizesColor(t *testing.T) {
 		ProfileID: test.IntPtr(1),
 	})
 }
+
+func TestGQL_CreateTag_lookupError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.DropTable(db.NewScope(&model.TagDefinition{}).TableName())
+
+	resolver := ResolverForTag{DB: db.DB}
+	tag, err := resolver.CreateTag(fake.User(5), "new_tag", "#fff", nil, nil)
+	require.Nil(t, tag)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "already exist")
+}

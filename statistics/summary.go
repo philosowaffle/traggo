@@ -98,7 +98,9 @@ GROUP BY query_start,
 	variables = append(variables, tags, auth.GetUser(ctx).ID, profileIDs)
 
 	var entries []statReturn
-	r.DB.Raw(query, variables...).Scan(&entries)
+	if err := r.DB.Raw(query, variables...).Scan(&entries).Error; err != nil {
+		return nil, err
+	}
 
 	statisticsEntries, err := group(entries)
 	if err != nil {
@@ -108,7 +110,7 @@ GROUP BY query_start,
 	statisticsEntries = fillEmptyRanges(ranges, statisticsEntries)
 	fillEmptyTags(statisticsEntries)
 
-	return statisticsEntries, r.DB.Error
+	return statisticsEntries, nil
 }
 
 func fillEmptyTags(statisticsEntries []*gqlmodel.RangedStatisticsEntries) {

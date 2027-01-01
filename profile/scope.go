@@ -104,6 +104,10 @@ func oldestOrCreate(db *gorm.DB, userID int) (model.Profile, error) {
 		tx.Rollback()
 		return profile, nil
 	}
+	if !gorm.IsRecordNotFoundError(find.Error) {
+		tx.Rollback()
+		return profile, find.Error
+	}
 	profile = model.Profile{UserID: userID, Name: "Default"}
 	if err := tx.Create(&profile).Error; err != nil {
 		tx.Rollback()

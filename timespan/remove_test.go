@@ -78,3 +78,16 @@ func TestRemoveTimeSpan_fails_noPermission(t *testing.T) {
 	_, err := resolver.RemoveTimeSpan(fake.User(5), 1)
 	require.EqualError(t, err, "timespan with id 1 does not exist")
 }
+
+func TestRemoveTimeSpan_lookupError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(3)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	removed, err := resolver.RemoveTimeSpan(fake.User(3), 5)
+	require.Nil(t, removed)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "does not exist")
+}

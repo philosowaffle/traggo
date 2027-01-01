@@ -2,6 +2,7 @@ package test
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/jinzhu/gorm"
 	"github.com/philosowaffle/traggo/auth/token"
@@ -21,6 +22,18 @@ func InMemoryDB(t assert.TestingT) *Database {
 type Database struct {
 	*gorm.DB
 	t assert.TestingT
+}
+
+// FailWrites installs a SQLite trigger that aborts every op ("INSERT"|"UPDATE"|"DELETE") on table.
+func (d *Database) FailWrites(table, op string) {
+	assert.Nil(d.t, d.Exec(fmt.Sprintf(
+		"CREATE TRIGGER fail_%s_%s BEFORE %s ON %s BEGIN SELECT RAISE(ABORT, 'forced failure'); END;",
+		strings.ToLower(op), table, op, table)).Error)
+}
+
+// DropTable makes every read of table fail with "no such table".
+func (d *Database) DropTable(table string) {
+	assert.Nil(d.t, d.Exec("DROP TABLE "+table).Error)
 }
 
 // User creates a user

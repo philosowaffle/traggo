@@ -17,8 +17,12 @@ func (r *ResolverForUser) CreateUser(ctx context.Context, name string, pass stri
 		Admin: admin,
 	}
 
-	if !r.DB.Where("name = ?", newUser.Name).Find(&model.User{}).RecordNotFound() {
+	find := r.DB.Where("name = ?", newUser.Name).Find(&model.User{})
+	if find.Error == nil {
 		return nil, fmt.Errorf("user with name '%s' does already exist", newUser.Name)
+	}
+	if !find.RecordNotFound() {
+		return nil, find.Error
 	}
 
 	tx := r.DB.Begin()

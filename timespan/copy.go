@@ -13,8 +13,12 @@ import (
 func (r *ResolverForTimeSpan) CopyTimeSpan(ctx context.Context, id int, start model.Time, end *model.Time) (*gqlmodel.TimeSpan, error) {
 	old := &model.TimeSpan{ID: id}
 
-	if r.DB.Preload("Tags").Where("user_id = ?", auth.GetUser(ctx).ID).Find(old).RecordNotFound() {
+	find := r.DB.Preload("Tags").Where("user_id = ?", auth.GetUser(ctx).ID).Find(old)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("time span with id %d does not exist", id)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	timeSpan, err := timespanToInternal(auth.GetUser(ctx).ID, old.ProfileID, start, end, tagsToInputTag(old.Tags), old.Note)

@@ -221,7 +221,8 @@ func (h *Handler) findOrCreateUser(claims map[string]interface{}) (*model.User, 
 
 	admin := h.isAdmin(claims)
 	user := &model.User{}
-	if h.db.Where("name = ?", name).Find(user).RecordNotFound() {
+	find := h.db.Where("name = ?", name).Find(user)
+	if find.RecordNotFound() {
 		if !h.conf.AutoRegister {
 			return nil, errNoUser
 		}
@@ -248,6 +249,9 @@ func (h *Handler) findOrCreateUser(claims map[string]interface{}) (*model.User, 
 		}
 		log.Info().Str("username", name).Bool("admin", admin).Msg("OIDC: created user")
 		return user, nil
+	}
+	if find.Error != nil {
+		return nil, fmt.Errorf("unable to look up user: %w", find.Error)
 	}
 
 	if h.conf.AdminClaim != "" && user.Admin != admin {

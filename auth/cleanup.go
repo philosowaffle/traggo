@@ -16,11 +16,13 @@ func CleanUp(db *gorm.DB, interval time.Duration, close chan bool) {
 	for {
 		select {
 		case <-time.After(interval):
-			affected := db.Where("type = ? AND active_at < ?", model.TypeLongExpiry, timemath.Second.Subtract(timeNow(), model.TypeLongExpiry.Seconds())).
+			res := db.Where("type = ? AND active_at < ?", model.TypeLongExpiry, timemath.Second.Subtract(timeNow(), model.TypeLongExpiry.Seconds())).
 				Or("type = ? AND active_at < ?", model.TypeShortExpiry, timemath.Second.Subtract(timeNow(), model.TypeShortExpiry.Seconds())).
-				Delete(new(model.Device)).RowsAffected
-			if affected > 0 {
-				log.Debug().Int64("amount", affected).Msg("removed devices")
+				Delete(new(model.Device))
+			if res.Error != nil {
+				log.Warn().Err(res.Error).Msg("failed to remove expired devices")
+			} else if res.RowsAffected > 0 {
+				log.Debug().Int64("amount", res.RowsAffected).Msg("removed devices")
 			}
 		case <-close:
 			return

@@ -579,3 +579,21 @@ func TestMiddleware_plaintextTokenRow_doesNotAuthenticate(t *testing.T) {
 	assert.Nil(t, GetUser(ctx))
 	assert.Nil(t, GetDevice(ctx))
 }
+
+func TestMiddleware_dbError_returns500(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(1).NewDevice(2, "abc", "test")
+	db.DropTable(db.NewScope(&model.Device{}).TableName())
+	spy := &requestSpy{}
+	recorder := httptest.NewRecorder()
+
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.AddCookie(&http.Cookie{Name: "traggo", Value: "abc"})
+	Middleware(db.DB, Options{})(spy).ServeHTTP(recorder, request)
+
+	response := recorder.Result()
+	assert.Equal(t, http.StatusInternalServerError, response.StatusCode)
+	assert.Nil(t, spy.req)
+	assert.Equal(t, "", recorder.Header().Get("Set-Cookie"))
+}

@@ -11,8 +11,12 @@ import (
 // UpdateUser updates a user.
 func (r *ResolverForUser) UpdateUser(ctx context.Context, id int, name string, pass *string, admin bool) (*gqlmodel.User, error) {
 	user := new(model.User)
-	if r.DB.Find(user, id).RecordNotFound() {
+	find := r.DB.Find(user, id)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("user with id %d does not exist", id)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	user.Name = name

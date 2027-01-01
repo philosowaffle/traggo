@@ -52,7 +52,9 @@ func (r *ResolverForTimeSpan) TimeSpans(ctx context.Context, fromInclusive *mode
 	}
 
 	var timeSpans []model.TimeSpan
-	call.Find(&timeSpans)
+	if err := call.Find(&timeSpans).Error; err != nil {
+		return nil, err
+	}
 
 	hasMore := pageSize >= 0 && len(timeSpans) > pageSize
 	if hasMore {

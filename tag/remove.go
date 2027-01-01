@@ -10,6 +10,7 @@ import (
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
 	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/profile"
+	"github.com/rs/zerolog/log"
 )
 
 // RemoveTag removes a tag.
@@ -38,7 +39,10 @@ func (r *ResolverForTag) RemoveTag(ctx context.Context, key string) (*gqlmodel.T
 	}
 	if len(usedInEntries) > 0 {
 		dashboard := &model.Dashboard{ID: usedInEntries[0].DashboardID}
-		r.DB.Find(dashboard)
+		// Best-effort lookup: this only enriches the error message, so a failure falls back to a blank dashboard name.
+		if err := r.DB.Find(dashboard).Error; err != nil {
+			log.Warn().Err(err).Int("dashboardID", dashboard.ID).Msg("tag remove: unable to load dashboard for error message")
+		}
 		return nil, fmt.Errorf("tag '%s' is used in dashboard '%s' entry '%s', remove this reference before deleting the tag", key, dashboard.Name, usedInEntries[0].Title)
 	}
 

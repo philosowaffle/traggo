@@ -21,6 +21,9 @@ func EnsureDefaultUser(db *gorm.DB, name, pass string, strength int) (bool, erro
 		Admin: true,
 	}
 	tx := db.Begin()
+	if tx.Error != nil {
+		return false, tx.Error
+	}
 	if err := tx.Create(user).Error; err != nil {
 		tx.Rollback()
 		return false, err

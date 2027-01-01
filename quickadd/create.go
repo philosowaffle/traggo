@@ -26,6 +26,9 @@ func (r *ResolverForQuickAdd) CreateQuickAddTagSet(ctx context.Context, name str
 	}
 
 	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
 	set := model.QuickAddTagSet{
 		UserID:    userID,
 		ProfileID: active.ID,
