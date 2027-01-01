@@ -1,4 +1,15 @@
 # Changelog
+## [0.28.0] - 2027-01-01
+
+### Features
+- **calendar:** color calendar entries by first tag (FOUND-166) (#86)
+- **api:** personal API tokens with absolute expiry and Bearer auth (FOUND-136) (#89)
+
+
+### Bug Fixes
+- **server:** handle ignored database errors (FOUND-156) (#88)
+
+
 ## [0.27.0] - 2026-12-31
 
 ### Features
