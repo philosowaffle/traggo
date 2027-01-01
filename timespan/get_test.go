@@ -365,3 +365,16 @@ func TestGet_fail_toBeforeStart(t *testing.T) {
 func p(i int) *int {
 	return &i
 }
+
+func TestTimeSpans_readError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	// StartID skips the initial max(id) query so the failure happens in the page query.
+	result, err := resolver.TimeSpans(fake.User(5), nil, nil, &gqlmodel.InputCursor{StartID: test.IntPtr(1)})
+	require.Nil(t, result)
+	require.Error(t, err)
+}

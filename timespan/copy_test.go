@@ -134,3 +134,16 @@ func TestCopy_withMultipleValuesForSameKey(t *testing.T) {
 		{Key: "pet", Value: "b"},
 	}, timeSpan.Tags)
 }
+
+func TestCopyTimeSpan_lookupError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(3)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	copied, err := resolver.CopyTimeSpan(fake.User(3), 3, test.ModelTime("2019-06-10T18:30:00+02:00"), nil)
+	require.Nil(t, copied)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "does not exist")
+}

@@ -68,10 +68,14 @@ func (r *ResolverForTag) CreateTag(ctx context.Context, key string, color string
 		profileID := active.ID
 		definition.ProfileID = &profileID
 
-		if !r.DB.Where("user_id = ? AND profile_id = ?", userID, active.ID).
+		find := r.DB.Where("user_id = ? AND profile_id = ?", userID, active.ID).
 			Where(lowerKeyExpr(r.DB)+" = ?", lowerKey).
-			Find(new(model.TagDefinition)).RecordNotFound() {
+			Find(new(model.TagDefinition))
+		if find.Error == nil {
 			return nil, fmt.Errorf("tag with key '%s' does already exist", lowerKey)
+		}
+		if !find.RecordNotFound() {
+			return nil, find.Error
 		}
 		_, found, err := findGlobalTag(r.DB, userID, lowerKey)
 		if err != nil {

@@ -11,8 +11,12 @@ import (
 // RemoveUser removes a user
 func (r *ResolverForUser) RemoveUser(ctx context.Context, id int) (*gqlmodel.User, error) {
 	user := model.User{ID: id}
-	if r.DB.Find(&user).RecordNotFound() {
+	find := r.DB.Find(&user)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("user with id %d does not exist", user.ID)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	remove := r.DB.Delete(&user)

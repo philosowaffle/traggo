@@ -379,3 +379,17 @@ func entry(key string, value string, duration time.Duration) *gqlmodel.Statistic
 		TimeSpendInSeconds: duration.Seconds(),
 	}
 }
+
+func TestStats_readError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(1)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForStatistics{DB: db.DB}
+	stats, err := resolver.Stats(fake.User(1),
+		[]*gqlmodel.Range{rangex("2019-06-11T10:00:00Z", "2019-06-11T11:00:00Z")},
+		[]string{"type"}, nil, nil)
+	require.Nil(t, stats)
+	require.Error(t, err)
+}

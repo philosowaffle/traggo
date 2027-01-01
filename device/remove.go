@@ -13,8 +13,12 @@ import (
 // RemoveDevice removes a device
 func (r *ResolverForDevice) RemoveDevice(ctx context.Context, id int) (*gqlmodel.Device, error) {
 	device := model.Device{ID: id}
-	if r.DB.Where(&model.Device{UserID: auth.GetUser(ctx).ID}).Find(&device).RecordNotFound() {
+	find := r.DB.Where(&model.Device{UserID: auth.GetUser(ctx).ID}).Find(&device)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("device not found")
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	remove := r.DB.Delete(&device)

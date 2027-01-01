@@ -348,3 +348,49 @@ func Test_Update_fail_noPermission(t *testing.T) {
 	require.EqualError(t, err, "time span with id 3 does not exist")
 	assertTimeSpanCount(t, db, 1)
 }
+
+func TestUpdateTimeSpan_saveFails_rollsBack(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(5)
+	user.NewTagDefinition("a")
+	user.NewTagDefinition("b")
+	ts := user.TimeSpan("2019-06-10T18:30:00Z", "2019-06-10T19:30:00Z")
+	ts.Tag("a", "1").Tag("b", "2")
+
+	table := db.NewScope(&model.TimeSpan{}).TableName()
+	db.FailWrites(table, "UPDATE")
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	updated, err := resolver.UpdateTimeSpan(fake.User(5), ts.TimeSpan.ID,
+		test.ModelTime("2019-06-10T20:30:00+02:00"), test.ModelTimeP("2019-06-10T21:30:00+02:00"), nil, nil, "changed")
+	require.Nil(t, updated)
+	require.Error(t, err)
+
+	var stored model.TimeSpan
+	require.NoError(t, db.First(&stored, ts.TimeSpan.ID).Error)
+	require.Equal(t, test.Time("2019-06-10T18:30:00Z"), stored.StartUserTime)
+	require.Equal(t, test.Time("2019-06-10T19:30:00Z"), *stored.EndUserTime)
+	require.Equal(t, "", stored.Note)
+
+	var tags []model.TimeSpanTag
+	require.NoError(t, db.Where("time_span_id = ?", ts.TimeSpan.ID).Order("key asc").Find(&tags).Error)
+	require.Len(t, tags, 2)
+	require.Equal(t, "a", tags[0].Key)
+	require.Equal(t, "1", tags[0].StringValue)
+	require.Equal(t, "b", tags[1].Key)
+	require.Equal(t, "2", tags[1].StringValue)
+}
+
+func TestUpdateTimeSpan_lookupError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	updated, err := resolver.UpdateTimeSpan(fake.User(5), 3, test.ModelTime("2019-06-10T18:30:00+02:00"), nil, nil, nil, "")
+	require.Nil(t, updated)
+	require.Error(t, err)
+	require.NotContains(t, err.Error(), "does not exist")
+}

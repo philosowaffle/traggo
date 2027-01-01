@@ -39,6 +39,9 @@ func (r *ResolverForDevice) Login(ctx context.Context, username string, pass str
 	if find.RecordNotFound() {
 		return nil, errUserPassWrong
 	}
+	if find.Error != nil {
+		return nil, find.Error
+	}
 
 	if !comparePassword(user.Pass, []byte(pass)) {
 		return nil, errUserPassWrong
@@ -98,7 +101,14 @@ func Create(db *gorm.DB, user *model.User, deviceName string, deviceType model.D
 
 	rawToken := randToken(20)
 	hashedToken := token.Hash(rawToken)
-	for !db.Where("token = ?", hashedToken).Find(new(model.Device)).RecordNotFound() {
+	for {
+		find := db.Where("token = ?", hashedToken).Find(new(model.Device))
+		if find.RecordNotFound() {
+			break
+		}
+		if find.Error != nil {
+			return nil, "", find.Error
+		}
 		rawToken = randToken(20)
 		hashedToken = token.Hash(rawToken)
 	}

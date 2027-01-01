@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/model"
 	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/require"
@@ -22,4 +23,16 @@ func TestTimers(t *testing.T) {
 
 	expected := []*gqlmodel.TimeSpan{&modelRunningTimeSpan}
 	require.Equal(t, expected, timeSpans)
+}
+
+func TestTimers_readError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(5)
+	db.DropTable(db.NewScope(&model.TimeSpan{}).TableName())
+
+	resolver := ResolverForTimeSpan{DB: db.DB}
+	timers, err := resolver.Timers(fake.User(5))
+	require.Nil(t, timers)
+	require.Error(t, err)
 }

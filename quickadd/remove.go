@@ -15,14 +15,21 @@ import (
 func (r *ResolverForQuickAdd) RemoveQuickAddTagSet(ctx context.Context, id int) (*gqlmodel.QuickAddTagSet, error) {
 	userID := auth.GetUser(ctx).ID
 	set := model.QuickAddTagSet{}
-	if r.DB.
+	find := r.DB.
 		Preload("Tags", func(db *gorm.DB) *gorm.DB { return db.Order("id asc") }).
 		Where("id = ? AND user_id = ?", id, userID).
-		Find(&set).RecordNotFound() {
+		Find(&set)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("quick-add item with id %d does not exist", id)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
 	if err := tx.Where(&model.QuickAddTagSetTag{QuickAddTagSetID: id}).Delete(new(model.QuickAddTagSetTag)).Error; err != nil {
 		tx.Rollback()
 		return nil, err

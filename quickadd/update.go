@@ -14,8 +14,12 @@ import (
 func (r *ResolverForQuickAdd) UpdateQuickAddTagSet(ctx context.Context, id int, name string, tags []*gqlmodel.InputTimeSpanTag) (*gqlmodel.QuickAddTagSet, error) {
 	userID := auth.GetUser(ctx).ID
 	set := model.QuickAddTagSet{}
-	if r.DB.Where("id = ? AND user_id = ?", id, userID).Find(&set).RecordNotFound() {
+	find := r.DB.Where("id = ? AND user_id = ?", id, userID).Find(&set)
+	if find.RecordNotFound() {
 		return nil, fmt.Errorf("quick-add item with id %d does not exist", id)
+	}
+	if find.Error != nil {
+		return nil, find.Error
 	}
 
 	validName, validTags, err := validate(r.DB, userID, set.ProfileID, id, name, tags)
@@ -24,6 +28,9 @@ func (r *ResolverForQuickAdd) UpdateQuickAddTagSet(ctx context.Context, id int, 
 	}
 
 	tx := r.DB.Begin()
+	if tx.Error != nil {
+		return nil, tx.Error
+	}
 	if err := tx.Model(new(model.QuickAddTagSet)).Where("id = ? AND user_id = ?", id, userID).Update("name", validName).Error; err != nil {
 		tx.Rollback()
 		return nil, err

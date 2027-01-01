@@ -439,3 +439,18 @@ func TestCreate_returnsRawTokenAndStoresHash(t *testing.T) {
 	assert.Equal(t, now.UTC(), stored.CreatedAt)
 	assert.Equal(t, now.UTC(), stored.ActiveAt)
 }
+
+func TestCreate_tokenLookupError(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	user := db.User(1).User
+	db.DropTable(db.NewScope(&model.Device{}).TableName())
+
+	tokenDispose := fakeToken("firstToken")
+	defer tokenDispose()
+
+	created, rawToken, err := Create(db.DB, &user, "test", model.TypeLongExpiry)
+	require.Nil(t, created)
+	require.Equal(t, "", rawToken)
+	require.Error(t, err)
+}
