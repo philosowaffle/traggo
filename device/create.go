@@ -48,19 +48,28 @@ func (r *ResolverForDevice) Login(ctx context.Context, username string, pass str
 	}
 
 	r.LoginLimiter.Reset(username)
-	return r.createDeviceInternal(ctx, user, deviceName, deviceType, cookie)
+	return r.createDeviceInternal(ctx, user, deviceName, deviceType, nil, cookie)
 }
 
-// CreateDevice creates a device.
-func (r *ResolverForDevice) CreateDevice(ctx context.Context, deviceName string, deviceType gqlmodel.DeviceType) (*gqlmodel.Login, error) {
+// CreateDevice creates a device, optionally with an absolute expiry in days.
+func (r *ResolverForDevice) CreateDevice(ctx context.Context, deviceName string, deviceType gqlmodel.DeviceType, expiresInDays *int) (*gqlmodel.Login, error) {
 
 	user := auth.GetUser(ctx)
 
-	return r.createDeviceInternal(ctx, user, deviceName, deviceType, false)
+	var expiresAt *time.Time
+	if expiresInDays != nil {
+		if *expiresInDays < 1 || *expiresInDays > 3650 {
+			return nil, errors.New("expiresInDays must be between 1 and 3650")
+		}
+		expiry := timeNow().UTC().AddDate(0, 0, *expiresInDays)
+		expiresAt = &expiry
+	}
+
+	return r.createDeviceInternal(ctx, user, deviceName, deviceType, expiresAt, false)
 }
 
-func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *model.User, deviceName string, deviceType gqlmodel.DeviceType, cookie bool) (*gqlmodel.Login, error) {
-	device, rawToken, err := Create(r.DB, user, deviceName, model.DeviceType(deviceType))
+func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *model.User, deviceName string, deviceType gqlmodel.DeviceType, expiresAt *time.Time, cookie bool) (*gqlmodel.Login, error) {
+	device, rawToken, err := Create(r.DB, user, deviceName, model.DeviceType(deviceType), expiresAt)
 	if err != nil {
 		return nil, err
 	}
@@ -84,17 +93,15 @@ func (r *ResolverForDevice) createDeviceInternal(ctx context.Context, user *mode
 			gqlUser.LastProfileID = &id
 		}
 	}
-	gqlDevice := &gqlmodel.Device{}
-	copier.Copy(gqlDevice, device)
 	return &gqlmodel.Login{
 		User:   gqlUser,
-		Device: gqlDevice,
+		Device: toGQLDevice(device),
 		Token:  rawToken}, nil
 }
 
 // Create persists a new device for the user. It returns the device (Token holds the hash) and the raw token,
 // which is the only value usable as a session cookie or Authorization header.
-func Create(db *gorm.DB, user *model.User, deviceName string, deviceType model.DeviceType) (*model.Device, string, error) {
+func Create(db *gorm.DB, user *model.User, deviceName string, deviceType model.DeviceType, expiresAt *time.Time) (*model.Device, string, error) {
 	if err := deviceType.Valid(); err != nil {
 		return nil, "", err
 	}
@@ -114,6 +121,11 @@ func Create(db *gorm.DB, user *model.User, deviceName string, deviceType model.D
 	}
 
 	now := timeNow()
+	var absoluteExpiry *time.Time
+	if expiresAt != nil {
+		expiry := expiresAt.UTC()
+		absoluteExpiry = &expiry
+	}
 	device := &model.Device{
 		Token:     hashedToken,
 		UserID:    user.ID,
@@ -121,6 +133,7 @@ func Create(db *gorm.DB, user *model.User, deviceName string, deviceType model.D
 		Type:      deviceType,
 		CreatedAt: now.UTC(),
 		ActiveAt:  now.UTC(),
+		ExpiresAt: absoluteExpiry,
 	}
 
 	if err := db.Create(device).Error; err != nil {

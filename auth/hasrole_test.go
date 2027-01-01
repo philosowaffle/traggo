@@ -3,10 +3,13 @@ package auth_test
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
 	"github.com/philosowaffle/traggo/auth"
 	"github.com/philosowaffle/traggo/generated/gqlmodel"
+	"github.com/philosowaffle/traggo/test"
 	"github.com/philosowaffle/traggo/test/fake"
 	"github.com/stretchr/testify/assert"
 	"github.com/vektah/gqlparser/v2/gqlerror"
@@ -64,4 +67,27 @@ func TestHasRole_requiredUser_noUserGiven_fails(t *testing.T) {
 
 func noop(context.Context) (res interface{}, err error) {
 	return successResp, nil
+}
+
+func TestHasRole_adminQueryWithNonAdminToken_fails(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(1).NewDevice(2, "abc", "script")
+
+	spy := &requestSpy{}
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "Bearer abc")
+	auth.Middleware(db.DB, auth.Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	res, err := auth.HasRole()(spy.req.Context(), nil, noop, gqlmodel.RoleAdmin)
+	assert.Nil(t, res)
+	assert.EqualError(t, err, "permission denied")
+}
+
+type requestSpy struct {
+	req *http.Request
+}
+
+func (s *requestSpy) ServeHTTP(_ http.ResponseWriter, req *http.Request) {
+	s.req = req
 }

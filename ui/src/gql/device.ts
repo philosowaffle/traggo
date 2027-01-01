@@ -8,6 +8,7 @@ export const Devices = gql`
             type
             createdAt
             activeAt
+            expiresAt
         }
         currentDevice {
             id
@@ -30,8 +31,8 @@ export const UpdateDevice = gql`
 `;
 
 export const CreateDevice = gql`
-    mutation CreateDevice($name: String!, $deviceType: DeviceType!) {
-        device: createDevice(name: $name, type: $deviceType) {
+    mutation CreateDevice($name: String!, $deviceType: DeviceType!, $expiresInDays: Int) {
+        device: createDevice(name: $name, type: $deviceType, expiresInDays: $expiresInDays) {
             token
         }
     }

@@ -68,6 +68,9 @@ func TestHandler_acceptsHeaderAndQueryToken(t *testing.T) {
 
 	recorder = serveExport(handler, "/export/timespans?format=json&from=2026-12-01&to=2026-12-31&token=abc", nil)
 	assert.Equal(t, http.StatusOK, recorder.Code)
+
+	recorder = serveExport(handler, target, map[string]string{"Authorization": "Bearer abc"})
+	assert.Equal(t, http.StatusOK, recorder.Code)
 }
 
 func TestHandler_csvResponseAndHeaders(t *testing.T) {

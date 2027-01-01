@@ -84,6 +84,28 @@ func TestCleanUp_removeExpiredDevices(t *testing.T) {
 		ActiveAt:  test.Time("2002-06-30T18:30:00Z"),
 		CreatedAt: test.Time("2000-06-30T18:30:00Z"),
 	})
+	pastExpiry := test.Time("2018-06-30T18:29:59Z")
+	db.Create(&model.Device{
+		ID:        6,
+		Token:     "abc6",
+		UserID:    2,
+		Name:      "api token expired",
+		Type:      model.TypeNoExpiry,
+		ActiveAt:  test.Time("2018-06-30T18:30:00Z"),
+		CreatedAt: test.Time("2000-06-30T18:30:00Z"),
+		ExpiresAt: &pastExpiry,
+	})
+	futureExpiry := test.Time("2018-06-30T18:30:01Z")
+	db.Create(&model.Device{
+		ID:        7,
+		Token:     "abc7",
+		UserID:    2,
+		Name:      "api token active",
+		Type:      model.TypeNoExpiry,
+		ActiveAt:  test.Time("2018-06-30T18:30:00Z"),
+		CreatedAt: test.Time("2000-06-30T18:30:00Z"),
+		ExpiresAt: &futureExpiry,
+	})
 
 	stopCleanUp := make(chan bool)
 
@@ -118,6 +140,16 @@ func TestCleanUp_removeExpiredDevices(t *testing.T) {
 			Type:      model.TypeNoExpiry,
 			ActiveAt:  test.Time("2002-06-30T18:30:00Z"),
 			CreatedAt: test.Time("2000-06-30T18:30:00Z"),
+		},
+		{
+			ID:        7,
+			Token:     "abc7",
+			UserID:    2,
+			Name:      "api token active",
+			Type:      model.TypeNoExpiry,
+			ActiveAt:  test.Time("2018-06-30T18:30:00Z"),
+			CreatedAt: test.Time("2000-06-30T18:30:00Z"),
+			ExpiresAt: &futureExpiry,
 		},
 	}
 

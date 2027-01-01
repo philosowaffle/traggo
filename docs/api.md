@@ -30,13 +30,13 @@ The returned `token` is shown only when the device is created. It is stored hash
 
 ### Send the token
 
-API clients send the token in the `Authorization` header with the `traggo` scheme, not `Bearer`:
+API clients send the token in the `Authorization` header. `Bearer` is recommended:
 
 ```text
-Authorization: traggo <token>
+Authorization: Bearer <token>
 ```
 
-> `Authorization: Bearer <token>` does not work. Use `Authorization: traggo <token>`.
+The legacy `Authorization: traggo <token>` scheme is still accepted, as is a lowercase `bearer` scheme (header schemes are case-insensitive).
 
 With `cookie: true`, `login` also sets an `HttpOnly` `traggo` cookie. That cookie is meant for browsers and is sent automatically by the UI. The `token` query parameter is also accepted, but is discouraged because URLs end up in proxy and browser logs.
 
@@ -46,23 +46,29 @@ With `cookie: true`, `login` also sets an `HttpOnly` `traggo` cookie. That cooki
 | --- | --- |
 | `ShortExpiry` | 1 hour of inactivity |
 | `LongExpiry` | 30 days of inactivity |
-| `NoExpiry` | Never expires |
+| `NoExpiry` | Never expires by inactivity |
 
-Use `LongExpiry` or `NoExpiry` for scripts. A device expires after its type's period of inactivity, so a script that runs regularly keeps the device active.
+A device can also have an **absolute** expiry. Absolute expiry is set at creation with `expiresInDays` (1 to 3650 days) and stored in `Device.expiresAt`. A device expires when **either** its absolute expiry has passed **or** its inactivity expiry has elapsed. `expiresAt` is `null` when no absolute expiry was set. Inactivity expiry keeps working as before, so a script that runs regularly keeps a sliding-expiry device active, while an absolute expiry ends the token on schedule no matter how often it is used.
+
+Use `NoExpiry` with `expiresInDays` (or no expiry at all) for scripts.
 
 ### Tokens without your password
 
-To avoid putting your password in a script, create a device while logged in instead:
+To avoid putting your password in a script, create an API token while logged in instead. An API token is a device created with an optional absolute expiry:
 
 ```graphql
 mutation {
-  createDevice(name: "sync-script", type: LongExpiry) {
+  createDevice(name: "sync-script", type: NoExpiry, expiresInDays: 90) {
     token
   }
 }
 ```
 
-You can also do the same in the UI on the Devices page at `/user/devices`, which shows the token once. This is the recommended way to set up a long-lived script token.
+Omit `expiresInDays` for a token that never expires. Listing devices (`devices`) shows `name`, `createdAt`, `expiresAt` (or `null`), `activeAt` (last used) and `type`; the raw token is never returned again.
+
+You can also create and revoke API tokens in the UI on the Devices page at `/user/devices` (linked from User → Settings). The dialog offers 30 days, 90 days (default), 365 days, or Never, and shows the token once. This is the recommended way to set up a long-lived script token.
+
+An API token acts as its owning user with that user's full permissions. In particular, an admin user's token has admin rights, including `X-Traggo-Impersonate`.
 
 ### Revoke
 
@@ -116,7 +122,7 @@ Create a tag:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "mutation { createTag(key: \"project\", color: \"#ff0000\", description: \"Work projects\") { key color description usages } }"}' | jq .
 ```
 
@@ -127,7 +133,7 @@ List tags:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "{ tags { key color description usages profileId } }"}' | jq .
 ```
 
@@ -136,7 +142,7 @@ Start a timer with the tag and capture its id:
 ```bash
 ID=$(curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "mutation { createTimeSpan(start: \"2026-12-25T09:00:00Z\", tags: [{key: \"project\", value: \"traggo\"}], note: \"write docs\") { id start end tags { key value } note } }"}' \
   | jq -r '.data.createTimeSpan.id')
 echo "$ID"
@@ -147,7 +153,7 @@ List running timers:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "{ timers { id start end tags { key value } note } }"}' | jq .
 ```
 
@@ -156,7 +162,7 @@ Stop the timer, passing the id as a GraphQL variable:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d "$(jq -n --argjson id "$ID" '{query: "mutation Stop($id: Int!, $end: Time!) { stopTimeSpan(id: $id, end: $end) { id start end tags { key value } note } }", variables: {id: $id, end: "2026-12-25T09:30:00Z"}}')" | jq .
 ```
 
@@ -165,7 +171,7 @@ List time spans in a date range:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "query Spans($from: Time!, $to: Time!) { timeSpans(fromInclusive: $from, toInclusive: $to) { timeSpans { id start end tags { key value } note } cursor { offset startId pageSize } } }", "variables": {"from": "2026-12-25T00:00:00Z", "to": "2026-12-26T00:00:00Z"}}' | jq .
 ```
 
@@ -206,13 +212,19 @@ Optionally, log out and revoke the token:
 ```bash
 curl -s "$TRAGGO_URL/graphql" \
   -H 'Content-Type: application/json' \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -d '{"query": "mutation { logout }"}' | jq .
 ```
 
 ## Export time spans
 
-`GET <base-url>/export/timespans` downloads the current user's time spans in a date range as CSV or JSON. It uses the same authentication as `/graphql` (see [Authentication](#authentication)): send `Authorization: traggo <token>`, a browser session cookie, or `token` in the query string. Scripts should prefer the header because query strings end up in logs. Only the requesting user's data is ever exported; there is no user parameter.
+`GET <base-url>/export/timespans` downloads the current user's time spans in a date range as CSV or JSON. It uses the same authentication as `/graphql` (see [Authentication](#authentication)): send `Authorization: Bearer <token>`, a browser session cookie, or `token` in the query string. Scripts should prefer the header because query strings end up in logs. Only the requesting user's data is ever exported; there is no user parameter.
+
+```bash
+curl -s -G "$TRAGGO_URL/export/timespans" \
+  -H "Authorization: Bearer $TOKEN" \
+  -d format=csv -d from=2026-12-01 -d to=2026-12-31
+```
 
 ### Query parameters
 
@@ -244,7 +256,7 @@ Download December 2026 as CSV using dates:
 
 ```bash
 curl -s -G "$TRAGGO_URL/export/timespans" \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   --data-urlencode 'format=csv' \
   --data-urlencode 'from=2026-12-01' \
   --data-urlencode 'to=2026-12-31' \
@@ -255,7 +267,7 @@ Download every profile as JSON using an RFC3339 range and the profile header:
 
 ```bash
 curl -s -G "$TRAGGO_URL/export/timespans" \
-  -H "Authorization: traggo $TOKEN" \
+  -H "Authorization: Bearer $TOKEN" \
   -H 'X-Traggo-Profile: all' \
   --data-urlencode 'format=json' \
   --data-urlencode 'from=2026-12-01T00:00:00+02:00' \
@@ -308,7 +320,7 @@ Unauthenticated data queries return an error, while `currentUser` returns `null`
 
 [`schema.graphql`](../schema.graphql) is the full API contract: every query, mutation, input type, and enum. It is a schema, not a query you can send.
 
-For interactive exploration, open `/graphql` in a browser to use the built-in Playground, which provides introspection, autocomplete, and documentation. The Playground is only served when the browser's `Accept` header includes `text/html` and does not include `application/json`. To use it while logged in, sign in to the UI first so the cookie applies, or set the `Authorization: traggo <token>` header in the Playground's headers panel.
+For interactive exploration, open `/graphql` in a browser to use the built-in Playground, which provides introspection, autocomplete, and documentation. The Playground is only served when the browser's `Accept` header includes `text/html` and does not include `application/json`. To use it while logged in, sign in to the UI first so the cookie applies, or set the `Authorization: Bearer <token>` header in the Playground's headers panel.
 
 ---
 

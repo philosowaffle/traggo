@@ -19,6 +19,7 @@ import Select from '@mui/material/NativeSelect';
 import {useSnackbar} from 'notistack';
 import {handleError} from '../utils/errors';
 import {ExportCard} from './ExportCard';
+import {ApiTokensCard} from './ApiTokensCard';
 
 const useStyles = makeStyles((theme) => ({
     root: {
@@ -231,6 +232,7 @@ export const SettingsPage: React.FC = () => {
                     </Select>
                 </FormControl>
             </Paper>
+            <ApiTokensCard />
             <ExportCard />
         </>
     );

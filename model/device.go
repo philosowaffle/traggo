@@ -17,6 +17,8 @@ type Device struct {
 	CreatedAt time.Time
 	Type      DeviceType
 	ActiveAt  time.Time
+	// ExpiresAt is an optional absolute expiry time. Nil means no absolute expiry; inactivity expiry still applies.
+	ExpiresAt *time.Time
 }
 
 // DeviceType the device type
@@ -54,8 +56,12 @@ func (t DeviceType) Seconds() int {
 	}
 }
 
-// Expired reports whether the device has expired at the given time (NoExpiry never expires).
+// Expired reports whether the device has expired at the given time. A device expires when either its
+// absolute ExpiresAt has passed or its inactivity expiry has elapsed (NoExpiry never expires by inactivity).
 func (d Device) Expired(now time.Time) bool {
+	if d.ExpiresAt != nil && !now.Before(*d.ExpiresAt) {
+		return true
+	}
 	if d.Type == TypeNoExpiry {
 		return false
 	}

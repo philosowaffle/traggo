@@ -196,7 +196,7 @@ func (h *Handler) Callback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	dev, rawToken, err := device.Create(h.db, user, deviceName, deviceType)
+	dev, rawToken, err := device.Create(h.db, user, deviceName, deviceType, nil)
 	if err != nil {
 		log.Error().Err(err).Msg("OIDC: unable to create device")
 		http.Error(w, "internal error", http.StatusInternalServerError)

@@ -597,3 +597,123 @@ func TestMiddleware_dbError_returns500(t *testing.T) {
 	assert.Nil(t, spy.req)
 	assert.Equal(t, "", recorder.Header().Get("Set-Cookie"))
 }
+
+func TestMiddleware_authorizationSchemes(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	for name, header := range map[string]string{
+		"traggo lowercase": "traggo abc",
+		"traggo uppercase": "Traggo abc",
+		"bearer":           "Bearer abc",
+		"bearer lowercase": "bearer abc",
+		"bearer uppercase": "BEARER abc",
+		"extra spaces":     "Bearer  abc ",
+	} {
+		t.Run(name, func(t *testing.T) {
+			timeDispose := fakeTime(now)
+			defer timeDispose()
+
+			db := test.InMemoryDB(t)
+			defer db.Close()
+			user := db.User(1)
+			user.NewDevice(2, "abc", "test")
+			spy := &requestSpy{}
+
+			request := httptest.NewRequest("GET", "/test", nil)
+			request.Header.Set("Authorization", header)
+			Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+			ctx := spy.req.Context()
+			require.NotNil(t, GetUser(ctx))
+			assert.Equal(t, user.User.ID, GetUser(ctx).ID)
+			require.NotNil(t, GetDevice(ctx))
+		})
+	}
+}
+
+func TestMiddleware_authorizationSchemeBasic_noAuthentication(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	db.User(1).NewDevice(2, "abc", "test")
+	spy := &requestSpy{}
+
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "Basic abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	assert.Nil(t, GetUser(ctx))
+	assert.Nil(t, GetDevice(ctx))
+}
+
+func TestMiddleware_absoluteExpiredDevice_noAuthAndDeletesDevice(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	device := db.User(1).NewDevice(2, "abc", "script")
+	expired := now.Add(-time.Second)
+	device.Type = model.TypeNoExpiry
+	device.ActiveAt = now
+	device.ExpiresAt = &expired
+	db.Save(&device)
+
+	spy := &requestSpy{}
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "Bearer abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	assert.Nil(t, GetUser(ctx))
+	assert.Nil(t, GetDevice(ctx))
+	assertDeviceCount(t, db, 0)
+}
+
+func TestMiddleware_revokedDevice_noAuthentication(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	device := db.User(1).NewDevice(2, "abc", "script")
+	require.NoError(t, db.Delete(&device).Error)
+
+	spy := &requestSpy{}
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "Bearer abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	assert.Nil(t, GetUser(ctx))
+	assert.Nil(t, GetDevice(ctx))
+}
+
+func TestMiddleware_futureAbsoluteExpiryDevice_authenticates(t *testing.T) {
+	now := test.Time("2018-06-30T18:30:00Z")
+	timeDispose := fakeTime(now)
+	defer timeDispose()
+
+	db := test.InMemoryDB(t)
+	defer db.Close()
+	device := db.User(1).NewDevice(2, "abc", "script")
+	future := now.Add(24 * time.Hour)
+	device.Type = model.TypeNoExpiry
+	device.ActiveAt = now
+	device.ExpiresAt = &future
+	db.Save(&device)
+
+	spy := &requestSpy{}
+	request := httptest.NewRequest("GET", "/test", nil)
+	request.Header.Set("Authorization", "Bearer abc")
+	Middleware(db.DB, Options{})(spy).ServeHTTP(httptest.NewRecorder(), request)
+
+	ctx := spy.req.Context()
+	require.NotNil(t, GetUser(ctx))
+	require.NotNil(t, GetDevice(ctx))
+}
