@@ -81,7 +81,7 @@ Things to know while testing:
 | [MT-035](./035-install-as-an-app.md) | Install Traggo as an app | Install Traggo on desktop, Android, and iOS, and confirm it opens standalone; optionally check a sub-path deployment. | deployment | 2026-12-29 | blocked |
 | [MT-036](./036-copy-tags-between-profiles.md) | Copy tags between profiles | Copy selected profile tags into another profile and confirm skipped conflicts. | tags | 2026-12-30 | pass |
 | [MT-037](./037-pin-quick-start-tag-sets.md) | Pin and unpin quick-start tag sets | Pin quick-start sets to a profile or all profiles and unpin them. | quickadd | 2026-12-30 | pass |
-| [MT-038](./038-color-calendar-by-tag.md) | Color calendar entries by tag | Turn on first-tag calendar coloring, check legibility across themes, and confirm persistence. | settings | never | not_run |
+| [MT-038](./038-color-calendar-by-tag.md) | Color calendar entries by tag | Turn on first-tag calendar coloring, check legibility across themes, and confirm persistence. | settings | 2027-01-01 | pass |
 
 ## Coverage map
 

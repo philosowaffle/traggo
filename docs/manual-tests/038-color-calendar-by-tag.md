@@ -2,10 +2,10 @@
 id: MT-038
 title: Color calendar entries by tag
 area: settings
-last_run: never
-status: not_run
-last_run_by:
-notes:
+last_run: 2027-01-01
+status: pass
+last_run_by: Go Verification Engineer
+notes: Verified week, 5-day and day views (month view is not exposed in the calendar toolbar), all four themes, All profiles override, reload/re-login, and START placeholder.
 ---
 
 ## Goal
