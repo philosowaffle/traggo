@@ -28,6 +28,7 @@ func TestSettingsResolver(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, gqlmodel.ThemeGruvboxDark, settings.Theme)
 	require.Equal(t, gqlmodel.DurationFormatDays, settings.DurationFormat)
+	require.Equal(t, gqlmodel.CalendarEntryColorGenerated, settings.CalendarEntryColor)
 
 	_, err = resolver.SetUserSettings(fake.User(1), gqlmodel.InputUserSettings{
 		Theme:              gqlmodel.ThemeGruvboxLight,
@@ -35,6 +36,7 @@ func TestSettingsResolver(t *testing.T) {
 		FirstDayOfTheWeek:  gqlmodel.WeekDayWednesday,
 		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
 		DurationFormat:     gqlmodel.DurationFormatHours,
+		CalendarEntryColor: gqlmodel.CalendarEntryColorTag,
 	})
 	require.NoError(t, err)
 
@@ -46,6 +48,7 @@ func TestSettingsResolver(t *testing.T) {
 		FirstDayOfTheWeek:  gqlmodel.WeekDayWednesday,
 		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
 		DurationFormat:     gqlmodel.DurationFormatHours,
+		CalendarEntryColor: gqlmodel.CalendarEntryColorTag,
 	}, settings)
 }
 
@@ -63,6 +66,7 @@ func TestSettingsResolverISO8601(t *testing.T) {
 		FirstDayOfTheWeek:  gqlmodel.WeekDayMonday,
 		DateTimeInputStyle: gqlmodel.DateTimeInputStyleFancy,
 		DurationFormat:     gqlmodel.DurationFormatDays,
+		CalendarEntryColor: gqlmodel.CalendarEntryColorGenerated,
 	})
 	require.NoError(t, err)
 
@@ -98,7 +102,30 @@ func TestShouldHandleInvalidInputs(t *testing.T) {
 	toInternalDateTimeInputStyle("aoeu")
 	toExternalDurationFormat("aoeu")
 	toInternalDurationFormat("aoeu")
+	toExternalCalendarEntryColor("aoeu")
+	toInternalCalendarEntryColor("aoeu")
 
 	require.Equal(t, gqlmodel.DurationFormatDays, toExternalDurationFormat(""))
 	require.Equal(t, model.DurationFormatDays, toInternalDurationFormat(""))
+	require.Equal(t, gqlmodel.CalendarEntryColorGenerated, toExternalCalendarEntryColor(""))
+	require.Equal(t, model.CalendarEntryColorGenerated, toInternalCalendarEntryColor(""))
+}
+
+func TestCalendarEntryColorPreUpgradeRowDefaultsToGenerated(t *testing.T) {
+	db := test.InMemoryDB(t)
+	defer db.Close()
+
+	db.User(1)
+	db.Save(&model.UserSetting{UserID: 1, Theme: model.ThemeGruvboxDark})
+
+	resolver := &ResolverForSettings{DB: db.DB}
+	settings, err := resolver.UserSettings(fake.User(1))
+	require.NoError(t, err)
+	require.Equal(t, gqlmodel.CalendarEntryColorGenerated, settings.CalendarEntryColor)
+}
+
+func TestCalendarEntryColorConvert(t *testing.T) {
+	for _, color := range gqlmodel.AllCalendarEntryColor {
+		require.Equal(t, color, toExternalCalendarEntryColor(toInternalCalendarEntryColor(color)))
+	}
 }

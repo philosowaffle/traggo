@@ -11,6 +11,7 @@ import {
     WeekDay,
     DateTimeInputStyle,
     DurationFormat,
+    CalendarEntryColor,
 } from '../gql/__generated__';
 import FormControl from '@mui/material/FormControl';
 import InputLabel from '@mui/material/InputLabel';
@@ -191,6 +192,37 @@ export const SettingsPage: React.FC = () => {
                         {[
                             {value: DurationFormat.Days, label: 'Days (3d 19h 18m)'},
                             {value: DurationFormat.Hours, label: 'Hours (91h 18m)'},
+                        ].map(({value, label}) => (
+                            <option key={value} value={value}>
+                                {label}
+                            </option>
+                        ))}
+                    </Select>
+                </FormControl>
+                <FormControl margin={'normal'} fullWidth>
+                    <InputLabel>Calendar entry color</InputLabel>
+                    <Select
+                        fullWidth
+                        value={settings.calendarEntryColor}
+                        onChange={(e) => {
+                            setSettings({
+                                variables: {
+                                    settings: {
+                                        ...settings,
+                                        calendarEntryColor: e.target.value as CalendarEntryColor,
+                                    },
+                                },
+                            })
+                                .then(() =>
+                                    enqueueSnackbar('calendar entry color changed', {
+                                        variant: 'success',
+                                    })
+                                )
+                                .catch(handleError('set calendar entry color', enqueueSnackbar));
+                        }}>
+                        {[
+                            {value: CalendarEntryColor.Generated, label: 'Generated (default)'},
+                            {value: CalendarEntryColor.Tag, label: "First tag's color"},
                         ].map(({value, label}) => (
                             <option key={value} value={value}>
                                 {label}

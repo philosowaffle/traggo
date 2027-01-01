@@ -318,6 +318,7 @@ type ComplexityRoot struct {
 	}
 
 	UserSettings struct {
+		CalendarEntryColor func(childComplexity int) int
 		DateLocale         func(childComplexity int) int
 		DateTimeInputStyle func(childComplexity int) int
 		DurationFormat     func(childComplexity int) int
@@ -1814,6 +1815,12 @@ func (e *executableSchema) Complexity(ctx context.Context, typeName, field strin
 
 		return e.ComplexityRoot.User.Name(childComplexity), true
 
+	case "UserSettings.calendarEntryColor":
+		if e.ComplexityRoot.UserSettings.CalendarEntryColor == nil {
+			break
+		}
+
+		return e.ComplexityRoot.UserSettings.CalendarEntryColor(childComplexity), true
 	case "UserSettings.dateLocale":
 		if e.ComplexityRoot.UserSettings.DateLocale == nil {
 			break
@@ -2068,6 +2075,7 @@ input InputUserSettings {
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
     durationFormat: DurationFormat!
+    calendarEntryColor: CalendarEntryColor!
 }
 
 type UserSettings {
@@ -2076,6 +2084,7 @@ type UserSettings {
     firstDayOfTheWeek: WeekDay!
     dateTimeInputStyle: DateTimeInputStyle!
     durationFormat: DurationFormat!
+    calendarEntryColor: CalendarEntryColor!
 }
 
 enum WeekDay {
@@ -2096,6 +2105,10 @@ enum DateTimeInputStyle {
 
 enum DurationFormat {
     Days, Hours
+}
+
+enum CalendarEntryColor {
+    Generated, Tag
 }
 
 input InputReplaceOptions {
@@ -2862,6 +2875,8 @@ func (ec *executionContext) childFields_UserSettings(ctx context.Context, field 
 		return ec.fieldContext_UserSettings_dateTimeInputStyle(ctx, field)
 	case "durationFormat":
 		return ec.fieldContext_UserSettings_durationFormat(ctx, field)
+	case "calendarEntryColor":
+		return ec.fieldContext_UserSettings_calendarEntryColor(ctx, field)
 	}
 	return nil, fmt.Errorf("no field named %q was found under type UserSettings", field.Name)
 }
@@ -11120,6 +11135,29 @@ func (ec *executionContext) fieldContext_UserSettings_durationFormat(_ context.C
 	return graphql.NewScalarFieldContext("UserSettings", field, false, false, "DurationFormat")
 }
 
+func (ec *executionContext) _UserSettings_calendarEntryColor(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.UserSettings) (ret graphql.Marshaler) {
+	return graphql.ResolveField(
+		ctx,
+		ec.OperationContext,
+		field,
+		func(ctx context.Context, field graphql.CollectedField) (*graphql.FieldContext, error) {
+			return ec.fieldContext_UserSettings_calendarEntryColor(ctx, field)
+		},
+		func(ctx context.Context) (any, error) {
+			return obj.CalendarEntryColor, nil
+		},
+		nil,
+		func(ctx context.Context, selections ast.SelectionSet, v gqlmodel.CalendarEntryColor) graphql.Marshaler {
+			return ec.marshalNCalendarEntryColor2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐCalendarEntryColor(ctx, selections, v)
+		},
+		true,
+		true,
+	)
+}
+func (ec *executionContext) fieldContext_UserSettings_calendarEntryColor(_ context.Context, field graphql.CollectedField) (fc *graphql.FieldContext, err error) {
+	return graphql.NewScalarFieldContext("UserSettings", field, false, false, "CalendarEntryColor")
+}
+
 func (ec *executionContext) _Version_name(ctx context.Context, field graphql.CollectedField, obj *gqlmodel.Version) (ret graphql.Marshaler) {
 	return graphql.ResolveField(
 		ctx,
@@ -12826,7 +12864,7 @@ func (ec *executionContext) unmarshalInputInputUserSettings(ctx context.Context,
 		asMap[k] = v
 	}
 
-	fieldsInOrder := [...]string{"theme", "dateLocale", "firstDayOfTheWeek", "dateTimeInputStyle", "durationFormat"}
+	fieldsInOrder := [...]string{"theme", "dateLocale", "firstDayOfTheWeek", "dateTimeInputStyle", "durationFormat", "calendarEntryColor"}
 	for _, k := range fieldsInOrder {
 		v, ok := asMap[k]
 		if !ok {
@@ -12868,6 +12906,13 @@ func (ec *executionContext) unmarshalInputInputUserSettings(ctx context.Context,
 				return it, err
 			}
 			it.DurationFormat = data
+		case "calendarEntryColor":
+			ctx := graphql.WithPathContext(ctx, graphql.NewPathWithField("calendarEntryColor"))
+			data, err := ec.unmarshalNCalendarEntryColor2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐCalendarEntryColor(ctx, v)
+			if err != nil {
+				return it, err
+			}
+			it.CalendarEntryColor = data
 		}
 	}
 	return it, nil
@@ -14951,6 +14996,11 @@ func (ec *executionContext) _UserSettings(ctx context.Context, sel ast.Selection
 			if out.Values[i] == graphql.Null {
 				out.Invalids++
 			}
+		case "calendarEntryColor":
+			out.Values[i] = ec._UserSettings_calendarEntryColor(ctx, field, obj)
+			if out.Values[i] == graphql.Null {
+				out.Invalids++
+			}
 		default:
 			panic("unknown field " + strconv.Quote(field.Name))
 		}
@@ -15417,6 +15467,16 @@ func (ec *executionContext) marshalNBoolean2bool(ctx context.Context, sel ast.Se
 		graphql.AddInvalidNullFromMarshaler(ctx, "Boolean!")
 	}
 	return res
+}
+
+func (ec *executionContext) unmarshalNCalendarEntryColor2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐCalendarEntryColor(ctx context.Context, v any) (gqlmodel.CalendarEntryColor, error) {
+	var res gqlmodel.CalendarEntryColor
+	err := res.UnmarshalGQL(v)
+	return res, graphql.ErrorOnPath(ctx, err)
+}
+
+func (ec *executionContext) marshalNCalendarEntryColor2githubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐCalendarEntryColor(ctx context.Context, sel ast.SelectionSet, v gqlmodel.CalendarEntryColor) graphql.Marshaler {
+	return v
 }
 
 func (ec *executionContext) marshalNCopyTagsResult2ᚖgithubᚗcomᚋphilosowaffleᚋtraggoᚋgeneratedᚋgqlmodelᚐCopyTagsResult(ctx context.Context, sel ast.SelectionSet, v *gqlmodel.CopyTagsResult) graphql.Marshaler {

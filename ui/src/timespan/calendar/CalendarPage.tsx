@@ -20,7 +20,6 @@ import {
 } from '../../gql/__generated__';
 import * as gqlTag from '../../gql/tags';
 import FullCalendar from '@fullcalendar/react';
-import {calculateColor, ColorMode} from '../colorutils';
 import dayGridPlugin from '@fullcalendar/daygrid';
 import timeGridPlugin from '@fullcalendar/timegrid';
 import momentPlugin from '@fullcalendar/moment';
@@ -42,6 +41,8 @@ import {timeRunningCalendar} from '../timeutils';
 import {stripTypename} from '../../utils/strip';
 import {useProfile} from '../../provider/profile';
 import {zIndexLayers} from '../../common/zIndex';
+import {useSettings} from '../../gql/settings';
+import {eventColors} from './eventColor';
 
 const toMoment = (date: Date): moment.Moment => {
     return moment(date).tz('utc');
@@ -59,6 +60,7 @@ const StartTimerId = '-1';
 export const CalendarPage: React.FC = () => {
     const apollo = useApolloClient();
     const {active, profiles} = useProfile();
+    const {calendarEntryColor} = useSettings();
     const theme = useTheme();
     const timeSpansResult = useQuery<TimeSpansInRangeQuery, TimeSpansInRangeQueryVariables>(gqlTimeSpan.TimeSpansInRange, {
         variables: {
@@ -132,12 +134,13 @@ export const CalendarPage: React.FC = () => {
             .concat(trackersResult.data.timers)
             .sort((a, b) => a.start.toString().localeCompare(b.start.toString()))
             .map((ts) => {
-                const colorKey = ts
-                    .tags!.map((t) => t.key + ':' + t.value)
-                    .sort((a, b) => a.localeCompare(b))
-                    .join(' ');
-                const color = calculateColor(colorKey, ColorMode.Bold, theme.palette.mode);
-                const borderColor = calculateColor(colorKey, ColorMode.None, theme.palette.mode);
+                const c = eventColors(
+                    ts,
+                    tagsResult.data!.tags!,
+                    calendarEntryColor,
+                    theme.palette.mode,
+                    theme.palette.getContrastText
+                );
                 const profile = profiles.find((p) => p.id === ts.profileId);
                 const profileName = active === 'all' ? profile?.name || `Profile ${ts.profileId}` : undefined;
                 return {
@@ -145,14 +148,15 @@ export const CalendarPage: React.FC = () => {
                     end: moment(ts.end || currentDate).toDate(),
                     hasEnd: !!ts.end,
                     editable: !!ts.end,
-                    backgroundColor: color,
+                    backgroundColor: c.backgroundColor,
                     startEditable: true,
                     id: '' + ts.id,
                     tags: ts.tags!.map(({value, key}) => ({key, value})),
                     title: ts.tags!.map((t) => t.key + ':' + t.value).join(' '),
                     extendedProps: {ts, profileName},
-                    textColor: theme.palette.getContrastText(color),
-                    borderColor,
+                    textColor: c.textColor,
+                    borderColor: c.borderColor,
+                    classNames: c.className ? [c.className] : undefined,
                 };
             });
     })();

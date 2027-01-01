@@ -56,8 +56,10 @@ Each user can change these settings at `/user/settings`:
 - **Date locale:** `American`, `American24h`, `German`, `Australian`, `British`, or `ISO8601`
 - **First day of the week:** `Monday` through `Sunday`
 - **Datetime input style:** `Fancy` or `Native`
+- **Dashboard duration format:** `Days` or `Hours`
+- **Calendar entry color:** `Generated` or `Tag`
 
-Defaults are `GruvboxDark`, `American`, `Monday`, and `Fancy`. Changing the date locale requires a page reload to apply fully.
+Defaults are `GruvboxDark`, `American`, `Monday`, `Fancy`, `Days`, and `Generated`. Changing the date locale requires a page reload to apply fully. With calendar entry color set to `Tag`, an entry uses the color of its first tag in stored order (falling back to the generated color for untagged spans or tags without a valid hex color); running timers follow the same rule.
 
 ---
 _Traggo was created by [Jannis Mattheis](https://github.com/jmattheis) as [traggo/server](https://github.com/traggo/server). This page was written for the fork from the current code and is licensed under the [GPL-3.0](../LICENSE)._

@@ -148,6 +148,7 @@ type InputUserSettings struct {
 	FirstDayOfTheWeek  WeekDay            `json:"firstDayOfTheWeek"`
 	DateTimeInputStyle DateTimeInputStyle `json:"dateTimeInputStyle"`
 	DurationFormat     DurationFormat     `json:"durationFormat"`
+	CalendarEntryColor CalendarEntryColor `json:"calendarEntryColor"`
 }
 
 type Login struct {
@@ -314,12 +315,68 @@ type UserSettings struct {
 	FirstDayOfTheWeek  WeekDay            `json:"firstDayOfTheWeek"`
 	DateTimeInputStyle DateTimeInputStyle `json:"dateTimeInputStyle"`
 	DurationFormat     DurationFormat     `json:"durationFormat"`
+	CalendarEntryColor CalendarEntryColor `json:"calendarEntryColor"`
 }
 
 type Version struct {
 	Name      string `json:"name"`
 	Commit    string `json:"commit"`
 	BuildDate string `json:"buildDate"`
+}
+
+type CalendarEntryColor string
+
+const (
+	CalendarEntryColorGenerated CalendarEntryColor = "Generated"
+	CalendarEntryColorTag       CalendarEntryColor = "Tag"
+)
+
+var AllCalendarEntryColor = []CalendarEntryColor{
+	CalendarEntryColorGenerated,
+	CalendarEntryColorTag,
+}
+
+func (e CalendarEntryColor) IsValid() bool {
+	switch e {
+	case CalendarEntryColorGenerated, CalendarEntryColorTag:
+		return true
+	}
+	return false
+}
+
+func (e CalendarEntryColor) String() string {
+	return string(e)
+}
+
+func (e *CalendarEntryColor) UnmarshalGQL(v any) error {
+	str, ok := v.(string)
+	if !ok {
+		return fmt.Errorf("enums must be strings")
+	}
+
+	*e = CalendarEntryColor(str)
+	if !e.IsValid() {
+		return fmt.Errorf("%s is not a valid CalendarEntryColor", str)
+	}
+	return nil
+}
+
+func (e CalendarEntryColor) MarshalGQL(w io.Writer) {
+	_, _ = fmt.Fprint(w, strconv.Quote(e.String()))
+}
+
+func (e *CalendarEntryColor) UnmarshalJSON(b []byte) error {
+	s, err := strconv.Unquote(string(b))
+	if err != nil {
+		return err
+	}
+	return e.UnmarshalGQL(s)
+}
+
+func (e CalendarEntryColor) MarshalJSON() ([]byte, error) {
+	var buf bytes.Buffer
+	e.MarshalGQL(&buf)
+	return buf.Bytes(), nil
 }
 
 type DashboardScope string

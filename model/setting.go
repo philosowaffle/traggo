@@ -10,6 +10,7 @@ type UserSetting struct {
 	FirstDayOfTheWeek  string
 	DateTimeInputStyle string
 	DurationFormat     string
+	CalendarEntryColor string
 }
 
 // Settings constants
@@ -31,6 +32,9 @@ const (
 
 	DurationFormatDays  = "Days"
 	DurationFormatHours = "Hours"
+
+	CalendarEntryColorGenerated = "Generated"
+	CalendarEntryColorTag       = "Tag"
 )
 
 var daysOfWeek = map[string]time.Weekday{

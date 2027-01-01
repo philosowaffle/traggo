@@ -44,6 +44,16 @@ const useStyle = makeStyles((theme) => {
                 left: '5% !important',
                 right: '5% !important',
             },
+            '& .fc-event.__tag-color': {
+                opacity: 1,
+                borderWidth: 1,
+                borderStyle: 'solid',
+            },
+            '& .fc-timegrid-event.fc-v-event.fc-event.__tag-color': {
+                opacity: 1,
+                borderWidth: 1,
+                borderStyle: 'solid',
+            },
             '& .fc .fc-timegrid-event': {
                 minHeight: 1,
             },
